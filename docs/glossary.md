@@ -1,0 +1,26 @@
+# Glossary
+
+Words and abbreviations used in this repo, in plain terms. Added to as we go.
+
+| Word | Meaning |
+| --- | --- |
+| LLM | Large language model. A neural network with billions of weights, trained to predict the next token of text. Chatting is that prediction run in a loop. |
+| token | A piece of text the model reads or writes: a word, part of a word, or a symbol. |
+| parameters | The weights and biases of a network. "8B" means 8 billion. NeuroEvo's 9-6-3 network has 81. |
+| quantization (Q4, Q8) | Storing each weight with fewer bits (4 or 8 instead of 16 or 32) to save memory, at a small cost in quality. |
+| loss | A number that says how wrong the model's guesses are. Training lowers it. It's the opposite of NeuroEvo's fitness. |
+| backpropagation (backprop) | The method that works out, from the loss, which way to nudge every weight. Gradient training's answer to evolution. |
+| optimizer (Adam) | The code that applies the nudges to the weights each step. |
+| tensor | PyTorch's name for an array of numbers: a list, a table, or more dimensions. |
+| PyTorch | The standard Python library for building and training neural networks. |
+| GPU, VRAM | The graphics card and its own memory (16 GB on the RX 9070 XT). Models must fit in VRAM to run fast. |
+| ROCm | AMD's software for running computations on Radeon GPUs. AMD's answer to NVIDIA's CUDA. |
+| HIP | The layer in ROCm that copies CUDA's function names, so PyTorch's `torch.cuda` calls work on AMD cards. |
+| gfx1201 | AMD's chip code for the RX 9070 XT (RDNA4). Software uses it to pick the right GPU code. |
+| kernel driver (amdgpu) | The part of Linux that talks directly to the graphics card. |
+| HWE kernel | "Hardware enablement": a newer Linux kernel offered on Ubuntu LTS to support newer hardware. |
+| venv | A Python virtual environment: a private folder of packages for one project. |
+| pip, wheel | pip is Python's package installer. A wheel (`.whl`) is a ready-built package it downloads. |
+| TFLOPS | Trillions of floating-point operations per second. A rough speed measure for the GPU. |
+| RAG | Retrieval-augmented generation: the model searches your documents and uses what it finds in its answer. No training. |
+| LoRA | Low-rank adaptation: fine-tuning by training a small add-on to a model instead of all its weights. |
