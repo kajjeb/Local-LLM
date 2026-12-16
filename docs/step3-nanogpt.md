@@ -215,7 +215,7 @@ After a few thousand steps you should get short, mostly grammatical stories with
 To fill in after the run:
 Part A, run on 2026-12-15:
 - Step 4, no compile: 5.70 ms per step as printed (every 10th step, so not the real GPU time; to recheck with `--log_interval=1`).
-- Step 5, with compile: 4.00 ms as printed (peaks 4.86), same caveat. Real ms per step: ...
+- Step 5, with compile: 4.00 ms as printed (peaks 4.86), same caveat. Real speed, measured with `--log_interval=1`: **31 ms per step** (about 37 TFLOPS by nanoGPT's estimate, shown as mfu 12% of an A100). So the 5,000 steps take about 2.5 minutes plus the evaluations.
 - Best val loss about 1.47, around steps 1750 to 2250; best checkpoint saved at step 1750. Then overfitting: at step 5000 train loss 0.626, val loss 1.706.
 - Sample: ...
 
