@@ -112,17 +112,12 @@ Language, keyboard, internet (Wi-Fi or cable is fine), **Install Ubuntu**, **Int
 ### Disk setup: Manual partitioning
 On *Disk setup*, choose **Manual partitioning**. (Not "Erase disk". Not "Install alongside": it might pick a Windows drive.)
 
-1. In the list, find the Samsung's name from step 6. Under it you should see **Free space ≈ 250 GB** (Linux counts in decimal GB, Windows in binary, hence 250 vs 232).
+1. In the list, find the Samsung's name from step 6 (it was **sdb** on Eli). Under it you should see a tiny **16.76 MB** partition (Windows made it when converting to GPT; leave it alone) and **Free space ≈ 250 GB** (Linux counts in decimal GB, Windows in binary, hence 250 vs 232).
    - If it shows old partitions instead (step 3 couldn't delete them), select the Samsung drive itself and use **New partition table**. Only on the Samsung.
-2. Select that **Free space** and press **+** twice:
-
-   | # | Size | Used as | Mount point |
-   | --- | --- | --- | --- |
-   | 1 | 1 GB (1024 MB) | **EFI System Partition** | `/boot/efi` (set automatically) |
-   | 2 | All the rest | **Ext4** | `/` |
-
-3. At the bottom, set **Device for boot loader installation** to the **Samsung** (`/dev/sdX` from step 6). Not an NVMe drive.
-4. Leave every partition on the other drives exactly as it is: don't tick *Format* on any of them. No swap partition is needed: Ubuntu makes a swap file by itself.
+2. **First**, open **Device for boot loader installation** at the bottom and pick the **Samsung** (`sdb`). Not an NVMe drive, not sda.
+   This installer has no "EFI System Partition" type in its list: choosing the boot loader device is what makes it. Visible check: a new **~1 GB vfat** partition with mount point **/boot/efi** appears under the Samsung.
+3. Select the remaining **Free space** on the Samsung, press **+**, keep the full size, *Used as* **Ext4**, *Mount point* **/**, OK.
+4. Leave every partition on the other drives exactly as it is: don't tick *Format* on any of them. No swap partition is needed: Ubuntu makes a swap file by itself. If a USB drive is still listed (a 4 TB or 1 TB `sdc`/`sdd` with ntfs), you can unplug it now.
 5. Click **Next**. The summary lists what will be written. Check that **only the Samsung** appears in it, and nothing says ntfs.
 
 Then make your user (name, password), pick the time zone **Toronto**, and **Install**. When it says to restart, remove the USB stick and press Enter.
@@ -198,4 +193,5 @@ Only if the Samsung fails or turns out too small. D: is on its own NVMe drive (T
 
 ## Results
 - 2026-12-15: drives checked (table above). Option A chosen: Samsung SSD 850 EVO 250 GB spare.
-- (To fill in after the install: the output of the checks in step 9.)
+- 2026-12-15: installed. Ubuntu 26.04.1 LTS, kernel 7.0.0-48-generic. Samsung is `sdb`: `sdb1` 16 MB (Windows reserved), `sdb2` 1 GB vfat `/boot/efi`, `sdb3` 231.8 GB ext4 `/`. Windows' ESP (`nvme0n1p1`) untouched.
+- Linux names on Eli: `sda` WD 1 TB SATA (E:), `sdb` Samsung (Ubuntu), `nvme0n1` WD_BLACK (C:), `nvme1n1` TEAM (D:). USB drives come after (`sdc`, `sdd`) and Ubuntu opens them by itself; only write to them after a safe removal in Windows.
