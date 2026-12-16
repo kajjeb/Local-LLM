@@ -11,6 +11,7 @@ Words in **bold** the first time are in [glossary.md](glossary.md).
 2. **Then build the tiny harness in this repo** ([scripts/mini_harness.py](../scripts/mini_harness.py), about 60 lines of logic). It's an evening, needs nothing installed beyond Python, and is the seed of Level 5 (the AI RPG).
 3. **If you want a ready-made coding agent after that, try Pi first, inside a container**, pointed at LM Studio. It's the smallest of the three, so it's the easiest to read and compare with your own. OpenCode is the more polished choice for daily coding. Hermes is a 24/7 assistant platform: big, cloud-first by default, and needs a 64K context, so it's last.
 4. **PHOBOS** is open on GitHub under AGPL-3.0: read it for ideas, but don't copy its code, or this repo would have to become AGPL too. Its best ideas for you: game rules in code not in the model, a fast model and a big model with different jobs, a reviewer with a 3-try limit, and a rolling summary as memory.
+5. **NeuroEvo:** its engine needs none of this, but the planned step 1f interviews and Bobiverse journals do. A local model on Eli plus a code fact-checker (no invented scores) is a free, offline third option next to the sentence bank. See section 4.
 
 ## 1. The three ready-made harnesses
 
@@ -110,6 +111,24 @@ LM Studio is on Windows, so run it there. It needs Python for Windows from pytho
 | Task table | Not needed for a game; worth knowing for coding agents. |
 
 My view: PHOBOS is a big, one-person project and a good read on *how* to organise a harness, but too large to learn the basics from or to run as a daily tool. His "development doctrine" in the README (understand each error, document as you go, small steps) matches how this repo already works.
+
+## 4. Ideas for NeuroEvo
+
+Checked against the [NeuroEvo](https://github.com/kajjeb/NeuroEvo) README and docs on 2026-12-16 ✅. NeuroEvo's evolved networks have no language model in them, so the LLM-side ideas don't apply to the engine. They do fit the **writing** jobs NeuroEvo already plans: the step 1f post-match interviews and journal with bravado, and the Bobiverse probe journals.
+
+**Already done the PHOBOS way** ✅
+- *Rules in code, not in the model.* NeuroEvo scores every network with exact fitness code, and `doc/ideas-from-related-repos.md` already says "facts (raw data) and the story told about them (the journal) are always kept apart". Same principle.
+- *Limits and retries.* The engine's stall-breaker and the gateway's ESP-NOW "cure ladder" (wait, restart ESP-NOW, restart WiFi, restart board) are the same idea as PHOBOS's 3-attempt limit.
+- *Logs you can compare.* `tools/tournament_log.py` already sums up tournaments from the gateway logs.
+
+**New for NeuroEvo** 🔶
+1. **A third option for the interviews (step 1f).** `doc/results-site-options.md` has two: a sentence bank on the gateway (recommended, offline) or an AI model in the GitHub Action (needs a paid API key and "can invent things that did not happen"). A third: a **local model on Eli** reads each tournament JSON the gateway uploads and writes the interview. Free and offline (only `git pull`/`git push` to the stadium repo), but it only runs when Eli is on and free, so the sentence bank stays the fallback.
+2. **A fact-checker step against made-up results.** PHOBOS's reviewer idea, done in code: after the model writes an interview, Python checks that every number and name in it matches the JSON (wins, draws, streak, node names). If not, ask again, at most 3 times, then fall back to the sentence bank. This fixes the "can invent" problem the doc already names.
+3. **Mood as a tool input, not a guess.** The planned mood score (from M5PORKCHOP) and win streak go into the prompt as facts; the model only picks the tone. Same split as `roll_dice` in `mini_harness.py`.
+4. **Rolling summary per fighter or probe.** Keep a 3-line "story so far" per node (Goku, Vegeta) or per Bobiverse probe, updated after each tournament, so interviews can refer to rivalries without sending every old result. Same as section 2, next-step 2.
+5. **One row per generation.** If you later log training on the PC side, keep one table row per generation (best and average fitness, mutation size, stall mode, time), like PHOBOS's `dispatch_log`. Optional.
+
+**How this links the plans** 🔶: the Level 5 mini harness and a NeuroEvo interview writer are almost the same program: facts in, tools for the numbers, story out, checked by code. Level 4 (tiny LLM on the S3) is the on-board version that NeuroEvo's README already lists for Bobiverse probe journals. So: build the harness here first, then point it at one stadium JSON file as a test. No NeuroEvo code changes are needed for that test.
 
 ## Other names from the thread (not checked in depth)
 - **Cline**: a coding agent inside VS Code 🔶. **Paseo**: not checked.
