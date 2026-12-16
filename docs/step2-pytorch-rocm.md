@@ -7,7 +7,7 @@ Checked against AMD's documentation on 2026-12-08: the current release is **ROCm
 Words in **bold** the first time are in [glossary.md](glossary.md).
 
 ## 0. Before you start
-Ubuntu isn't on Eli yet? Install it first with [ubuntu-dual-boot.md](ubuntu-dual-boot.md) (Ubuntu 26.04.1 LTS, on D:'s disk).
+Ubuntu isn't on Eli yet? Install it first with [ubuntu-dual-boot.md](ubuntu-dual-boot.md) (Ubuntu 26.04.1 LTS, on the spare Samsung SSD).
 
 In the BIOS, turn on **Above 4G Decoding** and **Resizable BAR** (called Smart Access Memory on some AMD boards). Most RX 9070 XT setups already have them on.
 
