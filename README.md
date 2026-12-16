@@ -6,7 +6,7 @@ Jargon is explained in [docs/glossary.md](docs/glossary.md).
 
 ## Plan
 1. **Level 1: run a model offline** on Windows with LM Studio, and measure tokens per second.
-2. **PyTorch on ROCm on Ubuntu**, so the GPU can train. Guide: [docs/step2-pytorch-rocm.md](docs/step2-pytorch-rocm.md). Shared with NeuroEvo project 3.
+2. **PyTorch on ROCm on Ubuntu**, so the GPU can train. First install Ubuntu next to Windows: [docs/ubuntu-dual-boot.md](docs/ubuntu-dual-boot.md). Then: [docs/step2-pytorch-rocm.md](docs/step2-pytorch-rocm.md). Shared with NeuroEvo project 3.
 3. **Level 3: build a tiny GPT** with nanoGPT, and link its loss to NeuroEvo's fitness.
 4. **Level 4: a tiny LLM on the ESP32-S3 N16R8.** Train a ~30M-parameter model on TinyStories on Eli, quantize it to 4 bits, and run it on the board.
 5. **Level 2: make it know my stuff.** RAG over my own notes, then LoRA if needed.

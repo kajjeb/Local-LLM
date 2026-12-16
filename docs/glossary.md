@@ -24,3 +24,19 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | TFLOPS | Trillions of floating-point operations per second. A rough speed measure for the GPU. |
 | RAG | Retrieval-augmented generation: the model searches your documents and uses what it finds in its answer. No training. |
 | LoRA | Low-rank adaptation: fine-tuning by training a small add-on to a model instead of all its weights. |
+| dual boot | Two operating systems on one PC. You pick one each time it starts; only one runs at a time. |
+| partition | A section of a disk that the OS treats as a separate drive. C: and D: are partitions. |
+| GPT | The modern way of listing partitions on a disk. Needed for UEFI. |
+| UEFI | The modern firmware (the "BIOS") that starts the PC before any OS. |
+| ESP (EFI system partition) | A small FAT32 partition the firmware reads at start-up. Each OS keeps its bootloader there. |
+| bootloader | The small program that loads an OS. Windows Boot Manager for Windows, GRUB for Ubuntu. |
+| GRUB | Ubuntu's bootloader. It can also show a menu to choose between OSes. |
+| boot order, boot menu key | The firmware's list of bootloaders; the first one starts by itself. The boot menu key (F8, F11 or F12) lets you pick another one once. |
+| Secure Boot | A UEFI feature that only starts bootloaders and drivers signed with trusted keys. |
+| MOK | Machine Owner Key: your own signing key, enrolled once, so Secure Boot accepts drivers built on your PC. |
+| BitLocker, recovery key | Windows disk encryption. If start-up changes look suspicious, it asks for the 48-digit recovery key. |
+| Fast Startup | A Windows setting that half-hibernates instead of fully shutting down, leaving its drives "in use". |
+| NTFS, ext4 | The file systems of Windows and Ubuntu: how files are laid out on a partition. |
+| ISO | A file holding a whole disc image, here the Ubuntu installer, to write to a USB stick. |
+| NVMe, SATA | The two kinds of SSD connection. NVMe plugs into an M.2 slot and is faster. |
+| kernel | The core of the OS that talks to the hardware. Ubuntu 26.04 uses Linux kernel 7.0. |
