@@ -40,3 +40,22 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | ISO | A file holding a whole disc image, here the Ubuntu installer, to write to a USB stick. |
 | NVMe, SATA | The two kinds of SSD connection. NVMe plugs into an M.2 slot and is faster. |
 | kernel | The core of the OS that talks to the hardware. Ubuntu 26.04 uses Linux kernel 7.0. |
+| nanoGPT | Andrej Karpathy's small, readable GPT training code (MIT license). Level 3 uses it to train a GPT from scratch. |
+| tokenizer, vocabulary | The tokenizer turns text into token numbers and back. The vocabulary is the list of all tokens it knows: 65 characters for Shakespeare, 50,257 word pieces for GPT-2. |
+| embedding | A table that turns each token number into a list of numbers (a vector) the network can work with. Learned during training. |
+| attention | The part of a GPT where each position looks back at earlier tokens and takes in what's relevant. "Causal" attention can't look ahead. |
+| transformer, block, layer | The GPT design: a stack of identical blocks (layers), each one attention followed by a small MLP. |
+| MLP | Multi-layer perceptron: a plain feed-forward network like NeuroEvo's, used inside each transformer block. |
+| context length (block_size) | How many earlier tokens the model can see at once. 256 characters in part A, 512 tokens in part B. |
+| cross-entropy | The loss used for next-token prediction: how surprised the model was by the real next token. Random guessing among N tokens scores ln(N). |
+| training, validation data | Training data is what the model learns from. Validation data is held back to check that it learned in general, not just memorised. |
+| overfitting | The model memorises its training data: train loss keeps falling while validation loss rises. |
+| batch, step (iteration) | A batch is a handful of text chunks processed together. One step = one batch, one backprop, one weight update. |
+| gradient accumulation | Running several smaller batches before one weight update, to get the effect of a big batch with less VRAM. |
+| learning rate, warmup | How big each weight nudge is. Warmup starts it small for the first steps, then it slowly decreases. |
+| checkpoint | A saved copy of the model's weights (and training state) on disk, to resume training or generate text later. |
+| sampling, temperature | Generating text by picking each next token at random, weighted by the model's probabilities. Temperature below 1 makes it safer, above 1 wilder. |
+| bfloat16 | A 16-bit number format with the same range as 32-bit floats but less precision. Halves memory and speeds up training on the RX 9070 XT. |
+| torch.compile | A PyTorch feature that turns the model into faster, fused GPU code the first time it runs. Uses Triton, which needs a C compiler. |
+| TinyStories | A dataset of short, simple stories written by GPT-4, for training very small language models (Microsoft Research, 2023). |
+| wandb | Weights & Biases: an online service for logging training runs. Needs an account, so it stays off here. |
