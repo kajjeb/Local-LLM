@@ -26,7 +26,7 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | LoRA | Low-rank adaptation: fine-tuning by training a small add-on to a model instead of all its weights. |
 | dual boot | Two operating systems on one PC. You pick one each time it starts; only one runs at a time. |
 | partition | A section of a disk that the OS treats as a separate drive. C: and D: are partitions. |
-| GPT | The modern way of listing partitions on a disk. Needed for UEFI. |
+| GPT, MBR | Two ways of listing partitions on a disk. GPT is the modern one that UEFI expects; MBR is the older one. |
 | UEFI | The modern firmware (the "BIOS") that starts the PC before any OS. |
 | ESP (EFI system partition) | A small FAT32 partition the firmware reads at start-up. Each OS keeps its bootloader there. |
 | bootloader | The small program that loads an OS. Windows Boot Manager for Windows, GRUB for Ubuntu. |
