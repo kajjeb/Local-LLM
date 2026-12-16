@@ -62,7 +62,7 @@ This is the only internet step in part A. Training and sampling run offline.
 
 ## 4. First GPU run: a short test
 ```bash
-python train.py config/train_shakespeare_char.py --compile=False --max_iters=500 --out_dir=out-test
+python train.py config/train_shakespeare_char.py --compile=False --max_iters=500 --log_interval=1 --out_dir=out-test
 ```
 Leave `nvtop` running in a second terminal to watch the GPU work.
 
@@ -74,6 +74,8 @@ What you should see:
 
 Note the `time ...ms` on the iter lines. This first test runs without `torch.compile`, so you have a speed to compare in step 5. Ignore the `mfu` number: it compares your speed to an NVIDIA A100's peak, not to the RX 9070 XT.
 
+**Why `--log_interval=1`:** the GPU works in the background while Python races ahead queuing work. nanoGPT only waits for the GPU on the lines it prints, and it reads the clock *before* that wait. With the default (print every 10th step) the `time` shows only how fast Python queues work, which looks far too fast (and `mfu` can show impossible values like 80%). Printing every step makes each `time` include the GPU's real work.
+
 ## 5. The full Shakespeare run
 ```bash
 python train.py config/train_shakespeare_char.py
@@ -81,7 +83,11 @@ python train.py config/train_shakespeare_char.py
 Same as step 4, but with `torch.compile` on and 5,000 steps.
 
 - At the start it prints `compiling the model...` and sits for a minute or two while it builds GPU code. That's normal.
-- Then the `time ...ms` per step should be lower than in step 4. Note both numbers for the Results section.
+- The `time ...ms` here is not the real speed (see the note in step 4). Time the whole run instead with a clock, or check the real speed afterwards with:
+  ```bash
+  python train.py config/train_shakespeare_char.py --max_iters=200 --log_interval=1 --eval_interval=1000 --out_dir=out-speed
+  ```
+  and compare its `time` with step 4. Note both numbers for the Results section.
 - Expected total: about 5 to 15 minutes (my estimate; Karpathy's A100 takes 3).
 - Expected end: **val loss about 1.47**. The train loss goes lower than the val loss near the end: that's **overfitting**, the model starting to memorise. The config only saves a **checkpoint** when the val loss improves, so you keep the best one.
 
@@ -158,7 +164,7 @@ Disk use: about 2.3 GB of text and 1 GB of `.bin` files, plus about 0.6 GB per c
 ## 9. Time it before the long run
 ```bash
 cd ~/nanoGPT
-python train.py ~/Local-LLM/configs/train_tinystories_eli.py --max_iters=50 --eval_interval=1000 --out_dir=out-ts-test
+python train.py ~/Local-LLM/configs/train_tinystories_eli.py --max_iters=50 --log_interval=1 --eval_interval=1000 --out_dir=out-ts-test
 ```
 (If step 5 needed `--compile=False`, add it here and in step 10 too.)
 
@@ -207,7 +213,12 @@ After a few thousand steps you should get short, mostly grammatical stories with
 
 ## Results
 To fill in after the run:
-- Step 4, no compile: ... ms per step, val loss at step 500: ...
-- Step 5, with compile: ... ms per step, total time ..., final val loss ...
-- Part B: train.bin ... tokens, ... ms per step, total time ..., peak VRAM ..., final val loss ...
+Part A, run on 2026-12-15:
+- Step 4, no compile: 5.70 ms per step as printed (every 10th step, so not the real GPU time; to recheck with `--log_interval=1`).
+- Step 5, with compile: 4.00 ms as printed (peaks 4.86), same caveat. Real ms per step: ...
+- Best val loss about 1.47, around steps 1750 to 2250; best checkpoint saved at step 1750. Then overfitting: at step 5000 train loss 0.626, val loss 1.706.
+- Sample: ...
+
+Part B:
+- train.bin ... tokens, ... ms per step, total time ..., peak VRAM ..., final val loss ...
 - A favourite sample from each.
