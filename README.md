@@ -11,6 +11,8 @@ Jargon is explained in [docs/glossary.md](docs/glossary.md).
 4. **Level 4: a tiny LLM on the ESP32-S3 N16R8.** Train a ~30M-parameter model on TinyStories on Eli, quantize it to 4 bits, and run it on the board.
 5. **Level 2: make it know my stuff.** RAG over my own notes, then LoRA if needed.
 
+Side track, any time after Level 3: **harnesses** (the code that turns a model into an agent). Ready-made options compared with building my own, plus a 60-line starter for Level 5: [docs/harness-comparison.md](docs/harness-comparison.md).
+
 ## Rules
 - Models run offline, with no accounts, money or credentials.
 - Employer and client documents stay on the PC.
