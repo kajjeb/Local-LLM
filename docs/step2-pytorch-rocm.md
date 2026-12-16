@@ -88,4 +88,9 @@ Step 2 is done when all three work. Paste the output in the project thread and I
 - [ROCm 10.2.0 compatibility matrix](https://rocm.docs.amd.com/en/docs-10.2.0/compatibility/compatibility-matrix.html)
 
 ## Results
-(To fill in after the run: Ubuntu and kernel version, GPU TFLOPS, CPU TFLOPS, final loss.)
+Run on 2026-12-15:
+- Ubuntu 26.04.1 LTS, kernel 7.0.0-48-generic, Python 3.14 venv
+- PyTorch 2.15.0+rocm10.2.0, HIP build 7.17.26434
+- GPU: AMD Radeon RX 9070 XT (`gfx1201`), 17.1 GB reported
+- Matrix multiply (4096 x 4096, 32-bit): GPU 16.62 TFLOPS, CPU 1.04 TFLOPS (16x)
+- Training loss: 0.27825 at step 1, 0.00040 at step 100, 0.00000 at step 500
