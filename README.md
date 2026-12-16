@@ -15,7 +15,7 @@ New words are explained in [docs/glossary.md](docs/glossary.md). An **LLM** (lar
 | 4 | **Level 4:** a tiny LLM on the ESP32-S3 board | ⬜ Not started (no guide yet) | — |
 | 5 | **Level 2:** make a model know my own notes | ⬜ Not started (no guide yet) | — |
 | 6 | **Level 5:** an AI role-playing game on a local LLM | ⬜ Idea only | — |
-| side | Harness comparison and my own mini harness | 🔵 Written, waiting for my review ([PR #9](https://github.com/kajjeb/Local-LLM/pull/9), not merged yet) | `docs/harness-comparison.md` on the [PR #9 branch](https://github.com/kajjeb/Local-LLM/blob/claude/project-thread-vtgyfk/docs/harness-comparison.md) |
+| side | Harness comparison (OpenCode, Pi, Hermes, PHOBOS, ideas for NeuroEvo) and my own mini harness | 🔵 Written ([PR #9](https://github.com/kajjeb/Local-LLM/pull/9)); mini harness not yet tried with LM Studio | [docs/harness-comparison.md](docs/harness-comparison.md), [scripts/mini_harness.py](scripts/mini_harness.py) |
 | side | Try Strata (a fast engine for big models) | ⬜ Optional, researched only | — |
 
 The levels are numbered by how hard they are, not by order. I chose to do Level 3 and 4 before Level 2.
@@ -24,7 +24,7 @@ The levels are numbered by how hard they are, not by order. I chose to do Level 
 
 1. **Finish Level 3, part B** ([step3-nanogpt.md](docs/step3-nanogpt.md), steps 10 and 11). Start the long TinyStories run (about 80 minutes on Eli), then make it write stories with `sample.py`. Paste the final loss and a favourite story in the project so the Results section gets filled in.
    - *Loss* is the model's error score: lower means it guesses the next word better.
-2. **Review PR #9** (harness comparison). A *harness* is the small program around a model that sends it messages and lets it use tools, such as rolling dice. Merge it if it looks right, then try `scripts/mini_harness.py` with LM Studio on Windows.
+2. **Review PR #9** (harness comparison). A *harness* is the small program around a model that sends it messages and lets it use tools, such as rolling dice. Merge it if it looks right, then try `scripts/mini_harness.py` with LM Studio on Windows ("Try it" in section 2 of the doc). Section 4 has the ideas for NeuroEvo's step 1f interviews.
 3. **Level 4: tiny LLM on the ESP32-S3 N16R8.** Train a model of about 30 million *parameters* (the numbers the model learns) on TinyStories on Eli, shrink it to 4-bit numbers (*quantize*), and run it on the board. A guide will be written when Level 3 is done.
 4. **Level 2: make it know my stuff.** *RAG* first (the model looks things up in my notes before it answers), then *LoRA* if needed (a small extra training on top of an existing model).
 5. **Level 5: an AI role-playing game** running on a local model, maybe playable from a phone. The mini harness from PR #9 is its first seed.
@@ -38,8 +38,6 @@ Optional, any time after Level 1: try **Strata** ([github.com/Niko1221/Strata](h
 - **Step 2:** PyTorch 2.15.0 with ROCm 10.2.0 sees the GPU. A big multiplication runs 16 times faster on the GPU than on the CPU. Numbers are in the guide's Results section.
 - **Level 3, part A:** fake Shakespeare. Best val loss about 1.47. Real speed 31 ms per step.
 - **Level 3, part B so far:** TinyStories data ready (541 million tokens). Timing test: 450 ms per step, no out-of-memory error.
-
-Side track, any time after Level 3: **harnesses** (the code that turns a model into an agent). Ready-made options compared with building my own, plus a 60-line starter for Level 5: [docs/harness-comparison.md](docs/harness-comparison.md).
 
 ## Rules
 - Models run offline, with no accounts, money or credentials.
