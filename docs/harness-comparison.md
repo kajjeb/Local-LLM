@@ -10,7 +10,7 @@ Words in **bold** the first time are in [glossary.md](glossary.md).
 1. **Finish Level 3 (nanoGPT) first.** A harness needs a good model behind it, and that's LM Studio's job, not nanoGPT's. Nothing here blocks Level 3 or 4.
 2. **Then build the tiny harness in this repo** ([scripts/mini_harness.py](../scripts/mini_harness.py), about 60 lines of logic). It's an evening, needs nothing installed beyond Python, and is the seed of Level 5 (the AI RPG).
 3. **If you want a ready-made coding agent after that, try Pi first, inside a container**, pointed at LM Studio. It's the smallest of the three, so it's the easiest to read and compare with your own. OpenCode is the more polished choice for daily coding. Hermes is a 24/7 assistant platform: big, cloud-first by default, and needs a 64K context, so it's last.
-4. **PHOBOS:** there's no public code or licence to borrow from. Borrow its *idea* (two models with different jobs), not its code.
+4. **PHOBOS** is open on GitHub under AGPL-3.0: read it for ideas, but don't copy its code, or this repo would have to become AGPL too. Its best ideas for you: game rules in code not in the model, a fast model and a big model with different jobs, a reviewer with a 3-try limit, and a rolling summary as memory.
 
 ## 1. The three ready-made harnesses
 
@@ -85,14 +85,31 @@ LM Studio is on Windows, so run it there. It needs Python for Windows from pytho
 
 ## 3. PHOBOS: what it is and what to borrow
 
-What I could check ✅: [autarch.net](https://autarch.net/) by Autarch Industries describes PHOBOS as "a dual-LLM local AI system that runs entirely on your hardware", that can "run LLMs, generate images, browse the web", with "no data collection, no sign-up". The page has no technical detail, no download link, no source code link, and no licence. I found no public GitHub repository for it.
+**What it is** ✅ ([github.com/armyofbear136/PHOBOS](https://github.com/armyofbear136/PHOBOS), README, LICENSE and `PHOBOS-architecture-v2.html`, read only, nothing run): a "self-sovereign creative AI operating system" by Autarch Industries, written in TypeScript (Node.js backend, React front end). It starts and manages its own `llama-server` (llama.cpp) processes, so it hosts the models itself rather than using LM Studio. Around that it bundles a lot more than a harness: image and video generation, a music studio, a media center, a security scanner, a 2D game engine. Tested on NVIDIA, an AMD Radeon 890M laptop chip (Vulkan and ROCm) and Apple; not on an RX 9070 XT. 181 commits, 19 stars, one author, built in 55 days with Claude.
 
-So: **no licence means no permission to copy its code**, and there is nothing public to read. I did not run anything. If Rick shares a repo link, I can read it and update this section.
+**Licence: AGPL-3.0** ✅. You may read it, learn from it and run it. But if you **copy its code** into this repo, this repo has to become AGPL too, and anyone who uses it over a network must be offered the source. So: borrow ideas, write your own code. That's also what the README itself says: "not a finished product you should adopt wholesale... Go make yours."
 
-**Ideas worth borrowing (from the description only)** 🔶:
-- **Two models, two jobs.** A small fast model handles quick work (rules, summaries, choosing tools), and a bigger model writes the story. In your harness that's two `--model` settings. On 16 GB both must fit at once, e.g. a 4B and a 12B.
-- **Everything local, nothing to sign up for**, which is already this project's rule.
-- From the comment thread, he calls his own code "good but buggy". That's a reason to borrow ideas, not code.
+**Things that don't fit this project's rules** ✅: its web browser is a Firefox fork built to get past CAPTCHAs and bot detection, the build setup asks for a GitHub token in `.env`, and it has an optional paid "Patron" key. None of that is needed for the ideas below.
+
+**How its loop works** ✅ (from the architecture page), in harness words:
+- **Three "brains".** SAYON is a fast coordinator model (e.g. Qwen3-8B): it reads the user, summarises small files, plans small jobs, runs tools, and **reviews** the other model's work. SEREN is the big reasoning model (e.g. Qwen3-30B): it plans and does the hard work. CORE is plain code that **never generates text**: it runs the loop, the tools and all saving. On a one-GPU PC both models share the card.
+- **The plan is a to-do table, not chat.** SEREN writes a task list to a small database (DuckDB). Each task says who does it, what it depends on, and gets only the slice of context it needs. Code, not a model, picks the next task.
+- **Review with a retry limit.** SAYON answers APPROVE, NEEDS_REVISION or REJECT. After 3 failed attempts the task is marked failed, with the reason saved.
+- **Memory is a summary, not the whole chat.** A rolling `chat_summary` is saved after each reply and sent next time instead of the full history. `token_count` is checked before every call so nothing gets cut off silently.
+- **Edit by line numbers.** Tools read a file with line numbers, then replace lines N to M, instead of rewriting whole files.
+
+**What to borrow for your harness and Level 5** 🔶:
+
+| PHOBOS idea | In mini_harness / the RPG |
+| --- | --- |
+| CORE is code, never the model | Dice, health, gold and rules live in Python and `game_state.json`. The model only narrates and asks for tools. Same split as `roll_dice` today. |
+| Two models, two jobs | Later: a small model (~4B) as "rules clerk" that turns the player's words into tool calls, a bigger one (~12B) that writes the story. Both must fit in 16 GB together. Start with one. |
+| Reviewer with max 3 tries | A check step: "Did the story contradict game_state? APPROVE or FIX." Retry at most 3 times. Same idea as `MAX_STEPS`. |
+| Rolling summary | Next-step 2 in section 2: save a 3-line scene summary, send summaries instead of the whole chat. |
+| Count tokens first | Warn when the prompt gets near the context length you set in LM Studio. |
+| Task table | Not needed for a game; worth knowing for coding agents. |
+
+My view: PHOBOS is a big, one-person project and a good read on *how* to organise a harness, but too large to learn the basics from or to run as a daily tool. His "development doctrine" in the README (understand each error, document as you go, small steps) matches how this repo already works.
 
 ## Other names from the thread (not checked in depth)
 - **Cline**: a coding agent inside VS Code 🔶. **Paseo**: not checked.
@@ -103,4 +120,4 @@ So: **no licence means no permission to copy its code**, and there is nothing pu
 - Pi: [README and LICENSE](https://github.com/earendil-works/pi), [models.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md); Oh My Pi: [README](https://github.com/can1357/oh-my-pi)
 - Hermes: [README and LICENSE](https://github.com/NousResearch/hermes-agent), [providers](https://hermes-agent.nousresearch.com/docs/integrations/providers), [Ollama's Hermes page](https://docs.ollama.com/integrations/hermes)
 - LM Studio: [tool use](https://lmstudio.ai/docs/developer/openai-compat/tools)
-- PHOBOS: [autarch.net](https://autarch.net/)
+- PHOBOS: [autarch.net](https://autarch.net/), [GitHub README, LICENSE, architecture page](https://github.com/armyofbear136/PHOBOS)
