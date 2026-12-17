@@ -64,3 +64,24 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | tool, tool calling | A function the harness offers the model (read a file, roll dice). The model replies with the tool's name and arguments instead of text; the harness runs it and sends back the result. Models that are trained for it have "native" tool calling (the hammer icon in LM Studio). |
 | KV cache | Memory the model keeps for every token in its context, so it doesn't redo work. It grows with context length and uses VRAM. |
 | OpenAI-compatible API | The standard way local servers (LM Studio, Ollama, llama.cpp) accept requests, copied from OpenAI's format. It means one harness can talk to any of them by changing a URL. |
+| microcontroller | A small, cheap computer on one chip, like the ESP32-S3: little memory, no operating system, runs one program. |
+| SRAM, PSRAM, flash | The ESP32-S3 N16R8's three memories. SRAM: 512 KB inside the chip, fast. PSRAM: an 8 MB RAM chip beside it, slower, read through a cache. Flash: 16 MB storage for the program and data, slowest, keeps its content without power. "N16R8" = 16 MB flash, 8 MB PSRAM. |
+| activations | The working numbers a network computes while it runs (as opposed to its weights, which stay fixed). |
+| int4, int8 | Whole numbers stored in 4 or 8 bits (-7 to +7, -127 to +127). Quantized models store weights this way, with a scale number per group to turn them back into real values. |
+| group scale | In group-wise quantization, one real number shared by a small group of weights (128 here). Weight = whole number x scale. |
+| per-layer embeddings (PLE) | An idea from Google's Gemma 3n: each token also has a row of extra numbers for every layer, looked up from a big table. Only one row is read per token, so the table can sit in slow memory. |
+| tied embedding, output head | The output head turns the model's last numbers into a score for every token. "Tied" means it uses the same table as the input embedding, which saves memory. |
+| perplexity | e to the power of the loss. "As unsure as picking from N tokens." Lower is better. |
+| greedy decoding | Always picking the most likely next token, with no randomness. Same start, same text every time. |
+| firmware | The program flashed onto a microcontroller. |
+| partition, partition table | The flash is split into named parts (program, model, settings). The partition table is the list of where each part starts and how big it is. |
+| arduino-cli | Arduino's official command-line tool to compile and upload sketches. |
+| Arduino core (esp32:esp32) | The package that teaches Arduino tools a chip family. Espressif's core for the ESP32 is built on ESP-IDF. Not the same as a CPU core. |
+| ESP-IDF | Espressif's official framework for ESP32 chips. The Arduino core and PlatformIO's ESP32 support are built on it. |
+| FQBN | Fully qualified board name: the board plus its settings for arduino-cli, such as `esp32:esp32:esp32s3:PSRAM=opi`. |
+| esptool | Espressif's tool that writes files into the ESP32's flash over USB. |
+| -Os, -O2, -O3 | Compiler settings: make the program small (-Os, Arduino's default), fast (-O2), or faster still (-O3). |
+| serial monitor | A terminal window that shows the text the board sends over USB. |
+| SHA-256, fingerprint | A short code computed from a file's bytes. If one byte changes, the code changes, so it proves a file is the expected one. |
+| BPE | Byte-pair encoding: a way to build a tokenizer by repeatedly merging the most common pairs of pieces into new tokens. GPT-2's and Level 4's tokenizers are BPE. |
+| uv | A fast Python package tool. The Level 4 reference uses it to run helper programs. |
