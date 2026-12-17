@@ -1,0 +1,73 @@
+{
+  "title": "Slime Evolution: the starting forest",
+  "about": "A small fan scenario for private play, inspired by the web novel Slime Evolution by NunuXD (Webnovel). Names come from the novel; all descriptions and numbers here are our own, made up for this game.",
+  "premise": "You are Halon, a newly spawned slime in the VR game Elysium. Your player, Lohan, is a poor student whose real body is weak; what Halon earns in the game helps him in the real world. Halon grows by defeating creatures and absorbing them: absorbing gives Bio-Mass, and Bio-Mass buys evolutions.",
+  "player": {
+    "name": "Halon",
+    "level": 1,
+    "hp": 12,
+    "max_hp": 12,
+    "attack": 1,
+    "defense": 10,
+    "biomass": 0,
+    "xp": 0,
+    "location": "spawn_pool",
+    "evolutions": [],
+    "traits": []
+  },
+  "rules": {
+    "xp_per_level": 10,
+    "hp_per_level": 3,
+    "respawn_at": "spawn_pool",
+    "death_biomass_loss": 0.5
+  },
+  "evolutions": {
+    "efficient_digestion": {"cost": 5, "effect": {"absorb_bonus": 2}, "text": "Absorbing gives 2 more Bio-Mass."},
+    "hardened_membrane": {"cost": 8, "effect": {"defense": 2, "max_hp": 4}, "text": "Defense +2, max HP +4."},
+    "acid_spit": {"cost": 10, "effect": {"attack": 2}, "text": "Attack +2."}
+  },
+  "locations": {
+    "spawn_pool": {
+      "name": "Spawn Pool",
+      "text": "A shallow, mossy pool where new slimes form. Quiet and safe.",
+      "safe": true,
+      "exits": ["mossy_path"],
+      "enemies": []
+    },
+    "mossy_path": {
+      "name": "Mossy Path",
+      "text": "A narrow trail between tall trees. Giant ants march in a line across it.",
+      "safe": false,
+      "exits": ["spawn_pool", "wolf_hollow", "fox_clearing"],
+      "enemies": [
+        {"id": "ant", "name": "Giant Ant", "hp": 4, "attack": 0, "defense": 8, "damage": "1d3", "biomass": 2, "xp": 3, "trait": "Ant Grip", "respawns": true}
+      ]
+    },
+    "wolf_hollow": {
+      "name": "Wolf Hollow",
+      "text": "A dip in the forest floor, full of old bones. A grey wolf guards it.",
+      "safe": false,
+      "exits": ["mossy_path"],
+      "enemies": [
+        {"id": "wolf", "name": "Grey Wolf", "hp": 9, "attack": 2, "defense": 11, "damage": "1d4", "biomass": 6, "xp": 8, "trait": "Keen Nose"}
+      ]
+    },
+    "fox_clearing": {
+      "name": "Fox Clearing",
+      "text": "A sunny clearing with soft grass. Lisa, a player with a spirit fox body, rests here and watches strangers carefully.",
+      "safe": true,
+      "exits": ["mossy_path", "bear_ridge"],
+      "enemies": [],
+      "npcs": ["Lisa (spirit fox player, careful, curious about rare races, may become an ally)"]
+    },
+    "bear_ridge": {
+      "name": "Bear Ridge",
+      "text": "A rocky slope. A huge brown bear sleeps in a cave mouth. Too strong for a new slime.",
+      "safe": false,
+      "exits": ["fox_clearing"],
+      "enemies": [
+        {"id": "bear", "name": "Brown Bear", "hp": 25, "attack": 4, "defense": 13, "damage": "2d4", "biomass": 20, "xp": 25, "trait": "Thick Hide"}
+      ]
+    }
+  }
+}

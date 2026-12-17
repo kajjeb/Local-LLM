@@ -14,7 +14,7 @@ New words are explained in [docs/glossary.md](docs/glossary.md). An **LLM** (lar
 | 3 | **Level 3:** build a tiny GPT from scratch with nanoGPT | ✅ Done 2026-12-16 | [docs/step3-nanogpt.md](docs/step3-nanogpt.md) |
 | 4 | **Level 4:** a tiny LLM on the ESP32-S3 board | ✅ Done 2026-12-17 | [docs/step4-esp32-tinystories.md](docs/step4-esp32-tinystories.md) |
 | 5 | **Level 2:** make a model know my own notes (RAG first, LoRA later) | ✅ RAG done 2026-12-17 (test notes, all steps worked, ~1 s per question); LoRA optional, later | [docs/step5-level2-rag.md](docs/step5-level2-rag.md), [scripts/notes_rag.py](scripts/notes_rag.py) |
-| 6 | **Level 5:** an AI role-playing game on a local LLM | ⬜ Idea only | — |
+| 6 | **Level 5:** an AI role-playing game on a local LLM (world: the novel *Slime Evolution*) | 🟡 Step 1 written 2026-12-17 (game engine with a save file and rule-checked tools), waiting for my run on Eli | [docs/step6-level5-rpg.md](docs/step6-level5-rpg.md), [scripts/rpg_game.py](scripts/rpg_game.py) |
 | side | Harness comparison (OpenCode, Pi, Hermes, PHOBOS, ideas for NeuroEvo) and my own mini harness | ✅ Written and merged 2026-12-16; ✅ mini harness tried with LM Studio on Eli 2026-12-17 (gpt-oss-20b, 3 steps, ~6 s) | [docs/harness-comparison.md](docs/harness-comparison.md), [scripts/mini_harness.py](scripts/mini_harness.py) |
 | side | Try Strata (a fast engine for big models) | ⬜ Optional, researched only | — |
 
@@ -24,7 +24,7 @@ The levels are numbered by how hard they are, not by order. I chose to do Level 
 
 1. ✅ **Try the mini harness** (done 2026-12-17 on Windows; next for it: the Level 5 steps at the end of its section). A *harness* is the small program around a model that sends it messages and lets it use tools, such as rolling dice. Run `scripts/mini_harness.py` with LM Studio on Windows ("Try it" in section 2 of [docs/harness-comparison.md](docs/harness-comparison.md)). Section 4 has the ideas for NeuroEvo's step 1f interviews.
 2. ✅ **Level 2: make it know my stuff** (RAG done 2026-12-17 with the test notes; next: Part C, my real notes). *RAG* first (the model looks things up in my notes before it answers): Part A in LM Studio, Part B with my own script and the made-up test notes, Part C with real notes, offline, in [docs/step5-level2-rag.md](docs/step5-level2-rag.md). *LoRA* (a small extra training on top of an existing model) only later, for writing style; the guide's comparison says why.
-3. **Level 5: an AI role-playing game** running on a local model, maybe playable from a phone. The mini harness ([scripts/mini_harness.py](scripts/mini_harness.py)) is its first seed.
+3. **Level 5: an AI role-playing game** running on a local model, maybe playable from a phone. Step 1: play the slime game in [docs/step6-level5-rpg.md](docs/step6-level5-rpg.md), first without a model (Part A), then with gpt-oss-20b as game master (Part B). Python keeps the score in a save file; the model only tells the story.
 
 Optional, any time after Level 1: try **Strata** ([github.com/Niko1221/Strata](https://github.com/Niko1221/Strata)), an engine that runs big *mixture-of-experts* models (models where only a small part works on each word) fast. It supports the 9070 XT; Eli's 32 GB of RAM is the limit, so start with a 35B-A3B model pack.
 

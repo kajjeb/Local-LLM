@@ -91,3 +91,7 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | index (RAG) | The file with every chunk and its embedding, built once, so each question only needs one new embedding. |
 | hallucination | A confident answer the model made up. A model without your notes will do this about your notes. |
 | fine-tuning | Training an existing model a bit more on your own examples. LoRA is a cheap way to do it. |
+| game state, save file | Everything the game must remember (HP, Bio-Mass, place, who is defeated), kept in a JSON file by Python, not in the model's head. |
+| game master (GM) | The storyteller and referee of a role-playing game. In Level 5 the model is the storyteller; the Python code is the referee. |
+| system prompt | Hidden instructions at the start of every request that tell the model its role and rules. |
+| lorebook | A notebook of facts about the world and past events that is fed to the model when needed, so it doesn't have to remember a whole long game. |
