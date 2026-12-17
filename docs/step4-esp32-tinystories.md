@@ -181,7 +181,11 @@ The **partition table** (`firmware/esp32_tinystories/partitions.csv`) splits the
 ```bash
 arduino-cli monitor -p "$PORT" --config baudrate=115200
 ```
-Then press the board's **RST** button (it writes one story after each start). You should see something like:
+Then press the board's **RST** button (it writes one story after each start). RST makes the board's USB port disappear for a moment, which closes the monitor. This loop reopens it by itself, fast enough to catch the start (stop it with Ctrl+C a few times, or close the terminal):
+```bash
+while true; do arduino-cli monitor -p "$PORT" --config baudrate=115200 --quiet; sleep 0.2; done
+```
+Start the loop first, then press RST. You should see something like:
 ```
 === ESP32-S3 PLE TinyLM ===
 model: Vin=32768 Vout=25353 D=96 L=6 H=4 F=66 P=128  (mapped 15.6 MB)
@@ -316,14 +320,14 @@ The same parts as Level 3, in C this time. Open `runtime/llm.h` (about 560 lines
 ## Results
 To fill in after the runs.
 
-Part A, board check:
-- Board, flash, PSRAM:
-- SRAM read, PSRAM read, int8 MAC:
+Part A, board check, run on 2026-12-17 (board C2E8):
+- ESP32-S3 rev 2, 2 cores, 240 MHz. Flash 16.0 MB, PSRAM 8.0 MB.
+- SRAM read 318 MB/s, PSRAM read 61 MB/s, int8 MAC 30 million per second (one core, plain C).
 
-Part B, ready-made model:
-- fp matches deploy.sh:
-- tokens/s, ms/token, profile line:
-- First sentence:
+Part B, ready-made model, run on 2026-12-17:
+- fp=a9bdd778, matches deploy.sh.
+- 10.42 tokens/s, 93.9 ms per token. Profile: input 2.0, attention 20.5, FFN 6.4, PLE 6.3, head 58.6 ms. The head's floor from the PSRAM speed is 2.43 MB / 61 MB/s = 40 ms.
+- First sentence: "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine." Later it repeats itself ("a big tree with a tree").
 
 Part C, own model:
 - Data: tokens, bytes/token:
