@@ -12,7 +12,7 @@ New words are explained in [docs/glossary.md](docs/glossary.md). An **LLM** (lar
 | 2a | Install Ubuntu next to Windows | ✅ Done 2026-12-15 | [docs/ubuntu-dual-boot.md](docs/ubuntu-dual-boot.md) |
 | 2b | **Step 2:** PyTorch on ROCm, so the GPU can train | ✅ Done 2026-12-15 | [docs/step2-pytorch-rocm.md](docs/step2-pytorch-rocm.md) |
 | 3 | **Level 3:** build a tiny GPT from scratch with nanoGPT | ✅ Done 2026-12-16 | [docs/step3-nanogpt.md](docs/step3-nanogpt.md) |
-| 4 | **Level 4:** a tiny LLM on the ESP32-S3 board | 🔵 Guide written, in review ([PR #12](https://github.com/kajjeb/Local-LLM/pull/12)), not run yet | In PR #12 until merged |
+| 4 | **Level 4:** a tiny LLM on the ESP32-S3 board | 🔵 Guide merged 2026-12-17; Part A (board check on the spare N16R8, C2E8) in progress | [docs/step4-esp32-tinystories.md](docs/step4-esp32-tinystories.md) |
 | 5 | **Level 2:** make a model know my own notes | ⬜ Not started (no guide yet) | — |
 | 6 | **Level 5:** an AI role-playing game on a local LLM | ⬜ Idea only | — |
 | side | Harness comparison (OpenCode, Pi, Hermes, PHOBOS, ideas for NeuroEvo) and my own mini harness | ✅ Written and merged 2026-12-16; 🔵 mini harness not yet tried with LM Studio | [docs/harness-comparison.md](docs/harness-comparison.md), [scripts/mini_harness.py](scripts/mini_harness.py) |
@@ -22,8 +22,8 @@ The levels are numbered by how hard they are, not by order. I chose to do Level 
 
 ## Next steps, in order
 
-1. **Try the mini harness** (quick, any evening). A *harness* is the small program around a model that sends it messages and lets it use tools, such as rolling dice. Run `scripts/mini_harness.py` with LM Studio on Windows ("Try it" in section 2 of [docs/harness-comparison.md](docs/harness-comparison.md)). Section 4 has the ideas for NeuroEvo's step 1f interviews.
-2. **Level 4: tiny LLM on the ESP32-S3 N16R8.** Train a model of about 30 million *parameters* (the numbers the model learns) on TinyStories on Eli, shrink it to 4-bit numbers (*quantize*), and run it on the board. Level 3 is done, so the guide is next.
+1. **Level 4: tiny LLM on the ESP32-S3 N16R8** (in progress). Follow [docs/step4-esp32-tinystories.md](docs/step4-esp32-tinystories.md) on the spare N16R8 (C2E8): check the board (Part A, now), run a ready-made 28.9M-*parameter* model (parameters are the numbers the model learns), then train my own on Eli, shrink it to 4-bit numbers (*quantize*) and run it on the board. It follows [slvDev/esp32-ai](https://github.com/slvDev/esp32-ai) (MIT).
+2. **Try the mini harness** (quick, any evening). A *harness* is the small program around a model that sends it messages and lets it use tools, such as rolling dice. Run `scripts/mini_harness.py` with LM Studio on Windows ("Try it" in section 2 of [docs/harness-comparison.md](docs/harness-comparison.md)). Section 4 has the ideas for NeuroEvo's step 1f interviews.
 3. **Level 2: make it know my stuff.** *RAG* first (the model looks things up in my notes before it answers), then *LoRA* if needed (a small extra training on top of an existing model).
 4. **Level 5: an AI role-playing game** running on a local model, maybe playable from a phone. The mini harness ([scripts/mini_harness.py](scripts/mini_harness.py)) is its first seed.
 
