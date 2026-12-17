@@ -136,15 +136,16 @@ The model file it produces contains what it learned from the notes, so it stays 
 
 ## Results on Eli
 
-Fill in after the run.
+Run on 2026-12-17 (Windows, LM Studio, gpt-oss-20b + nomic-embed-text v1.5, the made-up test notes). Karl's summary: **every RAG step worked as the guide describes.**
 
 | Check | Result |
 | --- | --- |
-| Part A: answer with the note attached | |
-| B2: index time, number of chunks | |
-| B4: answer with notes / without notes | |
-| B5: "Not in my notes"? | |
-| B6: score out of 5 | |
-| Time per `ask` | |
+| Parts A and B, all steps | ✅ Worked as described |
+| B6: five test questions | ✅ Passed |
+| Time per `ask` (search + answer) | About 1 s |
 
-**Tested so far:** the script was run against a fake server that answers like LM Studio (made-up embeddings): index, search, ask, `--no-notes`, the error for a wrong model ID, the error when the server is off, and the chunking of long notes all work. Not yet run with the real nomic model and gpt-oss-20b on Eli.
+About one second per question means the extra search costs almost nothing: the embedding of the question and the cosine scores take a few milliseconds, and most of the time is gpt-oss-20b writing the answer at ~160 tokens/s.
+
+**Not done yet:** Part C (real notes) and Part D (LoRA, optional, for style only).
+
+Before the Eli run, the script was also tested against a fake server that answers like LM Studio: wrong model ID, server off, and chunking of long notes give the right messages.
