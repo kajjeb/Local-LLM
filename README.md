@@ -23,7 +23,7 @@ The levels are numbered by how hard they are, not by order. I chose to do Level 
 ## Next steps, in order
 
 1. **Review PR #9** (harness comparison). A *harness* is the small program around a model that sends it messages and lets it use tools, such as rolling dice. Merge it if it looks right, then try `scripts/mini_harness.py` with LM Studio on Windows ("Try it" in section 2 of the doc). Section 4 has the ideas for NeuroEvo's step 1f interviews.
-2. **Level 4: tiny LLM on the ESP32-S3 N16R8.** Train a model of about 30 million *parameters* (the numbers the model learns) on TinyStories on Eli, shrink it to 4-bit numbers (*quantize*), and run it on the board. A guide will be written when Level 3 is done.
+2. **Level 4: tiny LLM on the ESP32-S3 N16R8.** Train a model of about 30 million *parameters* (the numbers the model learns) on TinyStories on Eli, shrink it to 4-bit numbers (*quantize*), and run it on the board. Level 3 is done, so the guide is next.
 3. **Level 2: make it know my stuff.** *RAG* first (the model looks things up in my notes before it answers), then *LoRA* if needed (a small extra training on top of an existing model).
 4. **Level 5: an AI role-playing game** running on a local model, maybe playable from a phone. The mini harness from PR #9 is its first seed.
 
