@@ -4,7 +4,8 @@ rpg_game.py: Level 5, step 1. A tiny AI role-playing game on a local model.
 The big idea: **Python owns the game, the model only tells the story.**
   - The game state (HP, Bio-Mass, place, evolutions...) lives in a JSON save file.
   - The model can't write numbers into it. It can only call *tools* (look, move,
-    attack, absorb, evolve, rest, roll_dice). Each tool checks the rules first
+    attack, absorb, evolve, rest, skill_check, saving_throw, roll_dice). Each tool
+    checks the rules first (d20 rules in the style of D&D 3.5, see rpg_rules.py)
     and refuses anything not allowed ("there is no wolf here").
   - Dice are real random numbers rolled by Python, so the model can't cheat.
   - The model then narrates what the tools returned.
@@ -15,11 +16,13 @@ Standard library only: nothing to install. Talks to LM Studio on this PC.
     py scripts/rpg_game.py --manual                 # no model: you press the buttons
     py scripts/rpg_game.py --model gpt-oss-20b      # the model is the game master
     py scripts/rpg_game.py --model gpt-oss-20b --new   # start over
+    py scripts/rpg_web.py --model gpt-oss-20b       # same game in a browser, sheet beside the chat
 
 (`py` on Windows, `python3` on Ubuntu.)
 """
 
 import argparse, json, pathlib, random, sys, time, urllib.error, urllib.request
+import rpg_rules as R      # the d20 maths (3.5 SRD style)
 
 HERE = pathlib.Path(__file__).parent
 WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
@@ -32,7 +35,11 @@ LOG_LINES = 12         # how many recent game events go into every prompt
 
 def new_game():
     world = json.loads(WORLD_FILE.read_text(encoding="utf-8"))
-    state = {"world": world, "player": dict(world["player"]), "turn": 0, "log": [],
+    p = json.loads(json.dumps(world["player"]))           # a fresh copy
+    p["max_hp"] = p["cls"]["hit_die"] + R.mod(p["abilities"]["CON"])   # level 1: full hit die
+    p["hp"] = p["max_hp"]
+    p["skill_points"] = 4 * R.skill_points_per_level(p)   # 3.5: x4 at level 1, for YOU to spend
+    state = {"world": world, "player": p, "turn": 0, "log": [], "chat": [],
              "enemies": {}}            # enemies[place][id] = {"hp":.., "absorbed":..}
     for place, loc in world["locations"].items():
         state["enemies"][place] = {e["id"]: {"hp": e["hp"], "absorbed": False}
@@ -42,7 +49,10 @@ def new_game():
 
 def load_game(fresh):
     if SAVE_FILE.exists() and not fresh:
-        return json.loads(SAVE_FILE.read_text(encoding="utf-8"))
+        state = json.loads(SAVE_FILE.read_text(encoding="utf-8"))
+        if "abilities" in state["player"]:
+            return state
+        print("(old save from before the d20 rules: starting a new game)")
     return new_game()
 
 
@@ -57,22 +67,22 @@ def log(state, text):
 
 
 def roll(dice):
-    """'2d4' -> (list of rolls, total)."""
-    n, s = (int(x) for x in dice.lower().split("d"))
+    """'2d4' or '1d6+1' -> (list of rolls, total)."""
+    dice, _, plus = dice.lower().partition("+")
+    n, s = (int(x) for x in dice.split("d"))
     rolls = [random.randint(1, s) for _ in range(n)]
-    return rolls, sum(rolls)
+    return rolls, sum(rolls) + int(plus or 0)
 
 
 def status(state):
     p = state["player"]
-    return {k: p[k] for k in ("level", "hp", "max_hp", "attack", "defense",
-                               "biomass", "xp", "evolutions", "traits")} | \
-           {"place": state["world"]["locations"][p["location"]]["name"]}
+    return R.summary(p) | {"place": state["world"]["locations"][p["location"]]["name"]}
 
 
 def status_line(state):
     p = state["player"]
-    return (f"[HP {p['hp']}/{p['max_hp']} | Bio-Mass {p['biomass']} | Level {p['level']} "
+    return (f"[HP {p['hp']}/{p['max_hp']} | AC {R.ac(p)} | Bio-Mass {p['biomass']} "
+            f"| Level {p['level']} | XP {p['xp']}/{R.xp_for_level(p['level'] + 1)} "
             f"| {status(state)['place']}]")
 
 
@@ -120,6 +130,8 @@ def t_move(state, to):
 
 
 def t_attack(state, target):
+    """One round of melee, 3.5 style: d20 + attack bonus vs AC. Natural 20 always hits
+    and does double damage (SIMPLE: no confirmation roll); natural 1 always misses."""
     found = enemy_here(state, target)
     if not found:
         return {"error": f"no '{target}' here"}
@@ -128,25 +140,26 @@ def t_attack(state, target):
         return {"error": f"{e['name']} is already defeated"}
     p = state["player"]
     out = {}
-    _, hit = roll("1d20")
-    out["your_roll"] = f"d20={hit} + attack {p['attack']} vs defense {e['defense']}"
-    if hit + p["attack"] >= e["defense"]:
+    d, atk = random.randint(1, 20), R.attack_bonus(p)
+    out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {e['ac']}"
+    if d != 1 and (d == 20 or d + atk >= e["ac"]):
         _, dmg = roll("1d6")
-        dmg += p["attack"]
+        dmg = max(1, dmg + R.damage_bonus(p)) * (2 if d == 20 else 1)
         live["hp"] = max(0, live["hp"] - dmg)
-        out["you_hit_for"] = dmg
+        out["you_hit_for"] = dmg if d != 20 else f"{dmg} (natural 20, double damage)"
     else:
         out["you_missed"] = True
     if live["hp"] <= 0:
         out["enemy"] = f"{e['name']} is defeated; you can absorb it"
         p["xp"] += e["xp"]
-        log(state, f"defeated {e['name']}")
+        out["xp_gained"] = e["xp"]
+        log(state, f"defeated {e['name']} (+{e['xp']} XP)")
         out |= level_up(state)
         return out | {"you": status(state)}
     out["enemy_hp_left"] = live["hp"]
-    _, back = roll("1d20")                                   # the enemy strikes back
-    out["enemy_roll"] = f"d20={back} + attack {e['attack']} vs your defense {p['defense']}"
-    if back + e["attack"] >= p["defense"]:
+    d = random.randint(1, 20)                                 # the enemy strikes back
+    out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {R.ac(p)}"
+    if d != 1 and (d == 20 or d + e["attack"] >= R.ac(p)):
         _, dmg = roll(e["damage"])
         p["hp"] = max(0, p["hp"] - dmg)
         out["enemy_hit_you_for"] = dmg
@@ -159,18 +172,24 @@ def t_attack(state, target):
 
 
 def level_up(state):
-    p, r = state["player"], state["world"]["rules"]
-    if p["xp"] < r["xp_per_level"] * p["level"]:
-        return {}
-    p["xp"] -= r["xp_per_level"] * p["level"]
-    p["level"] += 1
-    p["max_hp"] += r["hp_per_level"]
-    p["hp"] = p["max_hp"]
-    log(state, f"reached level {p['level']}")
-    return {"level_up": p["level"]}
+    """3.5: new level at 1000, 3000, 6000 XP... Hit die + CON for HP, new skill points.
+    SIMPLE: no ability increase every 4th level or feats yet."""
+    p, out = state["player"], {}
+    while p["xp"] >= R.xp_for_level(p["level"] + 1):
+        p["level"] += 1
+        _, hp = roll(f"1d{p['cls']['hit_die']}")
+        gain = max(1, hp + R.mod(p["abilities"]["CON"]))
+        p["max_hp"] += gain
+        p["hp"] = p["max_hp"]
+        p["skill_points"] += R.skill_points_per_level(p)
+        log(state, f"reached level {p['level']} (+{gain} max HP)")
+        out = {"level_up": p["level"], "hp_gained": gain,
+               "new_skill_points": p["skill_points"]}
+    return out
 
 
 def die(state, killer):
+    """SIMPLE: at 0 HP you dissolve and respawn (it's a VR game), no dying/-10 rule."""
     p, r = state["player"], state["world"]["rules"]
     lost = int(p["biomass"] * r["death_biomass_loss"])
     p["biomass"] -= lost
@@ -194,9 +213,11 @@ def t_absorb(state, target):
     gain = e["biomass"] + p.get("absorb_bonus", 0)
     p["biomass"] += gain
     out = {"absorbed": e["name"], "biomass_gained": gain}
-    if e.get("trait") and e["trait"] not in p["traits"]:
-        p["traits"].append(e["trait"])
-        out["new_trait"] = e["trait"]
+    trait = e.get("trait")
+    if trait and trait["name"] not in [t["name"] for t in p["traits"]]:
+        p["traits"].append({"name": trait["name"], "text": trait["text"]})
+        R.apply_effect(p, trait["effect"])
+        out["new_trait"] = f"{trait['name']} ({trait['text']})"
     log(state, f"absorbed {e['name']} (+{gain} Bio-Mass)")
     return out | {"you": status(state)}
 
@@ -217,15 +238,13 @@ def t_evolve(state, name):
         return {"error": f"{key} costs {cost} Bio-Mass, you have {p['biomass']}"}
     p["biomass"] -= cost
     p["evolutions"].append(key)
-    for stat, plus in evos[key]["effect"].items():
-        p[stat] = p.get(stat, 0) + plus
-        if stat == "max_hp":
-            p["hp"] += plus
+    R.apply_effect(p, evos[key]["effect"])
     log(state, f"evolved {key}")
     return {"evolved": key, "effect": evos[key]["text"], "you": status(state)}
 
 
 def t_rest(state):
+    """SIMPLE: a rest in a safe place heals fully (3.5 heals level x1 HP per night)."""
     p = state["player"]
     loc = state["world"]["locations"][p["location"]]
     if not loc["safe"]:
@@ -233,6 +252,37 @@ def t_rest(state):
     p["hp"] = p["max_hp"]
     log(state, f"rested at {loc['name']}")
     return {"rested": True, "you": status(state)}
+
+
+def t_skill_check(state, skill, difficulty):
+    p = state["player"]
+    name = R.find_skill(skill)
+    if not name:
+        return {"error": f"no skill '{skill}'", "skills": list(R.SKILLS)}
+    dc = R.DIFFICULTY.get(difficulty.lower().strip())
+    if dc is None:
+        return {"error": f"difficulty must be one of {list(R.DIFFICULTY)}"}
+    if R.SKILLS[name][1] and p["skill_ranks"].get(name, 0) < 1:
+        log(state, f"{name} check refused (trained only)")
+        return {"skill": name, "success": False, "why": "trained only: you have no ranks in it"}
+    out = {"skill": name, "difficulty": f"{difficulty} (DC {dc})"} | R.check(R.skill_total(p, name), dc)
+    log(state, f"{name} check DC {dc}: {'success' if out['success'] else 'failure'}")
+    return out
+
+
+def t_saving_throw(state, save, difficulty):
+    save = save.lower().strip()
+    if save[:4] in ("fort", "refl", "will"):
+        save = {"fort": "fortitude", "refl": "reflex", "will": "will"}[save[:4]]
+    if save not in R.SAVES:
+        return {"error": "save must be fortitude, reflex or will"}
+    dc = R.DIFFICULTY.get(difficulty.lower().strip())
+    if dc is None:
+        return {"error": f"difficulty must be one of {list(R.DIFFICULTY)}"}
+    out = {"save": save, "difficulty": f"{difficulty} (DC {dc})"} | \
+          R.check(R.save_bonus(state["player"], save), dc)
+    log(state, f"{save} save DC {dc}: {'success' if out['success'] else 'failure'}")
+    return out
 
 
 def t_roll_dice(state, count, sides):
@@ -243,7 +293,8 @@ def t_roll_dice(state, count, sides):
 
 
 TOOL_FUNCS = {"look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
-              "evolve": t_evolve, "rest": t_rest, "roll_dice": t_roll_dice}
+              "evolve": t_evolve, "rest": t_rest, "skill_check": t_skill_check,
+              "saving_throw": t_saving_throw, "roll_dice": t_roll_dice}
 
 
 def tool(tool_name, desc, **params):
@@ -252,14 +303,22 @@ def tool(tool_name, desc, **params):
                            "properties": {k: {"type": v} for k, v in params.items()}}}}
 
 
+DIFF_WORDS = ", ".join(R.DIFFICULTY)
 TOOLS = [
     tool("look", "See the current place: description, exits, creatures, people, your stats."),
     tool("move", "Move to a neighbouring place (an exit id or name).", to="string"),
-    tool("attack", "Attack a creature here. One round: you strike, it strikes back.", target="string"),
+    tool("attack", "One round of melee against a creature here: you strike, it strikes back.",
+         target="string"),
     tool("absorb", "Absorb a defeated creature for Bio-Mass and maybe a trait.", target="string"),
-    tool("evolve", "Spend Bio-Mass on an evolution. Use name \"list\" to see them.", name="string"),
+    tool("evolve", 'Spend Bio-Mass on an evolution. Use name "list" to see them.', name="string"),
     tool("rest", "Heal to full HP. Only in safe places."),
-    tool("roll_dice", "Roll dice for anything else, e.g. talking someone round (1d20).",
+    tool("skill_check", "A d20 skill check (Hide, Spot, Listen, Climb, Diplomacy, Bluff, "
+         f"Sense Motive...). difficulty is one of: {DIFF_WORDS}.",
+         skill="string", difficulty="string"),
+    tool("saving_throw", "A d20 save against a danger: fortitude (poison, cold), reflex "
+         f"(traps, falls), will (fear, charm). difficulty is one of: {DIFF_WORDS}.",
+         save="string", difficulty="string"),
+    tool("roll_dice", "Plain dice for anything else, e.g. random loot.",
          count="integer", sides="integer"),
 ]
 
@@ -269,7 +328,7 @@ def run_tool(state, name, raw_args):
     try:
         args = json.loads(raw_args or "{}") if isinstance(raw_args, str) else raw_args
         return args, (func(state, **args) if func else {"error": f"unknown tool {name}"})
-    except (ValueError, TypeError, KeyError) as e:
+    except (ValueError, TypeError, KeyError, AttributeError) as e:
         return raw_args, {"error": f"bad arguments: {e}"}
 
 # ---------------------------------------------------------------- the model
@@ -282,7 +341,9 @@ def system_prompt(state):
             "- To make anything happen, call a tool. Use look when unsure where things are.\n"
             "- If a tool returns an error, the action did not happen: tell the player why.\n"
             "- Then narrate in 2-5 vivid sentences, second person, using the tool results.\n"
-            "- People (like Lisa) are yours to voice, but use roll_dice for risky persuasion.\n"
+            "- People (like Lisa) are yours to voice. For anything risky or uncertain (sneaking,\n"
+            "  spotting, persuading, lying, climbing) call skill_check; for dangers call saving_throw.\n"
+            "  Pick an honest difficulty word; never decide success yourself.\n"
             "- Don't print a stats line: the game adds the true one under your story.\n\n"
             f"CURRENT STATE: {json.dumps(status(state))}\n"
             "RECENT EVENTS:\n" + "\n".join(state["log"][-LOG_LINES:]))
@@ -302,15 +363,16 @@ def ask_model(url, model, messages):
                  "Is LM Studio's server running? Model Server page > server on.")
 
 
-def model_turn(state, history, player_text, url, model, verbose):
-    """One player turn: the model may call several tools, then narrates."""
+def model_turn(state, history, player_text, url, model, report=None):
+    """One player turn: the model may call several tools, then narrates.
+    report: a function that gets one line per step (print in the terminal), or None."""
     messages = [{"role": "system", "content": system_prompt(state)}] + history + \
                [{"role": "user", "content": player_text}]
     for step in range(1, MAX_STEPS + 1):
         t0 = time.time()
         reply = ask_model(url, model, messages)
-        if verbose:
-            print(f"  [step {step}] model answered in {time.time() - t0:.1f} s")
+        if report:
+            report(f"  [step {step}] model answered in {time.time() - t0:.1f} s")
         keep = {"role": "assistant", "content": reply.get("content") or ""}
         if reply.get("tool_calls"):
             keep["tool_calls"] = reply["tool_calls"]
@@ -321,8 +383,8 @@ def model_turn(state, history, player_text, url, model, verbose):
         for call in calls:
             name = call["function"]["name"]
             args, result = run_tool(state, name, call["function"]["arguments"])
-            if verbose:
-                print(f"  [step {step}] tool {name}({args}) -> {json.dumps(result)[:200]}")
+            if report:
+                report(f"  [step {step}] tool {name}({args}) -> {json.dumps(result)[:200]}")
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": json.dumps(result)})
     return f"(stopped after {MAX_STEPS} tool calls without a story: the limit did its job)"
@@ -330,20 +392,48 @@ def model_turn(state, history, player_text, url, model, verbose):
 # ---------------------------------------------------------------- the chat loop
 
 HELP = """Type what Halon does, in your own words. Commands:
-  /state   show the save file's player part     /log   recent events
-  /help    this text                             /quit  save and leave"""
+  /sheet   character sheet                       /train <skill>  spend a skill point
+  /log     recent events                         /help  this text      /quit  save and leave"""
 
 MANUAL_HELP = """Manual mode: you call the tools yourself, no model. Examples:
   look | move mossy_path | attack ant | absorb ant | evolve list | evolve efficient_digestion
-  rest | roll_dice 1 20 | /state | /quit"""
+  rest | skill_check hide average | saving_throw fortitude tough | roll_dice 1 20
+  /sheet | /train hide | /quit"""
+
+
+def sheet_text(p):
+    """The character sheet as text, for the terminal (the web page draws its own)."""
+    lines = [f"{p['name']}, {p['race']}, {p['cls']['name']} level {p['level']}",
+             f"HP {p['hp']}/{p['max_hp']}  AC {R.ac(p)}  BAB {R.bab(p):+d}  "
+             f"slam {R.attack_bonus(p):+d} (1d6{R.damage_bonus(p):+d})  "
+             f"XP {p['xp']}/{R.xp_for_level(p['level'] + 1)}  Bio-Mass {p['biomass']}",
+             "  ".join(f"{a} {v} ({R.mod(v):+d})" for a, v in p["abilities"].items()),
+             "Saves: " + "  ".join(f"{s.title()} {R.save_bonus(p, s):+d}" for s in R.SAVES),
+             f"Skills ({p['skill_points']} points unspent; * = class skill):"]
+    for s, (ab, trained) in R.SKILLS.items():
+        ranks = p["skill_ranks"].get(s, 0)
+        if trained and ranks < 1:
+            continue
+        lines.append(f"  {'*' if R.is_class_skill(p, s) else ' '} {s:<20} {ab}  ranks {ranks:<4} "
+                     f"total {R.skill_total(p, s):+d}")
+    lines.append("Traits: " + (", ".join(f"{t['name']} ({t['text']})" for t in p["traits"]) or "none"))
+    lines.append("Evolutions: " + (", ".join(p["evolutions"]) or "none"))
+    return "\n".join(lines)
 
 
 def manual_call(state, line):
     """'attack giant ant' -> run tool attack(target='giant ant')."""
     name, _, rest = line.partition(" ")
     params = {"move": ["to"], "attack": ["target"], "absorb": ["target"], "evolve": ["name"],
-              "roll_dice": ["count", "sides"]}.get(name, [])
-    values = rest.split() if name == "roll_dice" else ([rest] if rest else [])
+              "roll_dice": ["count", "sides"], "skill_check": ["skill", "difficulty"],
+              "saving_throw": ["save", "difficulty"]}.get(name, [])
+    if name in ("skill_check", "saving_throw"):          # last word(s) = difficulty
+        words = rest.split()
+        n = 2 if " ".join(words[-2:]).lower() == "nearly impossible" or \
+                 " ".join(words[-2:]).lower() == "very easy" else 1
+        values = [" ".join(words[:-n]), " ".join(words[-n:])]
+    else:
+        values = rest.split() if name == "roll_dice" else ([rest] if rest else [])
     return run_tool(state, name, dict(zip(params, values)))[1]
 
 
@@ -377,8 +467,12 @@ def main():
         if line in ("/help", "help"):
             print(MANUAL_HELP if a.manual else HELP)
             continue
-        if line == "/state":
-            print(json.dumps(state["player"], indent=1))
+        if line in ("/sheet", "/state"):
+            print(sheet_text(state["player"]))
+            continue
+        if line.startswith("/train"):
+            print(R.train(state["player"], line[6:]))
+            save_game(state)
             continue
         if line == "/log":
             print("\n".join(state["log"][-LOG_LINES:]) or "(nothing yet)")
@@ -386,9 +480,11 @@ def main():
         state["turn"] += 1
         if a.manual:
             for key, value in manual_call(state, line).items():   # one line per result
+                if key == "you":
+                    continue                       # stats: see /sheet
                 print(f"  {key}: {json.dumps(value) if isinstance(value, (dict, list)) else value}")
         else:
-            story = model_turn(state, history, line, a.url, a.model, not a.quiet)
+            story = model_turn(state, history, line, a.url, a.model, None if a.quiet else print)
             print("\n" + story)
             print(status_line(state))              # the truth, from the save, not the model
             history += [{"role": "user", "content": line},
