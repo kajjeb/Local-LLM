@@ -15,14 +15,14 @@ New words are explained in [docs/glossary.md](docs/glossary.md). An **LLM** (lar
 | 4 | **Level 4:** a tiny LLM on the ESP32-S3 board | ✅ Done 2026-12-17 | [docs/step4-esp32-tinystories.md](docs/step4-esp32-tinystories.md) |
 | 5 | **Level 2:** make a model know my own notes | ⬜ Not started (no guide yet) | — |
 | 6 | **Level 5:** an AI role-playing game on a local LLM | ⬜ Idea only | — |
-| side | Harness comparison (OpenCode, Pi, Hermes, PHOBOS, ideas for NeuroEvo) and my own mini harness | ✅ Written and merged 2026-12-16; 🔵 mini harness not yet tried with LM Studio | [docs/harness-comparison.md](docs/harness-comparison.md), [scripts/mini_harness.py](scripts/mini_harness.py) |
+| side | Harness comparison (OpenCode, Pi, Hermes, PHOBOS, ideas for NeuroEvo) and my own mini harness | ✅ Written and merged 2026-12-16; ✅ mini harness tried with LM Studio on Eli 2026-12-17 (gpt-oss-20b, 3 steps, ~6 s) | [docs/harness-comparison.md](docs/harness-comparison.md), [scripts/mini_harness.py](scripts/mini_harness.py) |
 | side | Try Strata (a fast engine for big models) | ⬜ Optional, researched only | — |
 
 The levels are numbered by how hard they are, not by order. I chose to do Level 3 and 4 before Level 2.
 
 ## Next steps, in order
 
-1. **Try the mini harness** (quick, any evening). A *harness* is the small program around a model that sends it messages and lets it use tools, such as rolling dice. Run `scripts/mini_harness.py` with LM Studio on Windows ("Try it" in section 2 of [docs/harness-comparison.md](docs/harness-comparison.md)). Section 4 has the ideas for NeuroEvo's step 1f interviews.
+1. ✅ **Try the mini harness** (done 2026-12-17 on Windows; next for it: the Level 5 steps at the end of its section). A *harness* is the small program around a model that sends it messages and lets it use tools, such as rolling dice. Run `scripts/mini_harness.py` with LM Studio on Windows ("Try it" in section 2 of [docs/harness-comparison.md](docs/harness-comparison.md)). Section 4 has the ideas for NeuroEvo's step 1f interviews.
 2. **Level 2: make it know my stuff.** *RAG* first (the model looks things up in my notes before it answers), then *LoRA* if needed (a small extra training on top of an existing model).
 3. **Level 5: an AI role-playing game** running on a local model, maybe playable from a phone. The mini harness ([scripts/mini_harness.py](scripts/mini_harness.py)) is its first seed.
 
