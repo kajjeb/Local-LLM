@@ -143,6 +143,13 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 Open a new terminal afterwards (and redo the `cd ~/Local-LLM && ...` line, `cd ~/esp32-ai` and `export PORT=...`).
 
+The download script in step 5 uses `hf`, Hugging Face's official command-line tool. Install it with uv (no account or login needed; the model is public):
+```bash
+uv tool install huggingface_hub
+hf version
+```
+If `hf: command not found`, run `uv tool update-shell` and open a new terminal. The script also needs `shasum`, which Ubuntu normally has (if not: `sudo apt install libdigest-sha-perl`).
+
 ### 5. Download the model
 ```bash
 cd ~/esp32-ai
@@ -290,6 +297,7 @@ The same parts as Level 3, in C this time. Open `runtime/llm.h` (about 560 lines
 - **Upload fails right after plugging in:** Ubuntu's ModemManager sometimes probes new serial ports for a few seconds. Wait 10 seconds and retry.
 - **Board check says PSRAM 0 MB:** `PSRAM=opi` is missing from the FQBN, or the board isn't an R8.
 - **`FATAL: required PSRAM allocation failed`** on the model: same cause, or a different `FQBN`. Use `deploy.sh`, which sets it.
+- **`missing: hf`** or **`missing: shasum`** from `fetch_model.sh`: see the end of step 4.
 - **`bad model magic` or `model partition not found`:** the model wasn't written. Run `deploy.sh` again and read its output for a `failed:` line.
 - **`FATAL: tokenizer/model mismatch`:** `vocab.h` and the model come from different tokenizers. `deploy.sh` regenerates `vocab.h` from `artifacts/tinystories/tokenizer.json`; check that the folder holds the files of one model.
 - **The story is nonsense from the first word on your own model:** `PROMPT_IDS` doesn't match your tokenizer (step 14).
