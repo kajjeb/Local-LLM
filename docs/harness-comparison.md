@@ -59,14 +59,16 @@ The script in this repo is that loop with two tools picked for Level 5:
 **Tested** here against a fake server that answers like LM Studio ✅: it read `world/tavern.txt`, refused `../mini_harness.py`, rolled 2d6, answered, and in a second run stopped at the 6-step limit. Not yet tested against a real model on Eli.
 
 ### Try it (about 15 minutes)
-LM Studio is on Windows, so run it there. It needs Python for Windows from python.org (that's an install, so your call). On Ubuntu it works the same once a local server runs there.
-1. LM Studio > **Developer** tab > **Start Server**. Load a model with the hammer icon, e.g. Qwen3-14B.
-2. Find the model's exact ID: open `http://localhost:1234/v1/models` in a browser.
-3. In the repo folder:
+Works on Windows or Ubuntu, wherever LM Studio runs. Ubuntu already has Python (`python3`) from Step 2; Windows needs Python from python.org (that's an install, so your call).
+1. LM Studio > **Developer** tab > switch **Status: Running** on. Load a model that can use tools, e.g. gpt-oss-20b.
+2. Find the model's exact ID: open `http://127.0.0.1:1234/v1/models` in a browser, or run `curl -s http://127.0.0.1:1234/v1/models`.
+3. In the repo folder (`python3` on Ubuntu, `python` on Windows):
    ```
-   python scripts/mini_harness.py --model <the id> "I walk into the tavern and attack the hooded stranger"
+   python3 scripts/mini_harness.py --model <the id> "I walk into the tavern and attack the hooded stranger"
    ```
-4. You should see lines like `[step 1] tool read_note({'name': 'tavern.txt'})`, then `roll_dice`, then the story. Each line is one turn of the loop.
+4. You should see lines like `[step 1] model answered in 2.3 s`, `[step 1] tool read_note({'name': 'tavern.txt'})`, then `roll_dice`, then the story. Each `[step N]` is one turn of the loop.
+
+If something is wrong the script says what, instead of a long error: "Can't reach ..." means the server isn't running; "LM Studio said 404 ..." usually means the model ID is wrong. A tool call with bad arguments is sent back to the model as an error so it can try again.
 
 ### Own harness vs ready-made
 
