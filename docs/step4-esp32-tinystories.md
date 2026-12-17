@@ -211,11 +211,11 @@ profile ms/token: input 2.2 | attn 20.5 | ffn 6.4 | ple 6.4 | head 59.4
 ### 9. Install the two extra packages and prepare the data
 The reference's training code runs in your existing venv (the one with PyTorch on ROCm). Don't use `uv sync` for training: it would install a PyTorch for NVIDIA cards instead.
 ```bash
-python -m pip install tokenizers tqdm
+python -m pip install "tokenizers==0.23.1" tqdm
 cd ~/esp32-ai
 PYTHONPATH=src python -m research.tinystories.prepare --vocab 32768
 ```
-`PYTHONPATH=src` lets Python find the model code in `src/` without installing anything.
+`PYTHONPATH=src` lets Python find the model code in `src/` without installing anything. `tokenizers` is pinned to 0.23.1, the version the reference uses: 1.0.0 (December 2026) fails with `cannot import name 'trainers'`.
 
 What it does (internet needed once; my estimate 10 to 30 minutes):
 - Downloads the first 300 MB of TinyStories (the first version, not the V2 file from Level 3).
