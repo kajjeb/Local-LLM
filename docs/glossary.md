@@ -85,3 +85,9 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | SHA-256, fingerprint | A short code computed from a file's bytes. If one byte changes, the code changes, so it proves a file is the expected one. |
 | BPE | Byte-pair encoding: a way to build a tokenizer by repeatedly merging the most common pairs of pieces into new tokens. GPT-2's and Level 4's tokenizers are BPE. |
 | uv | A fast Python package tool. The Level 4 reference uses it to run helper programs. |
+| text embedding (embedding model) | A list of numbers (768 for nomic-embed-text) that stands for what a piece of text is about. An *embedding model* makes them; it doesn't chat. Texts on the same topic get numbers that point the same way. Level 2's RAG search uses them. |
+| chunk | A piece of a note, about 800 characters, that is searched and pasted into the prompt on its own. |
+| cosine similarity | A score for how closely two lists of numbers point the same way: 1.0 = same direction (same meaning), 0 = unrelated. |
+| index (RAG) | The file with every chunk and its embedding, built once, so each question only needs one new embedding. |
+| hallucination | A confident answer the model made up. A model without your notes will do this about your notes. |
+| fine-tuning | Training an existing model a bit more on your own examples. LoRA is a cheap way to do it. |
