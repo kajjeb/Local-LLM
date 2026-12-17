@@ -212,13 +212,16 @@ After a few thousand steps you should get short, mostly grammatical stories with
 - [roneneldan/TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) (dataset and license) and the paper [TinyStories: How Small Can Language Models Be and Still Speak Coherent English?](https://arxiv.org/abs/2305.07759)
 
 ## Results
-To fill in after the run:
 Part A, run on 2026-12-15:
 - Step 4, no compile: 5.70 ms per step as printed (every 10th step, so not the real GPU time; to recheck with `--log_interval=1`).
 - Step 5, with compile: 4.00 ms as printed (peaks 4.86), same caveat. Real speed, measured with `--log_interval=1`: **31 ms per step** (about 37 TFLOPS by nanoGPT's estimate, shown as mfu 12% of an A100). So the 5,000 steps take about 2.5 minutes plus the evaluations.
 - Best val loss about 1.47, around steps 1750 to 2250; best checkpoint saved at step 1750. Then overfitting: at step 5000 train loss 0.626, val loss 1.706.
-- Sample: ...
+- Sample: looks like a play (names in capitals, line breaks, verse).
 
-Part B:
-- train.bin ... tokens, ... ms per step, total time ..., peak VRAM ..., final val loss ...
-- A favourite sample from each.
+Part B, run on 2026-12-16:
+- train.bin: 541,469,395 tokens from 2,717,495 stories (1,083 MB). The run read about 655M tokens, 1.2 passes.
+- 450 ms per step (measured with `--log_interval=1`), so 10,000 steps took about 1 h 20 min. No out-of-memory.
+- Loss: 10.9 at step 0, 7.1 at step 50, and at step 10,000 **train 1.138, val 1.167**. Train and val stayed close: no overfitting, unlike part A.
+- Sample (start "Once upon a time"): a complete story about a boy, Tim, and a girl, Sue, whose toy kayak blows away and is brought back by a bird. It then wrote `<|endoftext|>` and began a new story. Its limit shows in the next one: "They played with the stick and the stick all day."
+
+Level 3 done.
