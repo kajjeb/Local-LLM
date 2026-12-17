@@ -5,7 +5,7 @@ A harness is the code around a model: it builds the prompt, gives the model
 tools, runs the tools the model asks for, feeds the results back, and loops
 until the model answers or a limit is hit. This one is about 60 lines of logic.
 
-It talks to LM Studio's local server (Developer tab > Status: Running), so it
+It talks to LM Studio's local server (Model Server page > server on), so it
 works fully offline. It uses only Python's standard library: nothing to install.
 
     python3 scripts/mini_harness.py --model openai/gpt-oss-20b "Roll 2d6 for my attack"
@@ -60,7 +60,7 @@ def ask_model(url, model, messages):
                  "Check the --model ID against http://127.0.0.1:1234/v1/models")
     except OSError as e:                               # nothing listening, or it hung up
         sys.exit(f"Can't reach {url} ({getattr(e, 'reason', e)}).\n"
-                 "Is LM Studio's server running? Developer tab > Status: Running.")
+                 "Is LM Studio's server running? Model Server page > server on.")
 
 
 def run_tool(name, raw_args):

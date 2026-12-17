@@ -56,17 +56,29 @@ The script in this repo is that loop with two tools picked for Level 5:
 - `read_note(name)`: reads a `.txt` file, but **only** from `scripts/world/`. That check is the harness's safety limit, the same idea as OpenCode's read-only `plan` agent.
 - `MAX_STEPS = 6`: stops a model that keeps calling tools forever.
 
-**Tested** here against a fake server that answers like LM Studio ✅: it read `world/tavern.txt`, refused `../mini_harness.py`, rolled 2d6, answered, and in a second run stopped at the 6-step limit. Not yet tested against a real model on Eli.
+**Tested** here against a fake server that answers like LM Studio ✅: it read `world/tavern.txt`, refused `../mini_harness.py`, rolled 2d6, answered, and in a second run stopped at the 6-step limit. **Tested on Eli** ✅ 2026-12-17 (Windows, LM Studio 0.4.31, gpt-oss-20b MXFP4): see Results below.
 
 ### Try it (about 15 minutes)
-Works on Windows or Ubuntu, wherever LM Studio runs. Ubuntu already has Python (`python3`) from Step 2; Windows needs Python from python.org (that's an install, so your call).
-1. LM Studio > **Developer** tab > switch **Status: Running** on. Load a model that can use tools, e.g. gpt-oss-20b.
+Works on Windows or Ubuntu, wherever LM Studio runs. Ubuntu already has Python (`python3`) from Step 2. On Windows, get the **Python install manager** from python.org/downloads/windows, then `py install 3.14`. Use **`py`** to run Python there: plain `python` may still hit Windows' Microsoft Store shortcut ("Python est introuvable"), which you can also switch off in Settings > Apps > Advanced app settings > App execution aliases.
+1. LM Studio > **Model Server** page in the left sidebar (called **Developer** before version 0.4) > turn the server on. Load a model that can use tools with the top bar (Ctrl+L), e.g. gpt-oss-20b.
 2. Find the model's exact ID: open `http://127.0.0.1:1234/v1/models` in a browser, or run `curl -s http://127.0.0.1:1234/v1/models`.
-3. In the repo folder (`python3` on Ubuntu, `python` on Windows):
+3. In the repo folder (`python3` on Ubuntu, `py` on Windows, where the path is `scripts\mini_harness.py`):
    ```
    python3 scripts/mini_harness.py --model <the id> "I walk into the tavern and attack the hooded stranger"
    ```
 4. You should see lines like `[step 1] model answered in 2.3 s`, `[step 1] tool read_note({'name': 'tavern.txt'})`, then `roll_dice`, then the story. Each `[step N]` is one turn of the loop.
+
+**Results on Eli** (2026-12-17, Windows, model ID `gpt-oss-20b`, ~2 s per step):
+```
+[step 1] model answered in 2.4 s
+[step 1] tool read_note({'name': 'tavern.txt'}) -> {'text': "The Rusty Flagon is ..."}
+[step 2] model answered in 2.2 s
+[step 2] tool roll_dice({'count': 1, 'sides': 20}) -> {'rolls': [17], 'total': 17}
+[step 3] model answered in 1.5 s
+[step 3] answer:
+You stride into the Rusty Flagon ... you roll a d20 for an attack: **17**. The hit lands cleanly ...
+```
+The model looked up the tavern on its own, chose a d20 for the attack, and used the real roll (17) in the story. Three turns of the loop, about 6 seconds in total.
 
 If something is wrong the script says what, instead of a long error: "Can't reach ..." means the server isn't running; "LM Studio said 404 ..." usually means the model ID is wrong. A tool call with bad arguments is sent back to the model as an error so it can try again.
 
