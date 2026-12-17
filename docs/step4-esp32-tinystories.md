@@ -329,8 +329,13 @@ Part B, ready-made model, run on 2026-12-17:
 - 10.42 tokens/s, 93.9 ms per token. Profile: input 2.0, attention 20.5, FFN 6.4, PLE 6.3, head 58.6 ms. The head's floor from the PSRAM speed is 2.43 MB / 61 MB/s = 40 ms.
 - First sentence: "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine." Later it repeats itself ("a big tree with a tree").
 
-Part C, own model:
-- Data: tokens, bytes/token:
-- Training time, final val loss and perplexity:
-- tokens/s on the board:
-- First sentence:
+Part C, own model, run on 2026-12-17:
+- Needed `tokenizers==0.23.1`: version 1.0.0 fails with `cannot import name 'trainers'`.
+- Data: 74,877,070 train tokens, 376,266 val tokens, 4.18 bytes per token. The tokenizer trained in about 15 seconds.
+- Model: core 558,368, stream 3,145,728, table 25,165,824, total 28,869,920.
+- Training: 5,000 steps (20.5M tokens) in 151 s on the RX 9070 XT. Train loss 2.2865, val loss 2.4339, **perplexity 11.40** (published model: 11.41).
+- Sample on Eli (temperature 0.8): a complete story about Lily and her toy car, with slips like "toy toy" and "pretty and pretty".
+- On the board: fp=88846743 (different from the reference, so it's my model), **10.43 tokens/s, 93.9 ms per token**, same profile as the reference (same shape, same speed).
+- First sentence: "Once upon a time, there was a little girl named Lily. She loved to play outside and explore the world around her." Greedy decoding then falls into a loop ("I didn't mean to hurt you." over and over).
+
+Level 4 done.
