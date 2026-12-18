@@ -101,3 +101,15 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | skill rank | One step of training in a skill, bought with skill points. Total = ranks + ability modifier + other bonuses. |
 | regular expression (regex) | A pattern for finding text, like "digits followed by HP". Python's `re` module uses them. |
 | unit test | A tiny automatic check of one piece of code with a known answer. `test_rpg_checker.py` has 11. |
+| IP address, loopback (127.0.0.1) | A device's number on a network, like 192.168.1.42. 127.0.0.1 always means "this same PC": only programs on it can use that address. |
+| port | A numbered door on a PC that one program listens on. The play window uses 8000, LM Studio 1234. |
+| LAN, subnet | The home network: the router and every device on its Wi-Fi or cables. Windows calls the home addresses "LocalSubnet". |
+| bind address (`--host`) | Which network card a server listens on: 127.0.0.1 (this PC only) or 0.0.0.0 (every card, so other devices can reach it). |
+| firewall | The part of Windows that decides which ports other devices may reach. A *rule* opens one door for a set of addresses. |
+| MAC address | The fixed hardware ID of a network card, like AA-BB-CC-DD-EE-FF. |
+| Wake-on-LAN (WoL), magic packet | A sleeping PC's network card listens for a "magic packet" (its MAC address repeated 16 times) and wakes the PC. Works only inside the home network. |
+| cookie | A small note a web page asks the browser to keep and send back with every request. The play window keeps its key in one. |
+| port forwarding | A router setting that sends traffic from the internet to one PC at home. Makes that program reachable by everyone, so we avoid it. |
+| VPN, WireGuard, Tailscale | A VPN is a private, encrypted link between your own devices over the internet. WireGuard is an open-source VPN; Tailscale is a service built on it that needs no router change but needs an account. |
+| CGNAT | When the internet provider shares one public address between many homes. Then nothing from outside can reach home by port forwarding at all. |
+| JIT loading, TTL | LM Studio loads a model "just in time", on the first request, and unloads it after a time to live (TTL) with no requests. |
