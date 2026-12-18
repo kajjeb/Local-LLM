@@ -14,7 +14,7 @@ New words are explained in [docs/glossary.md](docs/glossary.md). An **LLM** (lar
 | 3 | **Level 3:** build a tiny GPT from scratch with nanoGPT | ✅ Done 2026-12-16 | [docs/step3-nanogpt.md](docs/step3-nanogpt.md) |
 | 4 | **Level 4:** a tiny LLM on the ESP32-S3 board | ✅ Done 2026-12-17 | [docs/step4-esp32-tinystories.md](docs/step4-esp32-tinystories.md) |
 | 5 | **Level 2:** make a model know my own notes (RAG first, LoRA later) | ✅ RAG done 2026-12-17 (test notes, all steps worked, ~1 s per question); LoRA optional, later | [docs/step5-level2-rag.md](docs/step5-level2-rag.md), [scripts/notes_rag.py](scripts/notes_rag.py) |
-| 6 | **Level 5:** an AI role-playing game on a local LLM (world: the novel *Slime Evolution*) | 🟡 Step 1 written 2026-12-17 (game engine with a save file, d20 3.5-style rules, play window with character sheet), waiting for my run on Eli | [docs/step6-level5-rpg.md](docs/step6-level5-rpg.md), [scripts/rpg_game.py](scripts/rpg_game.py) |
+| 6 | **Level 5:** an AI role-playing game on a local LLM (world: the novel *Slime Evolution*) | ✅ Step 1 done 2026-12-17: played on Eli with gpt-oss-20b, 1.3-3 s per turn, right tools in 20+ turns, no wrong numbers. Next: story checker, lorebook memory, bigger world | [docs/step6-level5-rpg.md](docs/step6-level5-rpg.md), [scripts/rpg_game.py](scripts/rpg_game.py) |
 | side | Harness comparison (OpenCode, Pi, Hermes, PHOBOS, ideas for NeuroEvo) and my own mini harness | ✅ Written and merged 2026-12-16; ✅ mini harness tried with LM Studio on Eli 2026-12-17 (gpt-oss-20b, 3 steps, ~6 s) | [docs/harness-comparison.md](docs/harness-comparison.md), [scripts/mini_harness.py](scripts/mini_harness.py) |
 | side | Try Strata (a fast engine for big models) | ⬜ Optional, researched only | — |
 

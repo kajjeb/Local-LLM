@@ -189,11 +189,20 @@ In the cloud, on Python 3.14 with no model:
 - Part A by script: the sheet, buying ranks up to the max (cross-class half ranks), trained-only refusals, skill checks and a Fortitude save, wrong exits refused, combat with natural 1/20, absorbing once only with the trait added to Climb, ants coming back, evolutions changing AC, HP, STR and Hide, levelling up to 2 at 1,000 XP (+d8+2 HP, new skill points), death and respawn, save and load.
 - Part B against a fake server that answers like LM Studio, in headless Chromium at desktop and phone size. Tested: look, move, a Hide check, attack, absorb, the sheet updating, `+` buttons, an illegal attack refused, broken tool arguments returned as an error, and the lying narration described above.
 
-**Not yet tested on Eli with gpt-oss-20b.** Your Part B run is the first real test.
+**Tested on Eli** 2026-12-17 with gpt-oss-20b: see Results below.
 
 ## Results on Eli
 
-_(to fill in after the run: date, model, seconds per turn, right tools, wrong numbers, how Lisa sounded)_
+Run on 2026-12-17, Eli (Windows), LM Studio, model **gpt-oss-20b**, play window (`rpg_web.py`):
+
+| Measure | Result |
+| --- | --- |
+| Seconds per turn | 1.3 to 3 s |
+| Right tools | all of them, in 20+ turns |
+| Stories with a wrong number | none |
+| Lisa | detached and shy, just right for the start of the story |
+
+So mode 2 (the model is game master and uses tools, Python owns the rules) works: fast, and the tools were always right. No need for the stricter mode 3. The story checker (next step 1) is now a safety net, not a fix.
 
 ## Next steps for Level 5
 
