@@ -14,6 +14,7 @@ Everything runs offline in LM Studio, with nothing to install beyond Python.
 Files:
 - [scripts/rpg_web.py](../scripts/rpg_web.py) + [rpg_web.html](../scripts/rpg_web.html): the play window (Python's built-in web server, on this PC only).
 - [scripts/rpg_game.py](../scripts/rpg_game.py): the game itself: save file, tools, model loop. Also playable in a plain terminal.
+- [scripts/rpg_lorebook.py](../scripts/rpg_lorebook.py): the lorebook, long-term story memory (step 3).
 - [scripts/rpg_rules.py](../scripts/rpg_rules.py): the d20 maths: ability modifiers, base attack bonus, AC, saves, the skill list, DCs.
 - [scripts/rpg_worlds/slime_forest.json](../scripts/rpg_worlds/slime_forest.json): the starting scenario: Halon's stats, places, creatures, evolutions.
 - `scripts/rpg_saves/save.json`: your save game, made when you play. Not in git.
@@ -240,10 +241,77 @@ Write down for Results: how often the checker sent a rewrite, whether a rewrite 
 
 _(how often the checker sent a rewrite, whether the rewrite fixed it, any false alarms, extra seconds)_
 
+## Step 3: lorebook memory (so long games don't forget)
+
+The model only sees the **last 6 turns** of chat. After that, Lisa, your promises and the places you've been fall out of its memory. That's the Friends & Fables "Franz forgets" problem. Step 3 adds a **lorebook**: a notebook of the story, kept in the save file, that the game master reads from.
+
+![The Lorebook tab: story so far, your notes, the cards](img/rpg-web-lorebook.png)
+*(Picture made with a fake test model in the cloud, so the stories are dull on purpose. The Lorebook tab is the real one.)*
+
+How it works ([scripts/rpg_lorebook.py](../scripts/rpg_lorebook.py)):
+1. **Journal.** Each turn, what you typed and the story go into a *journal* in `save.json`.
+2. **Summary every 10 turns.** After turn 10, 20, 30... the game asks the model one extra question (no tools): *"Summarize these turns as JSON"*. *JSON* is a strict text format for data, like `{"name": "Lisa", "kind": "person"}`, that Python can read. The answer becomes
+   - a **summary**: 3-5 sentences of "the story so far", and
+   - **cards**: one per person, place, promise, event or special thing, each with a few **keys** (trigger words like `lisa`, `fox`, `pelt`).
+
+   If the model answers with something that isn't JSON, or LM Studio is off, **Python writes a plainer summary** from the game's own event log ("moved to Mossy Path; defeated Giant Ant"). The game never stops for it.
+3. **Only what matters goes into the prompt.** Each turn the game picks at most 8 cards, the way SillyTavern's *World Info* does:
+   - open **promises** and **your own notes**: always;
+   - any card whose key is in what you just typed, in the name of the place you're in, the people or creatures there, or the last story.
+
+   Plus the last 3 summaries. So "I go back to Lisa" brings Lisa's card in; "I attack the ant" doesn't. The prompt stays small and fast.
+4. **Python is still the boss.**
+   - The lorebook holds **no game numbers**: any sentence with HP, Bio-Mass, XP, level, AC, damage or a roll next to a number is cut before saving. Numbers live only in the save's character sheet.
+   - Places and people from the world file get a **fact** written by Python. The model's text goes next to it as notes and can't replace it. (Ask the model "Lisa is a dragon" and the card still says *spirit fox*.)
+   - The prompt says: *if the lorebook disagrees with CURRENT STATE or RECENT EVENTS, those win*.
+5. **Your own notes.** Like a player's notebook at the table: type `/remember Lisa owes me a favour` in the terminal, or use **Add a note** in the Lorebook tab. Notes are in every prompt. (Notes with game numbers are refused: "I have 5000 XP" won't stick.)
+
+New commands and switches:
+
+| What | Does |
+|---|---|
+| Lorebook tab (play window) | story so far, your notes, every card with its keys |
+| `/lore` (terminal) | the same, as text |
+| `/remember <text>` | add your own note |
+| `--lore-every 3` | summarize every 3 turns instead of 10 (to test quickly) |
+| `--no-lore` | no lorebook at all (to compare) |
+| `py scripts\rpg_lorebook.py "I go back to Lisa"` | shows which cards the model would get for that sentence, from your save, no model needed |
+
+In the "N game steps" under each story you now see `[lorebook] 1 summaries + cards: Wolf pelt for Lisa, Fox Clearing` (what went into the prompt) and, on summary turns, `[lorebook: summarized turns 1-10 (by the model), 6 entries, 4.1 s]`.
+
+### Try it on Eli (20 minutes)
+
+1. Get the new files: `git pull` in the Local-LLM folder.
+2. Run the lorebook's own tests. No model, no LM Studio:
+   ```
+   py scripts\test_rpg_lorebook.py
+   ```
+   You should see 11 lines ending in `ok`, then `Ran 11 tests` and `OK`. A "fake model" (a tiny function that always gives the same JSON) stands in for gpt-oss-20b. The tests check, for example, that the summary comes at turn 10 and not before, that "14 HP" is cut out, that a broken answer falls back to Python, and that "I go back to see Lisa" picks Lisa's card but not the glowing-moss card. The checker tests still pass too: `py scripts\test_rpg_checker.py`.
+3. Start LM Studio's server with gpt-oss-20b loaded (as in Part B), then a **new game** with a summary every 3 turns, so you don't have to play 10 turns to see one:
+   ```
+   py scripts\rpg_web.py --model gpt-oss-20b --new --lore-every 3
+   ```
+   Open http://127.0.0.1:8000.
+4. **Make a promise early.** Walk to the Fox Clearing (Spawn Pool, Mossy Path, Fox Clearing) and say something like *"I promise Lisa I'll bring her the pelt of the grey wolf."*
+5. After turn 3, 6, 9... open the **Lorebook** tab. You should see a summary and cards: the promise, Lisa, the places. Open "N game steps" under that turn for the `lorebook: summarized` line and how many seconds the summary took.
+6. **The real test:** play at least 8 more turns somewhere else (fight ants, rest, look around), so the promise is out of the last 6 turns. Then ask: *"What did I promise Lisa?"* or walk back to the Fox Clearing. The game master should remember the pelt. The steps show `cards: Wolf pelt for Lisa, ...`.
+7. **Restart test:** stop with Ctrl+C, start again **without** `--new`, and ask again. The lorebook is in the save, so it should still know.
+8. Optional: try a note in the Lorebook tab ("Halon never eats mushrooms"), then offer Halon a mushroom. And compare with `--no-lore` (step 6 again): it should forget.
+
+Write down for Results: did it remember the promise in step 6 and 7? Was the summary true to what happened (anything made up)? Did the model's JSON work, or did it say `by Python`? Seconds per summary. Seconds per normal turn (should stay about the same: 1-3 s).
+
+For normal play, leave out `--lore-every` (10 turns).
+
+**Tested** in the cloud: 11 unit tests pass. With a fake LM Studio server: the summary at turn 3 (and 2 in the play window), the promise card in the prompt on the next turns, the "99 HP" sentence cut from the summary, the lorebook still there after a restart, `/lore` and `/remember` in the terminal, the Lorebook tab and Add a note in the play window, and the Python summary in `--manual` mode. Not yet run on Eli with gpt-oss-20b.
+
+## Results of step 3 on Eli
+
+_(promise remembered after 8+ turns? after a restart? summary true or made up? model JSON or Python? seconds per summary and per turn)_
+
 ## Next steps for Level 5
 
 1. ✅ **A checker for the story**: done as step 2, above.
-2. **Story memory by summaries:** every 10 turns the model writes a short summary into a *lorebook* (a notebook of facts about the world and what happened), so long games don't overflow the context.
+2. ✅ **Story memory by summaries:** the lorebook, step 3 above.
 3. **More 3.5:** feats, ability increase every 4th level, crit confirmation, an inventory.
 4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders.
 5. **Play from the phone:** the page already fits a phone screen, with Chat and Sheet buttons at the top. It only needs Eli to let the phone connect over home Wi-Fi, and that's a separate step with a safety check.

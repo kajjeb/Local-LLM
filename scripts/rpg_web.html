@@ -71,7 +71,7 @@
 </main>
 <script>
 let S = null, tab = "Character", busy = false;
-const TABS = ["Character", "Skills", "Traits & Evolutions", "Map", "Log"];
+const TABS = ["Character", "Skills", "Traits & Evolutions", "Map", "Lorebook", "Log"];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nice = s => String(s).replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 const sg = n => (n >= 0 ? "+" : "") + n;
@@ -112,9 +112,18 @@ const VIEWS = {
     ${S.evolutions.map(e => `<tr><td class="${e.owned ? "owned" : e.cost > S.player.biomass ? "cant" : ""}">${nice(e.id)}${e.owned ? " ✓" : ""}</td><td>${e.cost}</td><td>${esc(e.text)}</td></tr>`).join("")}</table>`;
   },
   "Map": () => `<h2>Places</h2><table>${S.map.map(m => `<tr><td class="${m.here ? "here" : ""}">${m.here ? "▶ " : ""}${esc(m.name)}</td><td>${m.safe ? "safe" : "danger"}</td><td>${m.here ? "you are here" : m.exit ? "path from here" : m.visited ? "visited" : ""}</td></tr>`).join("")}</table>`,
+  "Lorebook": () => {
+    const L = S.lorebook, wait = L.journal.length;
+    const kinds = ["promise", "note", "person", "place", "event", "thing"];
+    const cards = L.entries.slice().sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
+    return `<h2>Story so far</h2>${L.summaries.length ? L.summaries.slice().reverse().map(s => `<p><b>Turns ${esc(s.turns)}</b> <span class="note">(by ${esc(s.by)})</span><br>${esc(s.text)}</p>`).join("") : '<p class="note">No summary yet: the first one comes after turn 10.</p>'}
+    <p class="note">${wait} turn${wait === 1 ? "" : "s"} waiting for the next summary.</p>
+    <h2>Add a note</h2><form id="noteForm"><input id="note" placeholder="e.g. Lisa owes me a favour" style="width:70%"> <button>Remember</button></form><p class="note">${esc(noteMsg)} Notes and open promises are in every prompt. No HP or Bio-Mass numbers: the sheet holds those.</p>
+    <h2>Cards</h2>${cards.length ? "<table>" + cards.map(e => `<tr><td><b>${esc(e.name)}</b><br><span class="note">${esc(e.kind)}${e.done ? ", done" : ""}</span></td><td>${e.facts ? `<span class="note">fact:</span> ${esc(e.facts)}<br>` : ""}${esc(e.notes)}<br><span class="note">keys: ${e.keys.map(esc).join(", ")}</span></td></tr>`).join("") + "</table>" : '<p class="note">Empty. Places and people go in as you meet them.</p>'}`;
+  },
   "Log": () => `<h2>Recent events</h2>${S.log.length ? "<table>" + S.log.slice().reverse().map(l => `<tr><td>${esc(l)}</td></tr>`).join("") + "</table>" : '<p class="note">Nothing yet.</p>'}`,
 };
-let trainMsg = "";
+let trainMsg = "", noteMsg = "";
 
 function render() {
   document.getElementById("title").textContent = S.title;
@@ -135,6 +144,16 @@ document.getElementById("sheet").onclick = async e => {
   const r = await fetch("/api/train", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({skill})});
   S = await r.json();
   trainMsg = S.train.error ? "⚠ " + S.train.error : `${S.train.trained} is now ${sg(S.train.total)}.`;
+  render();
+};
+document.getElementById("sheet").onsubmit = async e => {
+  if (e.target.id !== "noteForm") return;
+  e.preventDefault();
+  const text = document.getElementById("note").value.trim();
+  if (!text || busy) return;
+  const r = await fetch("/api/remember", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})});
+  S = await r.json();
+  noteMsg = "Noted: " + S.remember + ".";
   render();
 };
 document.getElementById("tabs").onclick = e => { if (e.target.dataset.t) { tab = e.target.dataset.t; render(); } };
