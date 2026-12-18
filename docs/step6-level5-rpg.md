@@ -204,9 +204,45 @@ Run on 2026-12-17, Eli (Windows), LM Studio, model **gpt-oss-20b**, play window 
 
 So mode 2 (the model is game master and uses tools, Python owns the rules) works: fast, and the tools were always right. No need for the stricter mode 3. The story checker (next step 1) is now a safety net, not a fix.
 
+## Step 2: the story checker
+
+Step 1 showed gpt-oss-20b gets the numbers right. Still, a model can slip, and a game master that says "you have 12 HP" when you have 9 breaks trust. So now **Python reads every story before you see it**. This is the PHOBOS "reviewer" idea.
+
+How it works ([scripts/rpg_checker.py](../scripts/rpg_checker.py), about 60 lines of logic):
+1. It finds numbers next to game words: `HP`, `hit points`, `Bio-Mass`, `XP`, `level`, `AC`, `damage`, `rolled`. It uses *regular expressions* (patterns that match text, like `12 HP` or `HP: 12`).
+2. Each number must be either:
+   - **the truth in the save file now**, such as your HP, Bio-Mass, level or AC (in `9/10 HP`, the 9 is checked against your HP now and the 10 against your max HP); or
+   - **a number of the same kind that a tool produced this turn**, such as `you deal 3 damage` when the attack did 3, `rolled a 17` when the d20 showed 17, or `gain 2 Bio-Mass` after an absorb.
+3. If a number is wrong, Python sends the model a note: *"[game checker] Your story has numbers that don't match the game: "9 damage": 9 is wrong for damage (game says 3) ... Rewrite the story."*
+4. The model gets **at most 3 rewrites**. If it's still wrong, you get the story with a warning: *"(Checker: some numbers above are still wrong after 3 rewrites. The line below is the truth.)"*
+
+Limits, on purpose: it only reads digits ("two Bio-Mass" in words isn't checked), and only the game words above. Each word only accepts its own kind of number, so the 12 in "vs AC 12" can't excuse a false "HP 12".
+
+### Try it (10 minutes)
+
+1. Run the checker's own tests. They need no model and no LM Studio:
+   ```
+   py scripts\test_rpg_checker.py
+   ```
+   You should see 11 lines ending in `ok`, then `Ran 11 tests` and `OK`. Each test is a made-up story, for example the step 1 lie "You swallow the ant. HP 12/12, Bio-Mass 2." after a refused absorb, and the test checks that the checker catches it. Open the file: each test is two or three lines.
+2. Play as before. The checker is on by default, in both the play window and the terminal:
+   ```
+   py scripts\rpg_web.py --model gpt-oss-20b
+   ```
+   Open "N game steps" under a story. The last line is now `checker: numbers OK`, or `checker: "..." is wrong ...` followed by `numbers OK after 1 rewrite(s)`.
+3. Optional: compare with `--no-check` to switch it off.
+
+Write down for Results: how often the checker sent a rewrite, whether a rewrite fixed it, and whether it ever complained about a number that was actually fine (a *false alarm*). Every rewrite costs one more model call, about 1-3 s.
+
+**Tested** in the cloud: the 11 unit tests pass. With a fake model that lies once, the checker caught "9 damage", "Bio-Mass 5" and "HP 12/12", and the rewrite passed: `numbers OK after 1 rewrite(s)`. With a fake model that always lies, it stopped after 3 rewrites and showed the warning. Both worked in the terminal and the play window. Not yet run on Eli with gpt-oss-20b.
+
+## Results of step 2 on Eli
+
+_(how often the checker sent a rewrite, whether the rewrite fixed it, any false alarms, extra seconds)_
+
 ## Next steps for Level 5
 
-1. **A checker for the story** (the PHOBOS "reviewer" idea): Python compares the numbers in the story with the save file and asks the model to rewrite, at most 3 tries.
+1. ✅ **A checker for the story**: done as step 2, above.
 2. **Story memory by summaries:** every 10 turns the model writes a short summary into a *lorebook* (a notebook of facts about the world and what happened), so long games don't overflow the context.
 3. **More 3.5:** feats, ability increase every 4th level, crit confirmation, an inventory.
 4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders.

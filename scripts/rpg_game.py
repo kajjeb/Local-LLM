@@ -23,6 +23,7 @@ Standard library only: nothing to install. Talks to LM Studio on this PC.
 
 import argparse, json, pathlib, random, sys, time, urllib.error, urllib.request
 import rpg_rules as R      # the d20 maths (3.5 SRD style)
+import rpg_checker as checker   # checks the numbers in each story
 
 HERE = pathlib.Path(__file__).parent
 WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
@@ -363,12 +364,15 @@ def ask_model(url, model, messages):
                  "Is LM Studio's server running? Model Server page > server on.")
 
 
-def model_turn(state, history, player_text, url, model, report=None):
+def model_turn(state, history, player_text, url, model, report=None, check=True):
     """One player turn: the model may call several tools, then narrates.
+    The checker (rpg_checker.py) then compares the numbers in the story with the
+    game and asks for a rewrite, at most MAX_REWRITES times.
     report: a function that gets one line per step (print in the terminal), or None."""
     messages = [{"role": "system", "content": system_prompt(state)}] + history + \
                [{"role": "user", "content": player_text}]
-    for step in range(1, MAX_STEPS + 1):
+    results, rewrites = [], 0                     # this turn's tool results, for the checker
+    for step in range(1, MAX_STEPS + checker.MAX_REWRITES + 1):
         t0 = time.time()
         reply = ask_model(url, model, messages)
         if report:
@@ -379,15 +383,30 @@ def model_turn(state, history, player_text, url, model, report=None):
         messages.append(keep)                     # (drops the model's hidden reasoning)
         calls = reply.get("tool_calls") or []
         if not calls:
-            return reply.get("content") or "(the model said nothing)"
+            story = reply.get("content") or "(the model said nothing)"
+            problems = checker.find_problems(story, state["player"], results) if check else []
+            if not problems:
+                if report and check:
+                    report(f"  [step {step}] checker: numbers OK" +
+                           (f" after {rewrites} rewrite(s)" if rewrites else ""))
+                return story
+            if report:
+                report(f"  [step {step}] checker: {'; '.join(problems)}")
+            if rewrites == checker.MAX_REWRITES:  # give up: keep the story, flag it
+                return story + ("\n(Checker: some numbers above are still wrong after "
+                                f"{rewrites} rewrites. The line below is the truth.)")
+            rewrites += 1
+            messages.append({"role": "user", "content": checker.rewrite_request(problems)})
+            continue
         for call in calls:
             name = call["function"]["name"]
             args, result = run_tool(state, name, call["function"]["arguments"])
+            results.append(result)
             if report:
                 report(f"  [step {step}] tool {name}({args}) -> {json.dumps(result)[:200]}")
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": json.dumps(result)})
-    return f"(stopped after {MAX_STEPS} tool calls without a story: the limit did its job)"
+    return f"(stopped after {step} model calls without a story: the limit did its job)"
 
 # ---------------------------------------------------------------- the chat loop
 
@@ -444,6 +463,7 @@ def main():
     ap.add_argument("--manual", action="store_true", help="no model: type tool calls yourself")
     ap.add_argument("--new", action="store_true", help="start a new game (old save is replaced)")
     ap.add_argument("--quiet", action="store_true", help="hide the tool calls")
+    ap.add_argument("--no-check", action="store_true", help="switch the story checker off")
     ap.add_argument("--seed", type=int, help="fixed dice, for repeatable tests")
     a = ap.parse_args()
     if a.seed is not None:
@@ -484,7 +504,8 @@ def main():
                     continue                       # stats: see /sheet
                 print(f"  {key}: {json.dumps(value) if isinstance(value, (dict, list)) else value}")
         else:
-            story = model_turn(state, history, line, a.url, a.model, None if a.quiet else print)
+            story = model_turn(state, history, line, a.url, a.model, None if a.quiet else print,
+                               check=not a.no_check)
             print("\n" + story)
             print(status_line(state))              # the truth, from the save, not the model
             history += [{"role": "user", "content": line},

@@ -94,7 +94,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                        if c["role"] in ("user", "assistant")][-2 * game.KEEP_TURNS:]
             try:
                 story = game.model_turn(st, history, text, self.args.url, self.args.model,
-                                        steps.append)
+                                        steps.append, check=not self.args.no_check)
             except SystemExit as e:                       # LM Studio off or wrong model ID
                 story = f"(game master unreachable) {e}"
         chat += [{"role": "user", "text": text},
@@ -115,6 +115,7 @@ def main():
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--manual", action="store_true", help="no model: type tool calls yourself")
     ap.add_argument("--new", action="store_true", help="start a new game")
+    ap.add_argument("--no-check", action="store_true", help="switch the story checker off")
     ap.add_argument("--seed", type=int)
     a = ap.parse_args()
     if a.seed is not None:
