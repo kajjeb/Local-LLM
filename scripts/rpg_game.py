@@ -17,6 +17,7 @@ Standard library only: nothing to install. Talks to LM Studio on this PC.
     py scripts/rpg_game.py --model gpt-oss-20b      # the model is the game master
     py scripts/rpg_game.py --model gpt-oss-20b --new   # start over
     py scripts/rpg_web.py --model gpt-oss-20b       # same game in a browser, sheet beside the chat
+    py scripts/rpg_game.py --model gpt-oss-20b --lore-every 3   # lorebook summary every 3 turns (to test)
 
 (`py` on Windows, `python3` on Ubuntu.)
 """
@@ -24,6 +25,7 @@ Standard library only: nothing to install. Talks to LM Studio on this PC.
 import argparse, json, pathlib, random, sys, time, urllib.error, urllib.request
 import rpg_rules as R      # the d20 maths (3.5 SRD style)
 import rpg_checker as checker   # checks the numbers in each story
+import rpg_lorebook as lore     # long-term memory: summaries + lorebook cards
 
 HERE = pathlib.Path(__file__).parent
 WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
@@ -334,7 +336,7 @@ def run_tool(state, name, raw_args):
 
 # ---------------------------------------------------------------- the model
 
-def system_prompt(state):
+def system_prompt(state, lore_text=""):
     w = state["world"]
     return ("You are the game master of a text role-playing game. " + w["premise"] + "\n\n"
             "RULES FOR YOU:\n"
@@ -347,11 +349,14 @@ def system_prompt(state):
             "  Pick an honest difficulty word; never decide success yourself.\n"
             "- Don't print a stats line: the game adds the true one under your story.\n\n"
             f"CURRENT STATE: {json.dumps(status(state))}\n"
-            "RECENT EVENTS:\n" + "\n".join(state["log"][-LOG_LINES:]))
+            "RECENT EVENTS:\n" + "\n".join(state["log"][-LOG_LINES:]) +
+            ("\n\n" + lore_text if lore_text else ""))
 
 
-def ask_model(url, model, messages):
-    body = json.dumps({"model": model, "messages": messages, "tools": TOOLS}).encode()
+def ask_model(url, model, messages, tools=True):
+    """tools=False: a plain answer, no tools (used for the lorebook summary)."""
+    ask = {"model": model, "messages": messages} | ({"tools": TOOLS} if tools else {})
+    body = json.dumps(ask).encode()
     req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=300) as r:
@@ -364,12 +369,17 @@ def ask_model(url, model, messages):
                  "Is LM Studio's server running? Model Server page > server on.")
 
 
-def model_turn(state, history, player_text, url, model, report=None, check=True):
+def model_turn(state, history, player_text, url, model, report=None, check=True, use_lore=True):
     """One player turn: the model may call several tools, then narrates.
     The checker (rpg_checker.py) then compares the numbers in the story with the
     game and asks for a rewrite, at most MAX_REWRITES times.
-    report: a function that gets one line per step (print in the terminal), or None."""
-    messages = [{"role": "system", "content": system_prompt(state)}] + history + \
+    report: a function that gets one line per step (print in the terminal), or None.
+    use_lore: put the lorebook (rpg_lorebook.py) into the prompt."""
+    lore_text, cards = lore.prompt_block(state, player_text) if use_lore else ("", [])
+    if report and lore_text:
+        report(f"  [lorebook] {len(lore.book(state)['summaries'])} summaries + cards: "
+               f"{', '.join(cards) or 'none match'}")
+    messages = [{"role": "system", "content": system_prompt(state, lore_text)}] + history + \
                [{"role": "user", "content": player_text}]
     results, rewrites = [], 0                     # this turn's tool results, for the checker
     for step in range(1, MAX_STEPS + checker.MAX_REWRITES + 1):
@@ -408,16 +418,28 @@ def model_turn(state, history, player_text, url, model, report=None, check=True)
                              "content": json.dumps(result)})
     return f"(stopped after {step} model calls without a story: the limit did its job)"
 
+def after_turn(state, player_text, story, url=None, model=None, report=None, every=lore.SUMMARY_EVERY):
+    """Write the turn into the lorebook journal; every `every` turns, summarize.
+    With no model (url None, e.g. --manual) Python writes the summary."""
+    lore.record_turn(state, player_text, story)
+    ask = (lambda msgs: ask_model(url, model, msgs, tools=False).get("content") or "") if url else None
+    t0 = time.time()
+    done = lore.maybe_summarize(state, ask, every, report)
+    if done and report:
+        report(f"  [{done}, {time.time() - t0:.1f} s]")
+    return done
+
 # ---------------------------------------------------------------- the chat loop
 
 HELP = """Type what Halon does, in your own words. Commands:
   /sheet   character sheet                       /train <skill>  spend a skill point
-  /log     recent events                         /help  this text      /quit  save and leave"""
+  /log     recent events                         /help  this text      /quit  save and leave
+  /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it"""
 
 MANUAL_HELP = """Manual mode: you call the tools yourself, no model. Examples:
   look | move mossy_path | attack ant | absorb ant | evolve list | evolve efficient_digestion
   rest | skill_check hide average | saving_throw fortitude tough | roll_dice 1 20
-  /sheet | /train hide | /quit"""
+  /sheet | /train hide | /lore | /remember <text> | /quit"""
 
 
 def sheet_text(p):
@@ -464,6 +486,9 @@ def main():
     ap.add_argument("--new", action="store_true", help="start a new game (old save is replaced)")
     ap.add_argument("--quiet", action="store_true", help="hide the tool calls")
     ap.add_argument("--no-check", action="store_true", help="switch the story checker off")
+    ap.add_argument("--no-lore", action="store_true", help="no lorebook in the prompt (to compare)")
+    ap.add_argument("--lore-every", type=int, default=lore.SUMMARY_EVERY,
+                    help="summarize every N turns (default 10; 3 is handy for a test)")
     ap.add_argument("--seed", type=int, help="fixed dice, for repeatable tests")
     a = ap.parse_args()
     if a.seed is not None:
@@ -473,6 +498,9 @@ def main():
     print(f"== {state['world']['title']} ==  (save: {SAVE_FILE})")
     print(MANUAL_HELP if a.manual else HELP)
     history = []                                   # past turns: player text + story only
+    for j in lore.book(state)["journal"][-KEEP_TURNS:]:    # after a restart: the last turns
+        history += [{"role": "user", "content": j["player"]},
+                    {"role": "assistant", "content": j["story"]}]
     while True:
         try:
             line = input("\n> ").strip()
@@ -494,23 +522,40 @@ def main():
             print(R.train(state["player"], line[6:]))
             save_game(state)
             continue
+        if line == "/lore":
+            print(lore.show(state))
+            continue
+        if line.startswith("/remember"):
+            note = line[9:].strip()
+            if note:
+                card = lore.add_entry(state, "note", f"Note {state['turn']}", note)
+                print(f"Noted (always in the prompt): {card['notes'] or '(cut: no game numbers, please)'}")
+                save_game(state)
+            continue
         if line == "/log":
             print("\n".join(state["log"][-LOG_LINES:]) or "(nothing yet)")
             continue
         state["turn"] += 1
         if a.manual:
-            for key, value in manual_call(state, line).items():   # one line per result
+            result = manual_call(state, line)
+            for key, value in result.items():      # one line per result
                 if key == "you":
                     continue                       # stats: see /sheet
                 print(f"  {key}: {json.dumps(value) if isinstance(value, (dict, list)) else value}")
+            done = after_turn(state, line, json.dumps({k: v for k, v in result.items() if k != "you"}),
+                              every=a.lore_every)
+            if done:
+                print(f"  [{done}]")
         else:
             story = model_turn(state, history, line, a.url, a.model, None if a.quiet else print,
-                               check=not a.no_check)
+                               check=not a.no_check, use_lore=not a.no_lore)
             print("\n" + story)
             print(status_line(state))              # the truth, from the save, not the model
             history += [{"role": "user", "content": line},
                         {"role": "assistant", "content": story}]
             history = history[-2 * KEEP_TURNS:]
+            if not a.no_lore:
+                after_turn(state, line, story, a.url, a.model, None if a.quiet else print, a.lore_every)
         save_game(state)                           # save after every turn
 
 
