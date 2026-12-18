@@ -1,0 +1,153 @@
+"""
+rpg_rules.py: d20 rules in the style of the D&D 3.5 System Reference Document (SRD).
+
+The 3.5 SRD is free game content under the Open Game License (OGL 1.0a): the
+mechanics (ability modifiers, base attack bonus, saves, skills, DCs) may be
+reused. This file uses only those mechanics, written in our own code.
+
+Everything here is pure maths on the player dict: no dice except in check().
+Simplifications compared with the books are marked SIMPLE.
+"""
+
+import random
+
+ABILITIES = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+
+# skill: (key ability, trained only?)  -- the 3.5 SRD core skill list
+SKILLS = {
+    "Appraise": ("INT", False), "Balance": ("DEX", False), "Bluff": ("CHA", False),
+    "Climb": ("STR", False), "Concentration": ("CON", False), "Craft": ("INT", False),
+    "Decipher Script": ("INT", True), "Diplomacy": ("CHA", False),
+    "Disable Device": ("INT", True), "Disguise": ("CHA", False),
+    "Escape Artist": ("DEX", False), "Forgery": ("INT", False),
+    "Gather Information": ("CHA", False), "Handle Animal": ("CHA", True),
+    "Heal": ("WIS", False), "Hide": ("DEX", False), "Intimidate": ("CHA", False),
+    "Jump": ("STR", False), "Knowledge (nature)": ("INT", True),
+    "Listen": ("WIS", False), "Move Silently": ("DEX", False),
+    "Open Lock": ("DEX", True), "Perform": ("CHA", False), "Profession": ("WIS", True),
+    "Ride": ("DEX", False), "Search": ("INT", False), "Sense Motive": ("WIS", False),
+    "Sleight of Hand": ("DEX", True), "Spellcraft": ("INT", True), "Spot": ("WIS", False),
+    "Survival": ("WIS", False), "Swim": ("STR", False), "Tumble": ("DEX", True),
+    "Use Magic Device": ("CHA", True), "Use Rope": ("DEX", False),
+}
+
+# The SRD's difficulty classes. The model names a difficulty word, never a number,
+# so it can't quietly pick DC 2 to let you win or DC 40 to make you lose.
+DIFFICULTY = {"very easy": 0, "easy": 5, "average": 10, "tough": 15,
+              "challenging": 20, "formidable": 25, "heroic": 30, "nearly impossible": 40}
+
+SAVES = {"fortitude": "CON", "reflex": "DEX", "will": "WIS"}
+
+
+def mod(score):
+    """Ability modifier: 10-11 is +0, every 2 points above or below is +1 or -1."""
+    return (score - 10) // 2
+
+
+def xp_for_level(level):
+    """Total XP needed to reach a level (3.5 table): 2 -> 1000, 3 -> 3000, 4 -> 6000."""
+    return 1000 * level * (level - 1) // 2
+
+
+def bab(p):
+    """Base attack bonus. 'medium' = 3/4 per level (like a cleric or rogue)."""
+    return {"good": p["level"], "medium": p["level"] * 3 // 4, "poor": p["level"] // 2}[p["cls"]["bab"]]
+
+
+def base_save(p, save):
+    good = save in p["cls"]["good_saves"]
+    return 2 + p["level"] // 2 if good else p["level"] // 3
+
+
+def ac(p):
+    return 10 + mod(p["abilities"]["DEX"]) + p.get("natural_armor", 0)
+
+
+def attack_bonus(p):
+    return bab(p) + mod(p["abilities"]["STR"])
+
+
+def damage_bonus(p):
+    return mod(p["abilities"]["STR"]) + p.get("damage_bonus", 0)
+
+
+def save_bonus(p, save):
+    return base_save(p, save) + mod(p["abilities"][SAVES[save]])
+
+
+def is_class_skill(p, skill):
+    return skill in p["cls"]["class_skills"]
+
+
+def max_ranks(p, skill):
+    """3.5 rule: level + 3 for class skills, half that for cross-class skills."""
+    return p["level"] + 3 if is_class_skill(p, skill) else (p["level"] + 3) / 2
+
+
+def skill_total(p, skill):
+    ability, _ = SKILLS[skill]
+    ranks = p["skill_ranks"].get(skill, 0)
+    return int(ranks) + mod(p["abilities"][ability]) + p["skill_bonus"].get(skill, 0)
+
+
+def skill_points_per_level(p):
+    return max(1, p["cls"]["skill_points"] + mod(p["abilities"]["INT"]))
+
+
+def find_skill(name):
+    """'move silently' -> 'Move Silently'; 'knowledge' -> 'Knowledge (nature)'."""
+    n = name.lower().strip()
+    for s in SKILLS:
+        if s.lower() == n or s.lower().startswith(n):
+            return s
+    return None
+
+
+def check(bonus, dc):
+    """A d20 check. Returns the dict the model and the log see."""
+    d = random.randint(1, 20)
+    return {"roll": f"d20={d} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {d + bonus} vs DC {dc}",
+            "success": d + bonus >= dc}
+
+
+def train(p, skill_name):
+    """Spend skill points on one rank. The PLAYER does this, never the model."""
+    skill = find_skill(skill_name)
+    if not skill:
+        return {"error": f"no skill '{skill_name}'"}
+    cost = 1 if is_class_skill(p, skill) else 2           # cross-class ranks cost double
+    have = p["skill_ranks"].get(skill, 0)
+    step = 1 if is_class_skill(p, skill) else 0.5          # ...and count as half a rank
+    if p["skill_points"] < 1:
+        return {"error": "no skill points left"}
+    if have + step > max_ranks(p, skill):
+        return {"error": f"{skill} is at its maximum of {max_ranks(p, skill)} ranks for level {p['level']}"}
+    p["skill_points"] -= 1                                 # 1 point = 1 rank, or 1/2 cross-class
+    p["skill_ranks"][skill] = have + step
+    return {"trained": skill, "ranks": p["skill_ranks"][skill], "total": skill_total(p, skill),
+            "cost": cost, "points_left": p["skill_points"]}
+
+
+def apply_effect(p, effect):
+    """Evolutions and traits change stats with keys like 'natural_armor', 'max_hp',
+    'ability:STR' or 'skill:Climb'."""
+    for key, plus in effect.items():
+        if key.startswith("ability:"):
+            p["abilities"][key[8:]] += plus
+        elif key.startswith("skill:"):
+            p["skill_bonus"][key[6:]] = p["skill_bonus"].get(key[6:], 0) + plus
+        else:
+            p[key] = p.get(key, 0) + plus
+            if key == "max_hp":
+                p["hp"] += plus
+
+
+def summary(p):
+    """The numbers a 3rd-edition player looks at first."""
+    return {"level": p["level"], "xp": p["xp"], "next_level_at": xp_for_level(p["level"] + 1),
+            "hp": p["hp"], "max_hp": p["max_hp"], "ac": ac(p),
+            "attack": f"slam {attack_bonus(p):+d}, damage 1d6{damage_bonus(p):+d}",
+            "saves": {s: save_bonus(p, s) for s in SAVES},
+            "abilities": {a: f"{v} ({mod(v):+d})" for a, v in p["abilities"].items()},
+            "biomass": p["biomass"], "skill_points_unspent": p["skill_points"],
+            "evolutions": p["evolutions"], "traits": [t["name"] for t in p["traits"]]}

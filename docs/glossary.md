@@ -91,3 +91,11 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | index (RAG) | The file with every chunk and its embedding, built once, so each question only needs one new embedding. |
 | hallucination | A confident answer the model made up. A model without your notes will do this about your notes. |
 | fine-tuning | Training an existing model a bit more on your own examples. LoRA is a cheap way to do it. |
+| game state, save file | Everything the game must remember (HP, Bio-Mass, place, who is defeated), kept in a JSON file by Python, not in the model's head. |
+| game master (GM) | The storyteller and referee of a role-playing game. In Level 5 the model is the storyteller; the Python code is the referee. |
+| system prompt | Hidden instructions at the start of every request that tell the model its role and rules. |
+| lorebook | A notebook of facts about the world and past events that is fed to the model when needed, so it doesn't have to remember a whole long game. |
+| d20, SRD | d20: the dice system of D&D 3rd edition, where most rolls are one 20-sided die plus bonuses against a target number. SRD (System Reference Document): the free, reusable set of 3.5 rules under the Open Game License. |
+| AC, BAB, DC | Armor Class (what an attack roll must reach to hit you), base attack bonus (attack skill from your class and level), difficulty class (what a skill check or save must reach). |
+| saving throw | A d20 roll to resist a danger: Fortitude (body), Reflex (dodging), Will (mind). |
+| skill rank | One step of training in a skill, bought with skill points. Total = ranks + ability modifier + other bonuses. |
