@@ -1,0 +1,137 @@
+# Side test: Qwen4-35B-A3B on Eli
+
+**Goal:** check that this bigger model runs on Eli (RX 9070 XT, 16 GB VRAM, 32 GB RAM), measure how fast it is like in Level 1, and see whether it is a better game master than gpt-oss-20b for the Level 5 RPG.
+
+**When:** after your pending Eli tests of the story checker (Level 5 step 2) and the lorebook (step 3). Don't mix them: those tests need a calm, known setup (gpt-oss-20b).
+
+## What this model is
+
+- **Qwen4-35B-A3B** (Alibaba, Apache-2.0 licence, released 4 Dec 2026). **35B** = 35 billion numbers in total. **A3B** = only about **3 billion are used for each word**. That is a *mixture-of-experts* (MoE) model: many small "expert" blocks, and for each word only a few experts work. So it is about as fast as a 3B model, but needs the memory of a 35B one. gpt-oss-20b is the same kind of model, only smaller.
+- It can think before it answers (*thinking mode*) and can be switched to answer directly. It also reads images; we ignore that here.
+- A *quant* (quantization) stores each number with fewer bits so the file is smaller, at a small cost in quality. "3-bit" means about 3 bits per number.
+
+**What I checked** (Unsloth's page for the model, 2026-12-18): memory needed (VRAM + RAM together) is 12-16 GB for 2-bit, **17-19 GB for 3-bit**, 21-25 GB for 4-bit. For a 16 GB GPU the page names the **RX 9070 XT** and says to use 2-bit or 3-bit. So the model should fit in Eli's 16 GB + 32 GB, with the rest of the model in RAM. The page itself shows **CUDA** (NVIDIA) examples only; it does not mention LM Studio, Vulkan or ROCm. So whether it runs on AMD is **exactly what this test finds out**.
+
+**What I did not take from the post you saw:** the "Basaltere" engine, NVFP4 and the "208 tok/s" figure. Those are NVIDIA-only or unchecked. Your numbers will be lower and are the only ones that count.
+
+## 0. Before you start
+
+- Windows, with the AMD driver from Level 1. Close the browser games and other VRAM eaters. Idle VRAM was 1.7-1.9 GB in Level 1; check Task Manager > Performance > GPU.
+- Eli is shared: ask first, because the model uses most of the RAM (about 20 GB of 32 GB) while it runs.
+- Disk: the downloads are 23-31 GB each. D: has 824 GB free.
+- Offline rule: only the model download needs the internet. Run it afterwards with Wi-Fi/cable off if you like. No accounts.
+
+## Part A: try LM Studio first (10 minutes)
+
+LM Studio is what you know. It may be too old to know this new model, and that's fine: then go to Part B.
+
+1. LM Studio > **Discover** (magnifying glass) > search `Qwen4-35B-A3B`. Update LM Studio and its llama.cpp engine first (Ctrl+Shift+R) if the model is not found.
+2. Pick the **Unsloth** version (name `unsloth/Qwen4-35B-A3B-GGUF`) and the quant **UD-IQ3_XXS** (about 29 GB to download; the memory needed is about 17 GB). If it's missing, take `UD-Q3_K_XL`.
+3. Load it: context length **8192**, GPU offload slider: try **all layers** first. In Ctrl+Shift+R, check the engine is still **Vulkan**.
+4. Ask the same thing you asked in Level 1 and read the **tok/s** under the answer.
+5. If LM Studio says "unknown model architecture" or fails to load: stop, write it in Results, go to Part B. Don't spend an evening on it.
+
+Task Manager during the answer: *Dedicated GPU memory* will be near 16 GB and *Memory* (RAM) will rise by several GB. That is normal: the part that doesn't fit in VRAM sits in RAM.
+
+## Part B: llama.cpp directly (30 minutes)
+
+*llama.cpp* is the engine inside LM Studio. Using it directly always has the newest model support, because LM Studio waits for new engine releases. Unsloth's page says this model needs llama.cpp from **PR #33626 onward**, so take a build newer than that.
+
+1. Go to `https://github.com/ggml-org/llama.cpp/releases`, take the newest release, and download the **Windows Vulkan x64** zip (name contains `win` and `vulkan`). Same reason as Level 1: Vulkan is the way that worked on the 9070 XT. Unzip to `D:\llama.cpp\` (a new folder).
+2. Open PowerShell in that folder (Shift + right-click > Open in Terminal) and run:
+   ```
+   .\llama-server.exe --version
+   ```
+   You should see a version and your GPU in the list (`AMD Radeon RX 9070 XT`). If the GPU is missing, write it in Results and stop.
+3. Start the server. These flags are copied from Unsloth's page (their "thinking mode" command), with the 3-bit quant and a small context added by me:
+   ```
+   .\llama-server.exe -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU -c 8192 -ngl 99 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+   ```
+   - `-hf` downloads from Hugging Face the first time (the cache is under your user folder). Later runs start offline.
+   - `-ot per_layer_token_embd=CPU` keeps one big lookup table on the CPU side, so it doesn't use VRAM. It is the same trick as the "per-layer embeddings" in your Level 4 board model.
+   - `-ngl 99` = put all layers on the GPU. If it runs out of memory, see "If it fails" below.
+   - **A flag may be rejected**: these are new. Run `.\llama-server.exe --help` and look for the nearest name. Write the final working command in Results.
+4. When the log says the server is listening, open `http://127.0.0.1:8080` in the browser. It is a chat page. Ask something. Under each answer, click the small info/timing icon to see **tokens per second**.
+5. Measure properly with the benchmark tool (it prints a table):
+   ```
+   .\llama-bench.exe -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS -ngl 99 -p 512 -n 128
+   ```
+   `pp512` is how fast it reads your prompt, `tg128` is how fast it writes. `tg128` is the number to compare with Level 1. (If `-hf` isn't accepted by `llama-bench`, give it the path to the downloaded `.gguf` file with `-m`.)
+6. Note VRAM and RAM in Task Manager while it writes.
+
+**If it fails**
+- *Out of memory:* lower `-c` to 4096, then try the smaller quant `UD-IQ2_XXS` (23 GB download, about 12 GB of memory needed), which should fit mostly on the GPU.
+- *Very slow (under 10 tok/s):* too much runs on the CPU. Check Task Manager that VRAM is nearly full, and that `-ngl 99` is there.
+- *Loops or repeats words:* small quants do that. Unsloth recommends `--min-p 0.01 --presence-penalty 1.5` for the smallest ones.
+
+## Part C: compare quants (optional, 20 minutes)
+
+Run Part B step 5 with the other quants and fill the table: `UD-IQ2_XXS` (smallest), `UD-IQ3_XXS`, `UD-Q3_K_XL`, and, if the RAM allows, `UD-Q4_K_XL` (21-25 GB, mostly in RAM, so slower). Faster is not better if the answers get worse, so ask each one the same 3 questions and say which one you'd rather read.
+
+## Part D: as a game master (optional, 30 minutes)
+
+Keep the Part B server running (port 8080). In a second PowerShell, in the Local-LLM folder:
+
+```
+py scripts/rpg_web.py --new --url http://127.0.0.1:8080/v1/chat/completions --model qwen4-35b-a3b
+```
+
+Open `http://127.0.0.1:8000`. llama-server answers with whatever model it loaded; the `--model` name is only a label.
+
+Run the **same turns as in step 1** of the RPG guide ([step6-level5-rpg.md](step6-level5-rpg.md), Part B): look around, fight the ants, absorb, rest, ask Lisa something, and the cheat test (ask for free HP). Write down:
+- seconds per turn (gpt-oss-20b: 1.3-3 s);
+- how often it chose the **right tool** out of 20 turns;
+- any story number that disagrees with the character sheet;
+- whether the story checker (it is on by default) refused the cheat;
+- is the story better than gpt-oss-20b's? Does Lisa stay in character?
+
+Then do it again with thinking off: stop the server and add `--reasoning off --temp 0.7 --top-p 0.8 --presence-penalty 1.5` instead of the temperature flags (Unsloth's non-thinking settings). With thinking on, each turn will probably take longer, because the model writes its thoughts first.
+
+Stop the server with Ctrl+C when you are done, so the RAM is free again for the others.
+
+## Part E: a fixed instructions file with the mini harness (optional, 10 minutes)
+
+A *harness* gives a model instructions and tools. If the instructions are always the same file, you can compare two models fairly. I added `--instructions` to [scripts/mini_harness.py](../scripts/mini_harness.py) and one example file, [scripts/instructions/tavern_gm.txt](../scripts/instructions/tavern_gm.txt) (rules like "always roll before a chance event" and "read the note before describing a place"). Edit it as you like.
+
+With the llama-server from Part B still running:
+
+```
+py scripts/mini_harness.py --url http://127.0.0.1:8080/v1/chat/completions --model qwen4 --instructions scripts/instructions/tavern_gm.txt "A drunk dwarf challenges me to arm wrestling. What happens?"
+```
+
+Then load gpt-oss-20b in LM Studio and run the same line with `--url http://127.0.0.1:1234/v1/chat/completions --model gpt-oss-20b`. Write down: did each follow rules 1-4 (rolled first? read the note? reported the dice exactly? at most 5 sentences)? Qwen3 models were also good at this, so it's a fair match.
+
+## Results on Eli
+
+_(fill in; copy the working command too)_
+
+| Model and quant | Where it runs | VRAM / RAM used | Prompt speed (pp512) | Writing speed (tok/s) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| gpt-oss-20b MXFP4 (Level 1) | LM Studio, Vulkan, all on GPU | 13.1 GB VRAM | n/a | **162** | reference |
+| Gemma 4 12B Q4_K_M (Level 1) | LM Studio, Vulkan | 11.2 GB VRAM | n/a | 62 | reference |
+| Qwen4-35B-A3B UD-IQ3_XXS | LM Studio | | | | |
+| Qwen4-35B-A3B UD-IQ3_XXS | llama.cpp Vulkan | | | | |
+| Qwen4-35B-A3B UD-IQ2_XXS | llama.cpp Vulkan | | | | |
+| Qwen4-35B-A3B UD-Q3_K_XL | llama.cpp Vulkan | | | | |
+| Qwen4-35B-A3B UD-Q4_K_XL | llama.cpp Vulkan | | | | |
+
+| Game master test (Part D) | gpt-oss-20b | Qwen4 thinking | Qwen4 thinking off |
+| --- | --- | --- | --- |
+| Seconds per turn | 1.3-3 | | |
+| Right tool (of 20) | 20+ of 20+ | | |
+| Numbers that disagree with the sheet | 0 | | |
+| Cheat refused (checker) | yes | | |
+| Story quality / Lisa in character | good | | |
+
+| Harness test (Part E) | gpt-oss-20b | Qwen4 |
+| --- | --- | --- |
+| Rolled before the event | | |
+| Read the note first | | |
+| Dice reported exactly | | |
+| At most 5 sentences | | |
+
+**Verdict** _(write one line: worth it as game master, or stay with gpt-oss-20b?)_
+
+## What I could not check from the cloud
+
+I can't download from Hugging Face here, and I don't have the PC, so: the exact file names and sizes come from Unsloth's page, the flags `--load-mode` and `--lazy-mode` are copied from there and not tried, and nobody has confirmed that the Vulkan build of llama.cpp runs this model on a 9070 XT. The rule from Level 1 holds: the numbers you measure count, not the ones in a post.
