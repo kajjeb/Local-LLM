@@ -99,3 +99,5 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | AC, BAB, DC | Armor Class (what an attack roll must reach to hit you), base attack bonus (attack skill from your class and level), difficulty class (what a skill check or save must reach). |
 | saving throw | A d20 roll to resist a danger: Fortitude (body), Reflex (dodging), Will (mind). |
 | skill rank | One step of training in a skill, bought with skill points. Total = ranks + ability modifier + other bonuses. |
+| regular expression (regex) | A pattern for finding text, like "digits followed by HP". Python's `re` module uses them. |
+| unit test | A tiny automatic check of one piece of code with a known answer. `test_rpg_checker.py` has 11. |
