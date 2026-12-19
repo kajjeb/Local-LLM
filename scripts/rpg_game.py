@@ -32,6 +32,7 @@ WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
 SAVE_FILE = HERE / "rpg_saves" / "save.json"      # rpg_saves/ is in .gitignore
 MAX_STEPS = 8          # tool calls per turn, so a confused model can't loop forever
 KEEP_TURNS = 6         # how many past turns the model sees (its short-term memory)
+ASK_TRIES = 3          # tries per model call when LM Studio can't read the model's answer
 LOG_LINES = 12         # how many recent game events go into every prompt
 
 # ---------------------------------------------------------------- game state
@@ -358,15 +359,25 @@ def ask_model(url, model, messages, tools=True):
     ask = {"model": model, "messages": messages} | ({"tools": TOOLS} if tools else {})
     body = json.dumps(ask).encode()
     req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=300) as r:
-            return json.load(r)["choices"][0]["message"]
-    except urllib.error.HTTPError as e:
-        sys.exit(f"LM Studio said {e.code}: {e.read().decode(errors='replace')[:500]}\n"
-                 "Check the --model ID against http://127.0.0.1:1234/v1/models")
-    except OSError as e:
-        sys.exit(f"Can't reach {url} ({getattr(e, 'reason', e)}).\n"
-                 "Is LM Studio's server running? Model Server page > server on.")
+    for attempt in range(1, ASK_TRIES + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return json.load(r)["choices"][0]["message"]
+        except urllib.error.HTTPError as e:
+            text = e.read().decode(errors="replace")[:500]
+            # LM Studio could not read the model's own output (e.g. a garbled tool call:
+            # "does not match the expected peg-native format"). The model samples new
+            # text each time, so the same question usually works on the next try.
+            if "expected" in text and "format" in text and attempt < ASK_TRIES:
+                print(f"  (LM Studio couldn't read the model's answer, trying again: {attempt}/{ASK_TRIES - 1})")
+                continue
+            hint = ("The model's answer was garbled several times in a row: send the same "
+                    "action again." if "format" in text else
+                    "Check the --model ID against http://127.0.0.1:1234/v1/models")
+            sys.exit(f"LM Studio said {e.code}: {text}\n{hint}")
+        except OSError as e:
+            sys.exit(f"Can't reach {url} ({getattr(e, 'reason', e)}).\n"
+                     "Is LM Studio's server running? Model Server page > server on.")
 
 
 def model_turn(state, history, player_text, url, model, report=None, check=True, use_lore=True):
@@ -547,8 +558,13 @@ def main():
             if done:
                 print(f"  [{done}]")
         else:
-            story = model_turn(state, history, line, a.url, a.model, None if a.quiet else print,
-                               check=not a.no_check, use_lore=not a.no_lore)
+            try:
+                story = model_turn(state, history, line, a.url, a.model, None if a.quiet else print,
+                                   check=not a.no_check, use_lore=not a.no_lore)
+            except SystemExit as e:                # LM Studio problem: keep playing
+                print(f"\n(game master unreachable) {e}")
+                save_game(state)
+                continue
             print("\n" + story)
             print(status_line(state))              # the truth, from the save, not the model
             history += [{"role": "user", "content": line},
