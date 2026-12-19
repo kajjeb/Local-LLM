@@ -425,6 +425,35 @@
         "absorb_pct": 50,
         "offer_slots": 1,
         "max_hp": 10
+      },
+      "forms": {
+        "bulwark": {
+          "name": "Bulwark Form",
+          "text": "The tank: natural armor +3, max HP +20, Constitution +2.",
+          "effect": {
+            "natural_armor": 3,
+            "max_hp": 20,
+            "ability:CON": 2
+          }
+        },
+        "stalker": {
+          "name": "Stalker Form",
+          "text": "The hunter: attack +2, slam damage +3, Hide +4.",
+          "effect": {
+            "attack_bonus": 2,
+            "damage_bonus": 3,
+            "skill:Hide": 4
+          }
+        },
+        "mender": {
+          "name": "Mender Form",
+          "text": "The Bio-Mass healer: Healing restores 4 more HP per Bio-Mass, Regeneration 2 more HP per round, Wisdom +2.",
+          "effect": {
+            "heal_bonus": 4,
+            "regen_bonus": 2,
+            "ability:WIS": 2
+          }
+        }
       }
     },
     "21": {
