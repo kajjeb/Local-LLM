@@ -21,7 +21,7 @@ Two evolutions both at rank 11 can **fuse** into a new one that restarts at rank
 **Biomass Healing** is an action: spend Bio-Mass for 2 HP per rank each; a living foe strikes back. **Biomass Regeneration** is automatic: each fight round it burns 1 Bio-Mass for HP equal to its rank. Both have traits at ranks 11 and 21. Healing an ally (the book's Weaver Mother transfer) waits for an ally in the game.
 
 ## Mythical Step (character level 11, 21, 31...)
-A class feature you choose to take: it costs a lot of Bio-Mass and a Fortitude save. Failing loses a quarter of your Bio-Mass and needs a rest before you retry. Success: absorbing gives 50% more Bio-Mass, one more adaptation slot, more max HP, and at level 11 you also pick **one of three forms**, like a prestige class: Bulwark (tank), Stalker (hunter) or Mender (Bio-Mass healer).
+A class feature you choose to take: it costs a lot of Bio-Mass and a Fortitude save. Failing loses a quarter of your Bio-Mass and needs a rest before you retry. Success: absorbing gives 50% more Bio-Mass, one more adaptation slot, more max HP, and at level 11 you also pick **one of three forms**, like a prestige class: Bulwark (tank), Stalker (hunter) or Mender (Bio-Mass healer). Later steps (21, 31, 41...) are made by code: each offers 2-3 paths from the themes where you hold the most evolution ranks, and the bonuses grow with the step and your ranks.
 
 ## Adaptations: the slime adapts to what hurts it
 Code counts **pressure** (hits from one creature kind, failed skills, failed saves). At a threshold it makes an **offer** (for example +2 AC against wolves) with a size and price fixed by code, at most 2 waiting. The **model only names it** and writes one sentence (no numbers allowed). **You** pay or dismiss.

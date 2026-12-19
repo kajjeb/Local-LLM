@@ -26,7 +26,8 @@ import argparse, json, pathlib, random, sys, time, urllib.error, urllib.request
 import rpg_rules as R      # the d20 maths (3.5 SRD style)
 import rpg_checker as checker   # checks the numbers in each story
 import rpg_lorebook as lore
-import rpg_adapt as adapt     # long-term memory: summaries + lorebook cards
+import rpg_adapt as adapt
+import rpg_paths as paths     # long-term memory: summaries + lorebook cards
 
 HERE = pathlib.Path(__file__).parent
 WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
@@ -415,35 +416,62 @@ def t_evolve(state, name):
             "you": status(state)}
 
 
+def step_def(state, level):
+    """A Mythical Step: from the world file (11, 21) or made by code (31, 41...)."""
+    return state["world"]["class_steps"].get(str(level)) or paths.generated_step(level)
+
+
+def step_forms(state, level):
+    """The forms of a step: hand-written in the world file (level 11), else built by code from the
+    ranks you hold right now (rpg_paths.py). Once you chose one, the choice is stored in the save."""
+    chosen = state["player"].get("step_form_def", {}).get(str(level))
+    if chosen:
+        return {state["player"]["step_forms"][str(level)]: chosen}
+    data = step_def(state, level)
+    return data["forms"] if "forms" in data else paths.generate_forms(state["player"], level)
+
+
+def step_levels(state):
+    """Every step you can see: the world file's, plus the generated ones up to your level."""
+    levels = {int(k) for k in state["world"]["class_steps"]}
+    levels |= {lv for lv in range(11, state["player"]["level"] + 1) if paths.is_step_level(lv)}
+    return sorted(levels)
+
+
 def class_steps(state):
-    """The Mythical Steps of the world file (levels 11, 21, 31...), as the sheet and /step see them."""
+    """The Mythical Steps (levels 11, 21, 31...), as the sheet and /step see them."""
     p = state["player"]
     out = []
-    for lvl, s in sorted(state["world"].get("class_steps", {}).items(), key=lambda kv: int(kv[0])):
-        taken = int(lvl) in p.get("steps_taken", [])
-        chosen = p.get("step_forms", {}).get(lvl)
-        out.append({"level": int(lvl), "name": s["name"], "text": s["text"], "cost": s["cost"],
+    for lvl in step_levels(state):
+        s = step_def(state, lvl)
+        taken = lvl in p.get("steps_taken", [])
+        chosen = p.get("step_forms", {}).get(str(lvl))
+        forms = step_forms(state, lvl)
+        out.append({"level": lvl, "name": s["name"], "text": s["text"], "cost": s["cost"],
                     "difficulty": s["difficulty"], "taken": taken,
-                    "available": p["level"] >= int(lvl) and not taken,
-                    "forms": [{"id": k, "name": v["name"], "text": v["text"]} for k, v in s.get("forms", {}).items()],
-                    "form": chosen, "needs_form": bool(s.get("forms")) and taken and not chosen})
+                    "available": p["level"] >= lvl and not taken,
+                    "forms": [{"id": k, "name": v["name"], "text": v["text"]} for k, v in forms.items()],
+                    "form": chosen, "needs_form": bool(forms) and taken and not chosen})
     return out
 
 
-def find_form(step, text):
-    """'bulwark', 'Bulwark Form' or 'bul' -> the form id of this step (None if unclear)."""
+def find_form(forms, text):
+    """'bulwark', 'Bulwark Form' or 'bul' -> the form id (None if unclear). `forms` is a dict id -> form."""
     t = text.lower().strip()
-    hits = [k for k, v in step.get("forms", {}).items() if t and (t == k or t == v["name"].lower() or k.startswith(t))]
+    hits = [k for k, v in forms.items() if t and (t == k or t == v["name"].lower() or k.startswith(t))]
     return hits[0] if len(hits) == 1 else None
 
 
 def add_form(state, level, fid):
     """Give the chosen form (like a prestige class): its bonuses and a trait on the sheet."""
     p = state["player"]
-    form = state["world"]["class_steps"][str(level)]["forms"][fid]
+    forms = step_forms(state, level)
+    form = forms[fid]
     R.apply_effect(p, form["effect"])
     p["traits"].append({"name": form["name"], "text": form["text"]})
     p.setdefault("step_forms", {})[str(level)] = fid
+    if "forms" not in step_def(state, level):          # built by code: remember exactly what you got
+        p.setdefault("step_form_def", {})[str(level)] = form
     log(state, f"chose {form['name']} at the Mythical Step (level {level})")
     return form
 
@@ -453,7 +481,7 @@ def choose_form(state, text):
     todo = [s for s in class_steps(state) if s["needs_form"]]
     if not todo:
         return {"error": "no Mythical Step is waiting for a form"}
-    fid = find_form(state["world"]["class_steps"][str(todo[0]["level"])], text)
+    fid = find_form(step_forms(state, todo[0]["level"]), text)
     if not fid:
         return {"error": f"choose one of: {', '.join(f['id'] for f in todo[0]['forms'])}"}
     form = add_form(state, todo[0]["level"], fid)
@@ -464,20 +492,22 @@ def take_class_step(state, form=""):
     """The PLAYER takes the next Mythical Step they qualify for (/step or the sheet), never the model.
     A class feature at a set level, 3.5 style, repeating every 10 levels. It costs Bio-Mass and a
     Fortitude save (the book shows a real collapse risk, ch 202). Fail: you lose a quarter of your
-    Bio-Mass, nothing is paid, and you can try again after a rest. Success: the effect in the world file."""
+    Bio-Mass, nothing is paid, and you can try again after a rest. Success: the step's gains plus the
+    form you chose (level 11: hand-written forms; later steps: paths built from your ranks)."""
     p = state["player"]
     todo = [s for s in class_steps(state) if s["available"]]
     if not todo:
-        later = [s for s in class_steps(state) if not s["taken"]]
-        return {"error": "no Mythical Step to take" + (f" (the next one is at level {later[0]['level']})" if later else "")}
+        nxt = next((lv for lv in range(p["level"] + 1, p["level"] + 12) if paths.is_step_level(lv)), None)
+        return {"error": "no Mythical Step to take" + (f" (the next one is at level {nxt})" if nxt else "")}
     s = todo[0]
-    step_data = state["world"]["class_steps"][str(s["level"])]
+    step_data = step_def(state, s["level"])
+    forms = step_forms(state, s["level"])
     fid = None
-    if step_data.get("forms"):                            # like a prestige class: pick one form with the step
-        fid = find_form(step_data, form)
+    if forms:                                             # like a prestige class: pick one form with the step
+        fid = find_form(forms, form)
         if not fid:
-            return {"error": f"{s['name']}: choose a form, e.g. /step {next(iter(step_data['forms']))}",
-                    "forms": {k: v["text"] for k, v in step_data["forms"].items()}}
+            return {"error": f"{s['name']}: choose a form, e.g. /step {next(iter(forms))}",
+                    "forms": {k: v["text"] for k, v in forms.items()}}
     if p.get("step_failed"):
         return {"error": "your body is still recovering from the failed step: rest in a safe place first"}
     if p["biomass"] < s["cost"]:
@@ -493,7 +523,7 @@ def take_class_step(state, form=""):
                 "note": "nothing was paid; rest in a safe place, then try again"}
     p["biomass"] -= s["cost"]
     p.setdefault("steps_taken", []).append(s["level"])
-    R.apply_effect(p, state["world"]["class_steps"][str(s["level"])]["effect"])
+    R.apply_effect(p, step_data["effect"])
     p["traits"].append({"name": s["name"], "text": s["text"]})
     log(state, f"took {s['name']} (level {s['level']})")
     out = {"step": s["name"], "success": True, "fortitude_save": chk["roll"], "paid_bio_mass": s["cost"],

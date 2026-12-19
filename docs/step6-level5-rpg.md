@@ -594,7 +594,7 @@ At the **level 11 Mythical Step** you now choose **one of three forms** together
 | **Stalker** | the hunter | attack +2, slam damage +3, Hide +4 |
 | **Mender** | the Bio-Mass healer | Biomass Healing +4 HP per Bio-Mass, Regeneration +2 HP per round, Wisdom +2 |
 
-The form shows as a trait on the sheet. The step's own gains stay the same for every form. Level 21 has no forms yet. **Old saves:** a character who already took the step has no form; the sheet then offers "Choose <form>" (or type `/form mender`), free, no save.
+The form shows as a trait on the sheet. The step's own gains stay the same for every form. Level 21 and later: see below. **Old saves:** a character who already took the step has no form; the sheet then offers "Choose <form>" (or type `/form mender`), free, no save.
 
 Tests, no model: `py scripts\\test_rpg_mythical.py` (16 tests now).
 
@@ -603,6 +603,11 @@ Tests, no model: `py scripts\\test_rpg_mythical.py` (16 tests now).
 ### Results (Karl, on Eli)
 
 _(are three forms enough, which ones do you miss)_
+
+**Steps 21, 31, 41... made by code from your ranks** (Karl's idea): every later step also asks you to pick one of 2-3 **paths**, built in [scripts/rpg_paths.py](../scripts/rpg_paths.py). Each evolution belongs to a theme: tank (Hardened Membrane, Dense Core, Armored Core), hunter (Acid Spit, Pigment Mimicry, Corrosive Digestion), healer (Biomass Healing and Regeneration), devourer (Efficient Digestion). The themes where you hold the **most ranks** are offered first (up to 3; a new character always sees at least 2), and the bonus grows with the step number and with your ranks in that theme: Bulwark Aspect (armor +step, HP +10 x step + ranks), Stalker Aspect (attack +step, damage +step+1+ranks/10, Hide +2 x step), Mender Aspect (healing +2 x step per Bio-Mass, regeneration +step), Devourer Aspect (absorb +2 x step + ranks/5 and a further 25%, HP +5 x step). The ids to type are the theme names: `/step tank`, `/step hunter`, `/step healer`, `/step devourer`. Steps beyond the world file are made on the fly: price 10 times the one before (31: 100,000), the save gets harder (heroic at 31, nearly impossible from 41), the step's own gains scale (HP +10 x step). The choice you make is stored, so growing something else later doesn't change what you got. A step only shows once you reach its level. All numbers are mine.
+
+Tests: `test_rpg_mythical.py` now 22 tests (which themes are offered, numbers grow, the choice is remembered). Eli test: `py scripts\\rpg_game.py --manual --new --xp 210000 --bio 10000000`, `evolve hardened_membrane` a few times, then `/step bulwark` (level 11 first), `/sheet`, `/step`: it lists tank and one more path, then `/step tank`.
+
 
 ## Fix: one request, one action
 
