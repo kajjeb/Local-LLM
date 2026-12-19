@@ -20,7 +20,7 @@ The page (rpg_web.html) asks this server for two things:
   GET  /api/state   the whole save: character sheet, map, log, chat
   POST /api/turn    {"text": "I attack the ant"}: plays one turn, returns the story
   POST /api/feat    {"feat": "Toughness"} or {"feat": "Skill Focus", "skill": "Hide"}: takes a feat (the player's choice)
-  POST /api/train   {"skill": "Hide"}: spends one skill point (the player's choice)
+  POST /api/train   {"skill": "Hide"}: buys one skill rank with Bio-Mass (the player's choice)
   POST /api/remember {"text": "..."}: adds your own note to the lorebook
 """
 
@@ -88,7 +88,7 @@ def sheet(state):
         "skills": [{"name": s, "ability": ab, "trained_only": tr, "class_skill": R.is_class_skill(p, s),
                     "ranks": p["skill_ranks"].get(s, 0), "ability_mod": R.mod(p["abilities"][ab]),
                     "misc": p["skill_bonus"].get(s, 0), "total": R.skill_total(p, s),
-                    "max": R.max_ranks(p, s)} for s, (ab, tr) in R.SKILLS.items()],
+                    "cost": R.skill_rank_cost(p, s)} for s, (ab, tr) in R.SKILLS.items()],
         "inventory": {"items": [{"name": state["world"]["items"][i]["name"], "count": n,
                                  "weight": state["world"]["items"][i]["weight"] * n,
                                  "text": state["world"]["items"][i]["text"],
@@ -166,7 +166,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             Handler.state = game.new_game()
             game.save_game(Handler.state)
             return self.send(200, sheet(Handler.state))
-        if self.path == "/api/train":                     # YOU spend skill points, not the model
+        if self.path == "/api/train":                     # YOU buy skill ranks, not the model
             result = R.train(st["player"], str(body.get("skill", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"train": result})

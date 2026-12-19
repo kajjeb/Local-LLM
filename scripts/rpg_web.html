@@ -88,8 +88,8 @@ const VIEWS = {
     </table>
     <h2>Abilities</h2>${p.ability_points > 0 ? `<p class="note">${p.ability_points} ability point${p.ability_points === 1 ? "" : "s"} to spend: press + under an ability.</p>` : ""}${raiseMsg ? `<p class="note">${esc(raiseMsg)}</p>` : ""}<table class="abil"><tr>${Object.entries(p.abilities).map(([a, v]) => `<td><b>${a}</b><br>${v} <span class="note">(${sg(Math.floor((v - 10) / 2))})</span>${p.ability_points > 0 ? `<br><button class="plus" data-ability="${a}">+</button>` : ""}</td>`).join("")}</tr></table>
     ${S.class_steps.some(s => s.available || s.taken) || stepMsg ? `<h2>Mythical Step</h2>${stepMsg ? `<p class="note">${esc(stepMsg)}</p>` : ""}` + S.class_steps.filter(s => s.available || s.taken).map(s => s.taken ? `<span class="tag owned">${esc(s.name)} (level ${s.level}) ✓</span>` : `<p><b>${esc(s.name)}</b> is ready (level ${s.level}). ${esc(s.text)}<br><span class="note">Costs ${s.cost} Bio-Mass and a Fortitude save (${esc(s.difficulty)}). Failing loses a quarter of your Bio-Mass; rest, then try again.</span><br><button class="plus" data-step="1">Take the step</button></p>`).join("") : ""}
-    <h2>Feats</h2>${p.feat_points > 0 ? `<p class="note">${p.feat_points} feat${p.feat_points === 1 ? "" : "s"} to choose (you get one at level 1 and at levels 3, 6, 9...).</p>` : ""}${featMsg ? `<p class="note">${esc(featMsg)}</p>` : ""}
-    ${p.feats.length ? p.feats.map(f => `<span class="tag owned">${esc(f)}</span>`).join("") : '<p class="note">None yet.</p>'}
+    ${p.feats.length || p.feat_points > 0 ? `<h2>Feats</h2>` : ""}${p.feat_points > 0 ? `<p class="note">${p.feat_points} feat${p.feat_points === 1 ? "" : "s"} to choose (you get one at level 1 and at levels 3, 6, 9...).</p>` : ""}${featMsg ? `<p class="note">${esc(featMsg)}</p>` : ""}
+    ${p.feats.map(f => `<span class="tag owned">${esc(f)}</span>`).join("")}
     ${p.feat_points > 0 ? "<table>" + S.feat_choices.map(f => `<tr><td class="${f.locked ? "cant" : ""}"><b>${esc(f.name)}</b>${f.taken ? " ✓" : ""}<br><span class="note">${esc(f.text)}${f.locked ? " <b>(" + esc(f.locked) + ")</b>" : ""}</span></td><td>${f.locked ? "" : f.needs_skill ? `<select id="focusSkill">${S.skill_names.map(n => `<option>${esc(n)}</option>`).join("")}</select> ` : ""}${f.locked ? "" : `<button class="plus" data-feat="${esc(f.name)}">Take</button>`}</td></tr>`).join("") + "</table>" : ""}
     <h2>Combat</h2><table>
       <tr><th>Hit points</th><td>${p.hp} / ${p.max_hp}${bar(p.hp, p.max_hp, "var(--red)")}</td></tr>
@@ -104,10 +104,10 @@ const VIEWS = {
     ${S.look.people.length ? "<p>" + S.look.people.map(c => `<span class="tag">${esc(c)}</span>`).join("") + "</p>" : ""}`;
   },
   "Skills": () => {
-    const pts = S.player.skill_points;
-    return `<h2>Skills</h2><p class="note">${pts} skill point${pts === 1 ? "" : "s"} to spend. ★ = class skill (1 point = 1 rank, max level + 3). Others cost 1 point per half rank. ⓣ = trained only. ${trainMsg}</p>
-    <table class="skills"><tr><th></th><th>Skill</th><th>Abil.</th><th>Ranks</th><th>Misc</th><th>Total</th><th></th></tr>
-    ${S.skills.map(k => `<tr class="${k.trained_only && k.ranks < 1 ? "cant" : ""}"><td>${k.class_skill ? "★" : ""}</td><td>${esc(k.name)}${k.trained_only ? " ⓣ" : ""}</td><td>${k.ability} ${sg(k.ability_mod)}</td><td>${k.ranks}</td><td>${k.misc ? sg(k.misc) : ""}</td><td><b>${k.trained_only && k.ranks < 1 ? "—" : sg(k.total)}</b></td><td>${pts > 0 && k.ranks < k.max ? `<button class="plus" data-skill="${esc(k.name)}">+</button>` : ""}</td></tr>`).join("")}</table>`;
+    const bio = S.player.biomass;
+    return `<h2>Skills</h2><p class="note">Ranks are bought with Bio-Mass (you have ${bio}). The next rank of a skill costs 1.5 times the last one; ★ class skills start at 2, others at 4. No level limit. Ranks 11 and 21 give +4 each. ⓣ = trained only. ${trainMsg}</p>
+    <table class="skills"><tr><th></th><th>Skill</th><th>Abil.</th><th>Ranks</th><th>Misc</th><th>Total</th><th>Next</th><th></th></tr>
+    ${S.skills.map(k => `<tr class="${k.trained_only && k.ranks < 1 ? "cant" : ""}"><td>${k.class_skill ? "★" : ""}</td><td>${esc(k.name)}${k.trained_only ? " ⓣ" : ""}</td><td>${k.ability} ${sg(k.ability_mod)}</td><td>${Math.floor(k.ranks)}</td><td>${k.misc ? sg(k.misc) : ""}</td><td><b>${k.trained_only && k.ranks < 1 ? "—" : sg(k.total)}</b></td><td class="note">${k.cost}</td><td>${bio >= k.cost ? `<button class="plus" data-skill="${esc(k.name)}">+</button>` : ""}</td></tr>`).join("")}</table>`;
   },
   "Traits & Evolutions": () => {
     const t = S.player.traits;
@@ -177,7 +177,7 @@ document.getElementById("sheet").onclick = async e => {
   if (!skill || busy) return;
   const r = await fetch("/api/train", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({skill})});
   S = await r.json();
-  trainMsg = S.train.error ? "⚠ " + S.train.error : `${S.train.trained} is now ${sg(S.train.total)}.`;
+  trainMsg = S.train.error ? "⚠ " + S.train.error : `${S.train.trained} is now ${sg(S.train.total)} (paid ${S.train.paid_bio_mass} Bio-Mass).`;
   render();
 };
 document.getElementById("sheet").onsubmit = async e => {

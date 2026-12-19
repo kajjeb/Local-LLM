@@ -35,7 +35,7 @@ class TestChecker(unittest.TestCase):
         self.ok("You wobble through the moss, hungry and curious.", halon())
 
     def test_true_stats(self):
-        self.ok("You feel whole again: HP 10/10, Bio-Mass 0, still level 1, AC 12.", halon())
+        self.ok("You feel whole again: HP 10/10, Bio-Mass 20, still level 1, AC 12.", halon())
 
     def test_wrong_hp(self):
         self.bad("Bruised, you are down to 7 HP.", halon())

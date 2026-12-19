@@ -9,6 +9,9 @@ import rpg_game as game
 import rpg_rules as R
 
 
+R.FEAT_SLOTS_ENABLED = True       # feats are retired in the hybrid rules; these tests check the 3.5 code is still sound
+
+
 def at_level(level):
     st = game.new_game()
     st["player"]["xp"] = R.xp_for_level(level)
@@ -17,6 +20,14 @@ def at_level(level):
 
 
 class TestFeats(unittest.TestCase):
+    def test_retired_by_default(self):
+        R.FEAT_SLOTS_ENABLED = False
+        try:
+            self.assertEqual(game.new_game()["player"]["feat_points"], 0)
+            self.assertEqual(at_level(9)["player"]["feat_points"], 0)
+        finally:
+            R.FEAT_SLOTS_ENABLED = True
+
     def test_one_slot_at_level_1(self):
         p = game.new_game()["player"]
         self.assertEqual((p["feat_points"], p["feats"]), (1, []))

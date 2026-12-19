@@ -42,8 +42,7 @@ def new_game():
     p = json.loads(json.dumps(world["player"]))           # a fresh copy
     p["max_hp"] = p["cls"]["hit_die"] + R.mod(p["abilities"]["CON"])   # level 1: full hit die
     p["hp"] = p["max_hp"]
-    p["skill_points"] = 4 * R.skill_points_per_level(p)   # 3.5: x4 at level 1, for YOU to spend
-    p["feats"], p["feat_points"] = [], R.feat_slots(1)    # 3.5: a feat at level 1, YOU choose it
+    p["feats"], p["feat_points"] = [], R.feat_slots(1)    # feats are retired (hybrid rules): 0 slots
     state = {"world": world, "player": p, "turn": 0, "log": [], "chat": [],
              "enemies": {}}            # enemies[place][id] = {"hp":.., "absorbed":..}
     for place, loc in world["locations"].items():
@@ -63,7 +62,7 @@ def load_game(fresh):
                 state["ground"] = fresh["ground"]
                 state["player"].setdefault("inventory", {})
             fresh_evos = json.loads(WORLD_FILE.read_text(encoding="utf-8"))["evolutions"]
-            state["world"].setdefault("class_steps", json.loads(WORLD_FILE.read_text(encoding="utf-8"))["class_steps"])
+            state["world"]["class_steps"] = json.loads(WORLD_FILE.read_text(encoding="utf-8"))["class_steps"]   # no state in it: always current
             for k, v in fresh_evos.items():                         # evolutions added since the save was made
                 state["world"]["evolutions"].setdefault(k, v)
             for k, v in state["world"]["evolutions"].items():      # save from before rank-11 traits: add them
@@ -72,6 +71,11 @@ def load_game(fresh):
             p = state["player"]
             if "feats" not in p:                          # save from before feats: give the slots owed
                 p["feats"], p["feat_points"] = [], R.feat_slots(p["level"])
+            if "skill_points" in p:                       # save from before Bio-Mass skills: points become Bio-Mass
+                p["biomass"] += 4 * p.pop("skill_points")
+            if p.get("feat_points") and not R.FEAT_SLOTS_ENABLED:    # unspent feat slots too (20 Bio-Mass each)
+                p["biomass"] += 20 * p["feat_points"]
+                p["feat_points"] = 0
             return state
         print("(old save from before the d20 rules: starting a new game)")
     return new_game()
@@ -298,9 +302,9 @@ def t_attack(state, target):
 
 
 def level_up(state):
-    """3.5: new level at 1000, 3000, 6000 XP... Hit die + CON for HP, new skill points.
+    """3.5: new level at 1000, 3000, 6000 XP... Hit die + CON for HP (skills are bought with Bio-Mass now).
     Every 4th level (4, 8, 12...) gives one ability point for YOU to spend (/raise or the sheet).
-    Every 3rd level (3, 6, 9...) gives one feat slot, also for YOU to fill."""
+    Feat slots (every 3rd level) only exist while R.FEAT_SLOTS_ENABLED is True."""
     p, out = state["player"], {}
     while p["xp"] >= R.xp_for_level(p["level"] + 1):
         p["level"] += 1
@@ -308,14 +312,12 @@ def level_up(state):
         gain = max(1, hp + R.mod(p["abilities"]["CON"]))
         p["max_hp"] += gain
         p["hp"] = p["max_hp"]
-        p["skill_points"] += R.skill_points_per_level(p)
         log(state, f"reached level {p['level']} (+{gain} max HP)")
-        out = {"level_up": p["level"], "hp_gained": gain,
-               "new_skill_points": p["skill_points"]}
+        out = {"level_up": p["level"], "hp_gained": gain}
         if p["level"] % 4 == 0:
             p["ability_points"] = p.get("ability_points", 0) + 1
             out["new_ability_point"] = "you may raise one ability by 1 (the player chooses, on the sheet)"
-        if p["level"] % 3 == 0:
+        if R.feat_slots(p["level"]) > R.feat_slots(p["level"] - 1):          # only while feats are switched on
             p["feat_points"] = p.get("feat_points", 0) + 1
             out["new_feat"] = "you may take one feat (the player chooses, on the sheet)"
     return out
@@ -800,7 +802,7 @@ def after_turn(state, player_text, story, url=None, model=None, report=None, eve
 # ---------------------------------------------------------------- the chat loop
 
 HELP = """Type what Halon does, in your own words. Commands:
-  /sheet   character sheet                       /train <skill>  spend a skill point   /raise <STR..> spend an ability point
+  /sheet   character sheet                       /train <skill>  buy a skill rank (Bio-Mass)   /raise <STR..> spend an ability point
   /step    take the Mythical Step (levels 11, 21...)
   /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
   /log     recent events                         /help  this text      /quit  save and leave
@@ -821,15 +823,16 @@ def sheet_text(p):
              "  ".join(f"{a} {v} ({R.mod(v):+d})" for a, v in p["abilities"].items()),
              *([f"Ability points to spend: {p['ability_points']} (/raise STR, DEX, CON, INT, WIS or CHA)"]
                if p.get("ability_points") else []),
-             f"Feats ({p.get('feat_points', 0)} slot(s) to fill): " + (", ".join(p.get("feats", [])) or "none"),
+             *([f"Feats ({p.get('feat_points', 0)} slot(s) to fill): " + (", ".join(p.get("feats", [])) or "none")]
+               if p.get("feats") or p.get("feat_points") else []),
              "Saves: " + "  ".join(f"{s.title()} {R.save_bonus(p, s):+d}" for s in R.SAVES),
-             f"Skills ({p['skill_points']} points unspent; * = class skill):"]
+             f"Skills (ranks cost Bio-Mass: /train <skill>; * = class skill, you have {p['biomass']} Bio-Mass):"]
     for s, (ab, trained) in R.SKILLS.items():
         ranks = p["skill_ranks"].get(s, 0)
         if trained and ranks < 1:
             continue
-        lines.append(f"  {'*' if R.is_class_skill(p, s) else ' '} {s:<20} {ab}  ranks {ranks:<4} "
-                     f"total {R.skill_total(p, s):+d}")
+        lines.append(f"  {'*' if R.is_class_skill(p, s) else ' '} {s:<20} {ab}  ranks {int(ranks):<3} "
+                     f"total {R.skill_total(p, s):+d}  next rank {R.skill_rank_cost(p, s)} Bio-Mass")
     lines.append("Traits: " + (", ".join(f"{t['name']} ({t['text']})" for t in p["traits"]) or "none"))
     lines.append("Evolutions: " + (", ".join(f"{k} x{p['evolutions'].count(k)}" for k in dict.fromkeys(p["evolutions"])) or "none"))
     return "\n".join(lines)

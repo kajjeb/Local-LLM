@@ -41,7 +41,7 @@
     "natural_armor": 1,
     "skill_ranks": {},
     "skill_bonus": {},
-    "biomass": 0,
+    "biomass": 20,
     "location": "spawn_pool",
     "evolutions": [],
     "traits": [],
@@ -364,24 +364,23 @@
   "class_steps": {
     "11": {
       "name": "Mythical Step",
-      "text": "Race and class go Mythical. Digestion Unbound: absorbing gives 50% more Bio-Mass. One more waiting adaptation offer. One more feat slot.",
+      "text": "Race and class go Mythical. Digestion Unbound: absorbing gives 50% more Bio-Mass. One more waiting adaptation offer. Max HP +10.",
       "cost": 1000,
       "difficulty": "challenging",
       "effect": {
         "absorb_pct": 50,
         "offer_slots": 1,
-        "feat_points": 1
+        "max_hp": 10
       }
     },
     "21": {
       "name": "Mythical Step II",
-      "text": "A second change of kind. Absorbing gives 50% more again. One more waiting adaptation offer. One more feat slot. Max HP +20.",
+      "text": "A second change of kind. Absorbing gives 50% more again. One more waiting adaptation offer. Max HP +20.",
       "cost": 10000,
       "difficulty": "formidable",
       "effect": {
         "absorb_pct": 50,
         "offer_slots": 1,
-        "feat_points": 1,
         "max_hp": 20
       }
     }

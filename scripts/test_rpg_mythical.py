@@ -28,6 +28,7 @@ class TestSteps(unittest.TestCase):
         for seed in range(100):                              # find a seed where the save succeeds
             random.seed(seed)
             st2 = at_level(11)
+            hp_before = st2["player"]["max_hp"]
             r = game.take_class_step(st2)
             if r["success"]:
                 break
@@ -36,7 +37,7 @@ class TestSteps(unittest.TestCase):
         self.assertEqual(p["biomass"], 10 ** 6 - 1000)
         self.assertEqual(p["absorb_pct"], 50)
         self.assertEqual(p["offer_slots"], 1)
-        self.assertEqual(p["feat_points"], R.feat_slots(11) + 1)       # the slots of levels 1-11, plus the step's
+        self.assertEqual(p["max_hp"], hp_before + 10)
         self.assertEqual(p["steps_taken"], [11])
         self.assertIn("Mythical Step", [t["name"] for t in p["traits"]])
         self.assertIn("error", game.take_class_step(st2))    # level 21 not reached

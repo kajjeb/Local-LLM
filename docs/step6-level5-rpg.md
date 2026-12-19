@@ -438,7 +438,7 @@ Tests, no model: `py scripts\\test_rpg_inventory.py` (13 tests: loot drops, pick
 
 _(did loot drop, did pickup and use work, did the model invent items)_
 
-## Step 9: feats
+## Step 9: feats (retired again in Step 13, code kept)
 
 As in 3.5, you get **one feat at level 1 and one more at every 3rd level** (3, 6, 9...). **You choose** them, never the model: on the sheet's Character tab a **Feats** list with **Take** buttons appears while you have a slot; in the terminal type `/feats` to list and `/feat toughness` to take (a short start of the name works: `/feat iron`).
 
@@ -513,6 +513,22 @@ Tests, no model: `py scripts\\test_rpg_mythical.py` (9 tests).
 ### Results (Karl, on Eli)
 
 _(did the step work, was the price and the risk about right)_
+
+## Step 13: hybrid rules (Karl's choice C): skills with Bio-Mass, feats retired
+
+Karl chose to follow the novel where it differs from 3.5. What changed:
+
+- **Skills are bought with Bio-Mass** (sheet "+" button or `/train hide`). No skill points at level 1 or at level-up. Rank 1 of a class skill costs **2** Bio-Mass, of other skills **4** (the 3.5 "double cost" kept), and **each next rank costs 1.5 times the last**, the same curve as evolutions. **No level cap** on ranks. Ranks **11 and 21** of a skill give **+4** each. Trained-only skills still need 1 rank.
+- **Feats are retired.** No feat slots at level 1 or every 3rd level, no feat picker on the sheet. The rank traits (rank 11, 21 of each evolution) and the Mythical Step take their place. The feat code stays, switched off by one line (`FEAT_SLOTS_ENABLED = False` in rpg_rules.py), and any feat a character already has keeps working.
+- **New game:** you start with **20 Bio-Mass** (about what 16 skill points were worth).
+- **Old saves:** unspent skill points become **4 Bio-Mass each**, unspent feat slots **20 Bio-Mass each**; skill ranks already bought stay, old half ranks round up.
+- **Kept from 3.5:** ability scores and modifiers, d20 checks, attack and AC, saves, crits, HP, ability points every 4th level, inventory and load.
+
+Tests, no model: `py scripts\\test_rpg_skills.py` (9 tests). **Short test on Eli (3 minutes):** `py scripts\\rpg_game.py --manual --new`, `/sheet` shows 20 Bio-Mass and "next rank 2 Bio-Mass" next to Hide; `/train hide` three times and watch the price go 2, 3, 5; open the play window and use the "+" on the Skills tab.
+
+### Results (Karl, on Eli)
+
+_(did the prices feel right, do you miss feats)_
 
 ## Fix: one request, one action
 
