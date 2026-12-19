@@ -4,9 +4,17 @@ rpg_web.py: play rpg_game.py in a browser, with the character sheet next to the 
     py scripts/rpg_web.py --model gpt-oss-20b
     then open http://127.0.0.1:8000 in a browser on Eli
 
+    py scripts/rpg_web.py --host 0.0.0.0      (phone on home Wi-Fi: see docs/step7-remote-play.md)
+
 The game itself (rules, tools, save file) is rpg_game.py: this file only adds a
-web page. It uses Python's built-in web server, so nothing to install, and it
-listens on 127.0.0.1 only: other computers and phones can't reach it (yet).
+web page. It uses Python's built-in web server, so nothing to install.
+
+By default it listens on 127.0.0.1 only ("loopback": this PC talking to itself),
+so other computers and phones can't reach it. With --host 0.0.0.0 (every network
+card of the PC) it needs a key: a long random password made once and kept in
+rpg_saves/web_key.txt. You open the link with ?key=... once on each phone; the
+page then keeps the key in a cookie (a small note the browser sends back with
+every request), so the address bar stays clean. Without the key: "Locked".
 
 The page (rpg_web.html) asks this server for two things:
   GET  /api/state   the whole save: character sheet, map, log, chat
@@ -15,13 +23,52 @@ The page (rpg_web.html) asks this server for two things:
   POST /api/remember {"text": "..."}: adds your own note to the lorebook
 """
 
-import argparse, http.server, json, pathlib, random
+import argparse, hmac, http.cookies, http.server, ipaddress, json, pathlib, random, secrets, socket
+import urllib.parse
 import rpg_game as game
 import rpg_rules as R
 import rpg_lorebook as lore
 
 PAGE = pathlib.Path(__file__).parent / "rpg_web.html"
 CHAT_KEEP = 60                       # chat lines kept in the save for the page
+KEY_FILE = game.SAVE_FILE.parent / "web_key.txt"   # rpg_saves/ is in .gitignore
+COOKIE = "rpg_key"
+LOCKED = b"""<!doctype html><meta name="viewport" content="width=device-width">
+<title>Locked</title><body style="font-family:sans-serif;padding:2em">
+<h1>Locked</h1><p>Open the link that rpg_web.py printed on Eli, the one that ends in
+<code>?key=...</code>. You only need it once per phone or browser.</p>"""
+
+
+def load_key(new=False):
+    """The key for non-local play: made once with Python's secrets module, kept in a file."""
+    if KEY_FILE.exists() and not new:
+        key = KEY_FILE.read_text(encoding="utf-8").strip()
+        if len(key) >= 16:
+            return key
+    key = secrets.token_urlsafe(18)            # 18 random bytes = 144 bits: can't be guessed
+    KEY_FILE.parent.mkdir(exist_ok=True)
+    KEY_FILE.write_text(key, encoding="utf-8")
+    return key
+
+
+def is_loopback(host):
+    """True for 127.0.0.1, ::1 and localhost: addresses only this PC can use."""
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def lan_ip():
+    """This PC's address on the home network, e.g. 192.168.1.42 (a guess, nothing is sent)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))    # UDP "connect" only picks a route, sends no packet
+            return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
 
 
 def sheet(state):
@@ -54,16 +101,42 @@ def sheet(state):
 
 class Handler(http.server.BaseHTTPRequestHandler):
     state, args = None, None          # set in main()
+    key = None                        # None = local only (127.0.0.1), no key needed
+    timeout = 30                      # drop a connection that sends nothing for 30 s
 
-    def send(self, code, body, kind="application/json"):
+    def send(self, code, body, kind="application/json", extra=()):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        for name, value in extra:
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
 
+    def allowed(self):
+        """May this request play? Local mode: only pages opened as 127.0.0.1/localhost.
+        Key mode: only browsers that hold the key cookie."""
+        if self.key is None:              # stops other web sites that point a fake name at 127.0.0.1
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+            return host in ("127.0.0.1", "localhost", "[::1]")
+        jar = http.cookies.SimpleCookie(self.headers.get("Cookie", ""))
+        sent = jar[COOKIE].value if COOKIE in jar else ""
+        return hmac.compare_digest(sent.encode(), self.key.encode())   # same time for any wrong key
+
     def do_GET(self):
+        url = urllib.parse.urlsplit(self.path)
+        given = urllib.parse.parse_qs(url.query).get("key", [""])[0]
+        if self.key and given:            # first visit with ?key=...: store it in a cookie
+            if not hmac.compare_digest(given.encode(), self.key.encode()):
+                return self.send(403, LOCKED, "text/html; charset=utf-8")
+            cookie = f"{COOKIE}={self.key}; Max-Age=31536000; Path=/; HttpOnly; SameSite=Strict"
+            return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", cookie)])
+        if not self.allowed():
+            return self.send(403, LOCKED if url.path == "/" else {"error": "locked"},
+                             "text/html; charset=utf-8" if url.path == "/" else "application/json")
         if self.path == "/":
             self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/state":
@@ -72,6 +145,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(404, {"error": "not found"})
 
     def do_POST(self):
+        if not self.allowed():
+            return self.send(403, {"error": "locked"})
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
         st = Handler.state
         if self.path == "/api/new":
@@ -125,6 +200,10 @@ def main():
     ap.add_argument("--model", default="gpt-oss-20b")
     ap.add_argument("--url", default="http://127.0.0.1:1234/v1/chat/completions")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="127.0.0.1 = this PC only (default); 0.0.0.0 = phones too, with a key")
+    ap.add_argument("--new-key", action="store_true",
+                    help="make a new key: every phone must open the new link once")
     ap.add_argument("--manual", action="store_true", help="no model: type tool calls yourself")
     ap.add_argument("--new", action="store_true", help="start a new game")
     ap.add_argument("--no-check", action="store_true", help="switch the story checker off")
@@ -136,8 +215,17 @@ def main():
     if a.seed is not None:
         random.seed(a.seed)
     Handler.state, Handler.args = game.load_game(a.new), a
-    server = http.server.HTTPServer(("127.0.0.1", a.port), Handler)
-    print(f"Game running. Open http://127.0.0.1:{a.port} in a browser. Ctrl+C to stop.")
+    if not is_loopback(a.host):
+        Handler.key = load_key(a.new_key)
+    server = http.server.HTTPServer((a.host, a.port), Handler)
+    if Handler.key is None:
+        print(f"Game running. Open http://127.0.0.1:{a.port} in a browser. Ctrl+C to stop.")
+    else:
+        where = lan_ip() if a.host in ("0.0.0.0", "::") else a.host
+        print(f"Game running on {a.host}:{a.port}, locked with a key. Ctrl+C to stop.")
+        print(f"  On Eli:   http://127.0.0.1:{a.port}/?key={Handler.key}")
+        print(f"  On phone: http://{where}:{a.port}/?key={Handler.key}")
+        print("  Open the link once per device. The key is in rpg_saves/web_key.txt: don't share it.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
