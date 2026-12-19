@@ -9,78 +9,233 @@
       "name": "Devourer (Mythical class)",
       "hit_die": 8,
       "bab": "medium",
-      "good_saves": ["fortitude"],
+      "good_saves": [
+        "fortitude"
+      ],
       "skill_points": 2,
-      "class_skills": ["Balance", "Climb", "Escape Artist", "Hide", "Knowledge (nature)", "Listen",
-                       "Move Silently", "Search", "Sense Motive", "Spot", "Survival", "Swim"]
+      "class_skills": [
+        "Balance",
+        "Climb",
+        "Escape Artist",
+        "Hide",
+        "Knowledge (nature)",
+        "Listen",
+        "Move Silently",
+        "Search",
+        "Sense Motive",
+        "Spot",
+        "Survival",
+        "Swim"
+      ]
     },
     "level": 1,
     "xp": 0,
-    "abilities": {"STR": 12, "DEX": 12, "CON": 14, "INT": 14, "WIS": 12, "CHA": 8},
+    "abilities": {
+      "STR": 12,
+      "DEX": 12,
+      "CON": 14,
+      "INT": 14,
+      "WIS": 12,
+      "CHA": 8
+    },
     "natural_armor": 1,
     "skill_ranks": {},
     "skill_bonus": {},
     "biomass": 0,
     "location": "spawn_pool",
     "evolutions": [],
-    "traits": []
+    "traits": [],
+    "inventory": {}
   },
   "rules": {
     "respawn_at": "spawn_pool",
     "death_biomass_loss": 0.5
   },
   "evolutions": {
-    "efficient_digestion": {"cost": 5, "effect": {"absorb_bonus": 2}, "text": "Absorbing gives 2 more Bio-Mass."},
-    "hardened_membrane": {"cost": 8, "effect": {"natural_armor": 2, "max_hp": 4}, "text": "Natural armor +2 (AC +2), max HP +4."},
-    "acid_spit": {"cost": 10, "effect": {"damage_bonus": 2}, "text": "Slam damage +2 (acid)."},
-    "dense_core": {"cost": 12, "effect": {"ability:STR": 2}, "text": "Strength +2."},
-    "pigment_mimicry": {"cost": 8, "effect": {"skill:Hide": 4}, "text": "Hide +4: your body takes the colour of what you touch."}
+    "efficient_digestion": {
+      "cost": 5,
+      "effect": {
+        "absorb_bonus": 2
+      },
+      "text": "Absorbing gives 2 more Bio-Mass."
+    },
+    "hardened_membrane": {
+      "cost": 8,
+      "effect": {
+        "natural_armor": 2,
+        "max_hp": 4
+      },
+      "text": "Natural armor +2 (AC +2), max HP +4."
+    },
+    "acid_spit": {
+      "cost": 10,
+      "effect": {
+        "damage_bonus": 2
+      },
+      "text": "Slam damage +2 (acid)."
+    },
+    "dense_core": {
+      "cost": 12,
+      "effect": {
+        "ability:STR": 2
+      },
+      "text": "Strength +2."
+    },
+    "pigment_mimicry": {
+      "cost": 8,
+      "effect": {
+        "skill:Hide": 4
+      },
+      "text": "Hide +4: your body takes the colour of what you touch."
+    }
   },
   "locations": {
     "spawn_pool": {
       "name": "Spawn Pool",
       "text": "A shallow, mossy pool where new slimes form. Quiet and safe.",
       "safe": true,
-      "exits": ["mossy_path"],
-      "enemies": []
+      "exits": [
+        "mossy_path"
+      ],
+      "enemies": [],
+      "items": [
+        "healing_moss"
+      ]
     },
     "mossy_path": {
       "name": "Mossy Path",
       "text": "A narrow trail between tall trees. Giant ants march in a line across it.",
       "safe": false,
-      "exits": ["spawn_pool", "wolf_hollow", "fox_clearing"],
+      "exits": [
+        "spawn_pool",
+        "wolf_hollow",
+        "fox_clearing"
+      ],
       "enemies": [
-        {"id": "ant", "name": "Giant Ant", "hp": 5, "attack": 1, "ac": 12, "damage": "1d4", "biomass": 2, "xp": 100,
-         "respawns": true, "trait": {"name": "Ant Grip", "text": "Climb +2", "effect": {"skill:Climb": 2}}}
+        {
+          "id": "ant",
+          "name": "Giant Ant",
+          "hp": 5,
+          "attack": 1,
+          "ac": 12,
+          "damage": "1d4",
+          "biomass": 2,
+          "xp": 100,
+          "respawns": true,
+          "trait": {
+            "name": "Ant Grip",
+            "text": "Climb +2",
+            "effect": {
+              "skill:Climb": 2
+            }
+          },
+          "loot": [
+            "ant_mandible"
+          ]
+        }
       ]
     },
     "wolf_hollow": {
       "name": "Wolf Hollow",
       "text": "A dip in the forest floor, full of old bones. A grey wolf guards it.",
       "safe": false,
-      "exits": ["mossy_path"],
+      "exits": [
+        "mossy_path"
+      ],
       "enemies": [
-        {"id": "wolf", "name": "Grey Wolf", "hp": 13, "attack": 3, "ac": 14, "damage": "1d6+1", "biomass": 6, "xp": 300,
-         "trait": {"name": "Keen Nose", "text": "Survival +2, Spot +2", "effect": {"skill:Survival": 2, "skill:Spot": 2}}}
+        {
+          "id": "wolf",
+          "name": "Grey Wolf",
+          "hp": 13,
+          "attack": 3,
+          "ac": 14,
+          "damage": "1d6+1",
+          "biomass": 6,
+          "xp": 300,
+          "trait": {
+            "name": "Keen Nose",
+            "text": "Survival +2, Spot +2",
+            "effect": {
+              "skill:Survival": 2,
+              "skill:Spot": 2
+            }
+          },
+          "loot": [
+            "wolf_pelt"
+          ]
+        }
       ]
     },
     "fox_clearing": {
       "name": "Fox Clearing",
       "text": "A sunny clearing with soft grass. Lisa, a player with a spirit fox body, rests here and watches strangers carefully.",
       "safe": true,
-      "exits": ["mossy_path", "bear_ridge"],
+      "exits": [
+        "mossy_path",
+        "bear_ridge"
+      ],
       "enemies": [],
-      "npcs": ["Lisa (spirit fox player, careful, curious about rare races, may become an ally)"]
+      "npcs": [
+        "Lisa (spirit fox player, careful, curious about rare races, may become an ally)"
+      ],
+      "items": [
+        "healing_moss"
+      ]
     },
     "bear_ridge": {
       "name": "Bear Ridge",
       "text": "A rocky slope. A huge brown bear sleeps in a cave mouth. Too strong for a new slime.",
       "safe": false,
-      "exits": ["fox_clearing"],
+      "exits": [
+        "fox_clearing"
+      ],
       "enemies": [
-        {"id": "bear", "name": "Brown Bear", "hp": 30, "attack": 6, "ac": 15, "damage": "1d8+4", "biomass": 20, "xp": 1200,
-         "trait": {"name": "Thick Hide", "text": "natural armor +1", "effect": {"natural_armor": 1}}}
+        {
+          "id": "bear",
+          "name": "Brown Bear",
+          "hp": 30,
+          "attack": 6,
+          "ac": 15,
+          "damage": "1d8+4",
+          "biomass": 20,
+          "xp": 1200,
+          "trait": {
+            "name": "Thick Hide",
+            "text": "natural armor +1",
+            "effect": {
+              "natural_armor": 1
+            }
+          },
+          "loot": [
+            "bear_claw"
+          ]
+        }
       ]
+    }
+  },
+  "items": {
+    "ant_mandible": {
+      "name": "Ant Mandible",
+      "weight": 1,
+      "text": "A sharp curved jaw from a giant ant. A trophy."
+    },
+    "wolf_pelt": {
+      "name": "Wolf Pelt",
+      "weight": 5,
+      "text": "A thick grey pelt. A fine gift for someone who asked for one."
+    },
+    "bear_claw": {
+      "name": "Bear Claw",
+      "weight": 3,
+      "text": "A huge curved claw. Proof of a hard fight."
+    },
+    "healing_moss": {
+      "name": "Healing Moss",
+      "weight": 0.5,
+      "text": "Soft glowing moss. Use it to heal about 1d6+1 HP.",
+      "use": {
+        "heal": "1d6+1"
+      }
     }
   }
 }

@@ -368,7 +368,7 @@ _(rewrites for hit/miss, did they fix it, false alarms)_
 
 1. ✅ **A checker for the story**: done as step 2, above.
 2. ✅ **Story memory by summaries:** the lorebook, step 3 above.
-3. **More 3.5**, one small step at a time (crit confirmation is done, step 6; ability points step 7): an inventory, feats.
+3. **More 3.5**, one small step at a time (crit confirmation step 6, ability points step 7, inventory step 8): feats.
 4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders.
 5. **Play from the phone:** the page already fits a phone screen, with Chat and Sheet buttons at the top. It only needs Eli to let the phone connect over home Wi-Fi, and that's a separate step with a safety check.
 
@@ -417,6 +417,26 @@ Tests, no model: `py scripts\\test_rpg_ability.py` (8 tests). I also clicked the
 ### Results (Karl, on Eli)
 
 _(did the point appear at level 4, did the + buttons work in the play window)_
+
+## Step 8: inventory and loot
+
+Things now exist in the world as real objects, kept by Python, so the model can't invent a pelt out of thin air.
+
+- **Items** are listed in the world file (`items`): Ant Mandible, Wolf Pelt, Bear Claw, Healing Moss, each with a weight in pounds. Defeated enemies **drop loot on the ground** where they fell (a defeated ant: a mandible). Healing Moss lies in the Spawn Pool and the Fox Clearing.
+- **Four new tools:** `pickup`, `drop`, `use_item` (Healing Moss heals 1d6+1, a trophy can't be used) and `inventory`. `look` also lists the items lying here. In `--manual` mode: `pickup moss`, `/inv`.
+- **Carrying (3.5):** your Strength sets how much you can carry. Strength 12: light load up to 43 lb, medium up to 86, heavy up to 130, and you can't pick up more than that. A medium load gives -3 and a heavy load -6 on Strength and Dexterity skills.
+- The play window has a new **Inventory** tab: what you carry, the weight, the load, and what lies here. The dice report shows pickups, loot and healing.
+- Old saves work: they get the new world file's items the first time they load.
+
+Equipment (weapons, armor) is not in yet: a slime wears nothing for now. That comes with feats.
+
+Tests, no model: `py scripts\\test_rpg_inventory.py` (13 tests: loot drops, pickup, too heavy, healing stops at max HP, load penalty, old saves, the checker accepts the healed number). I also opened the real play window in the cloud and the Inventory tab showed the mandible.
+
+**Short test on Eli:** play normally and kill an ant, then say `pick up the mandible`. Open the Inventory tab. Go to the Fox Clearing, `pick up the moss`, get hurt, then `use the healing moss`. Then try `I pick up a wolf pelt` somewhere with no pelt: the game master must say there is none. Write down any item the model gave you without a tool.
+
+### Results (Karl, on Eli)
+
+_(did loot drop, did pickup and use work, did the model invent items)_
 
 ## Fix: one request, one action
 

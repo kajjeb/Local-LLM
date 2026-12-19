@@ -87,7 +87,8 @@ def max_ranks(p, skill):
 def skill_total(p, skill):
     ability, _ = SKILLS[skill]
     ranks = p["skill_ranks"].get(skill, 0)
-    return int(ranks) + mod(p["abilities"][ability]) + p["skill_bonus"].get(skill, 0)
+    load = p.get("load_penalty", 0) if ability in ("STR", "DEX") else 0     # 3.5: heavy gear hampers movement
+    return int(ranks) + mod(p["abilities"][ability]) + p["skill_bonus"].get(skill, 0) + load
 
 
 def skill_points_per_level(p):
@@ -174,3 +175,29 @@ def summary(p):
             "biomass": p["biomass"], "skill_points_unspent": p["skill_points"],
             "ability_points_unspent": p.get("ability_points", 0),
             "evolutions": p["evolutions"], "traits": [t["name"] for t in p["traits"]]}
+
+
+# ---------------------------------------------------------------- carrying (3.5)
+# Heavy load limit in pounds by Strength score (SRD table). Light = up to 1/3, medium = up to 2/3.
+HEAVY_LOAD = {1: 10, 2: 20, 3: 30, 4: 40, 5: 50, 6: 60, 7: 70, 8: 80, 9: 90, 10: 100, 11: 115, 12: 130,
+              13: 150, 14: 175, 15: 200, 16: 230, 17: 260, 18: 300, 19: 350, 20: 400}
+
+
+def carry_limits(strength):
+    """(light max, medium max, heavy max) in pounds."""
+    heavy = HEAVY_LOAD.get(strength, 400 + 100 * (strength - 20))     # above 20: a simple, generous steady rise
+    return heavy // 3, heavy * 2 // 3, heavy
+
+
+def carried_weight(p, items):
+    return sum(items[i]["weight"] * n for i, n in p.get("inventory", {}).items())
+
+
+def load_info(p, items):
+    """{'category': light|medium|heavy, 'weight': lb, 'light_max'.., 'penalty': 0|-3|-6}.
+    Medium load: -3 on Strength and Dexterity skills; heavy: -6 (simplified from 3.5)."""
+    light, medium, heavy = carry_limits(p["abilities"]["STR"])
+    w = carried_weight(p, items)
+    cat, pen = ("light", 0) if w <= light else ("medium", -3) if w <= medium else ("heavy", -6)
+    return {"category": cat, "weight": w, "light_max": light, "medium_max": medium,
+            "heavy_max": heavy, "penalty": pen}
