@@ -192,7 +192,8 @@ def t_attack(state, target):
 
 def level_up(state):
     """3.5: new level at 1000, 3000, 6000 XP... Hit die + CON for HP, new skill points.
-    SIMPLE: no ability increase every 4th level or feats yet."""
+    Every 4th level (4, 8, 12...) gives one ability point for YOU to spend (/raise or the sheet).
+    SIMPLE: no feats yet."""
     p, out = state["player"], {}
     while p["xp"] >= R.xp_for_level(p["level"] + 1):
         p["level"] += 1
@@ -204,6 +205,9 @@ def level_up(state):
         log(state, f"reached level {p['level']} (+{gain} max HP)")
         out = {"level_up": p["level"], "hp_gained": gain,
                "new_skill_points": p["skill_points"]}
+        if p["level"] % 4 == 0:
+            p["ability_points"] = p.get("ability_points", 0) + 1
+            out["new_ability_point"] = "you may raise one ability by 1 (the player chooses, on the sheet)"
     return out
 
 
@@ -413,7 +417,8 @@ def dice_report(calls):
                 lines.append(f"  Crit:  {r['crit_check']}")
             if "enemy" in r:
                 lines.append(f"  Result: {r['enemy']}. +{r['xp_gained']} XP" +
-                             (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else ""))
+                             (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else "") +
+                             (", +1 ability point to spend" if "new_ability_point" in r else ""))
                 continue
             lines.append(f"  Enemy HP left: {r['enemy_hp_left']}")
             hit = r.get("enemy_hit_you_for")
@@ -547,7 +552,7 @@ def after_turn(state, player_text, story, url=None, model=None, report=None, eve
 # ---------------------------------------------------------------- the chat loop
 
 HELP = """Type what Halon does, in your own words. Commands:
-  /sheet   character sheet                       /train <skill>  spend a skill point
+  /sheet   character sheet                       /train <skill>  spend a skill point   /raise <STR..> spend an ability point
   /log     recent events                         /help  this text      /quit  save and leave
   /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it"""
 
@@ -564,6 +569,8 @@ def sheet_text(p):
              f"slam {R.attack_bonus(p):+d} (1d6{R.damage_bonus(p):+d})  "
              f"XP {p['xp']}/{R.xp_for_level(p['level'] + 1)}  Bio-Mass {p['biomass']}",
              "  ".join(f"{a} {v} ({R.mod(v):+d})" for a, v in p["abilities"].items()),
+             *([f"Ability points to spend: {p['ability_points']} (/raise STR, DEX, CON, INT, WIS or CHA)"]
+               if p.get("ability_points") else []),
              "Saves: " + "  ".join(f"{s.title()} {R.save_bonus(p, s):+d}" for s in R.SAVES),
              f"Skills ({p['skill_points']} points unspent; * = class skill):"]
     for s, (ab, trained) in R.SKILLS.items():
@@ -632,6 +639,10 @@ def main():
             continue
         if line in ("/sheet", "/state"):
             print(sheet_text(state["player"]))
+            continue
+        if line.startswith("/raise"):
+            print(R.raise_ability(state["player"], line[6:]))
+            save_game(state)
             continue
         if line.startswith("/train"):
             print(R.train(state["player"], line[6:]))

@@ -159,6 +159,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = R.train(st["player"], str(body.get("skill", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"train": result})
+        if self.path == "/api/raise":                     # YOU spend ability points too
+            result = R.raise_ability(st["player"], str(body.get("ability", "")))
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"raise": result})
         if self.path == "/api/remember":                  # your own note, always in the prompt
             card = lore.add_entry(st, "note", f"Note {st['turn']}", str(body.get("text", ""))[:400])
             game.save_game(st)

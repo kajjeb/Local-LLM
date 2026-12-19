@@ -128,6 +128,28 @@ def train(p, skill_name):
             "cost": cost, "points_left": p["skill_points"]}
 
 
+ABILITIES = ("STR", "DEX", "CON", "INT", "WIS", "CHA")
+
+
+def raise_ability(p, name):
+    """3.5: every 4th level (4, 8, 12...) you get +1 to one ability score of YOUR choice.
+    The PLAYER spends it (sheet button or /raise), never the model. A higher Con modifier
+    gives +1 HP per level you already have, as in 3.5."""
+    ab = name.strip().upper()[:3]
+    if ab not in ABILITIES:
+        return {"error": f"no ability '{name}' (use one of {', '.join(ABILITIES)})"}
+    if p.get("ability_points", 0) < 1:
+        return {"error": "no ability points left (you get one at levels 4, 8, 12...)"}
+    old_con = mod(p["abilities"]["CON"])
+    p["ability_points"] -= 1
+    p["abilities"][ab] += 1
+    extra_hp = (mod(p["abilities"]["CON"]) - old_con) * p["level"]
+    p["max_hp"] += extra_hp
+    p["hp"] += extra_hp
+    return {"raised": ab, "now": f"{p['abilities'][ab]} ({mod(p['abilities'][ab]):+d})",
+            "extra_max_hp": extra_hp, "points_left": p["ability_points"]}
+
+
 def apply_effect(p, effect):
     """Evolutions and traits change stats with keys like 'natural_armor', 'max_hp',
     'ability:STR' or 'skill:Climb'."""
@@ -150,4 +172,5 @@ def summary(p):
             "saves": {s: save_bonus(p, s) for s in SAVES},
             "abilities": {a: f"{v} ({mod(v):+d})" for a, v in p["abilities"].items()},
             "biomass": p["biomass"], "skill_points_unspent": p["skill_points"],
+            "ability_points_unspent": p.get("ability_points", 0),
             "evolutions": p["evolutions"], "traits": [t["name"] for t in p["traits"]]}
