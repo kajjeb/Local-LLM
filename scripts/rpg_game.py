@@ -287,12 +287,15 @@ def t_absorb(state, target):
     return out | {"you": status(state)}
 
 
-MAX_RANK = 3        # an evolution can be taken up to 3 times (rank 1, 2, 3)
+PRICE_GROWTH = 1.5   # each rank costs 1.5x the one before (an evolution may set its own "growth" in the world file)
+# Ranks have no upper limit: you can always spend Bio-Mass, the price just climbs fast.
+# Rank 11 is where the novel has a "qualitative" change; its rules come in a later step.
 
 
 def rank_cost(evo, rank):
-    """Rank 1 costs the base price, rank 2 twice that, rank 3 three times."""
-    return evo["cost"] * rank
+    """Rank 1 costs the base price; every rank after that costs 1.5x the one before,
+    rounded half up: base 8 gives 8, 12, 18, 27, 41, 61, 91, 137..."""
+    return int(evo["cost"] * evo.get("growth", PRICE_GROWTH) ** (rank - 1) + 0.5)
 
 
 def t_evolve(state, name):
@@ -301,14 +304,12 @@ def t_evolve(state, name):
     p = state["player"]
     have = lambda k: p["evolutions"].count(k)            # a rank is one entry in the list
     menu = {k: f"{rank_cost(v, have(k) + 1)} Bio-Mass for rank {have(k) + 1}: {v['text']}"
-               if have(k) < MAX_RANK else f"{k} is at max rank {MAX_RANK}" for k, v in evos.items()}
+               for k, v in evos.items()}
     if key in ("", "list"):
         return {"available": menu, "you_have": p["biomass"]}
     if key not in evos:
         return {"error": f"no evolution '{name}'", "available": menu}
     rank = have(key) + 1
-    if rank > MAX_RANK:
-        return {"error": f"{key} is already at max rank {MAX_RANK}"}
     cost = rank_cost(evos[key], rank)
     if p["biomass"] < cost:
         return {"error": f"{key} rank {rank} costs {cost} Bio-Mass, you have {p['biomass']}"}
@@ -318,10 +319,10 @@ def t_evolve(state, name):
     log(state, f"evolved {key} (rank {rank})")
     total = {k: v * rank for k, v in evos[key]["effect"].items()} if all(
         isinstance(v, (int, float)) for v in evos[key]["effect"].values()) else None
-    return {"evolved": key, "rank": f"{rank} of {MAX_RANK}", "paid_bio_mass": cost,
+    return {"evolved": key, "rank": rank, "paid_bio_mass": cost,
             "each_rank_adds": evos[key]["text"],
             "all_ranks_together": total,       # e.g. absorb_bonus 6 at rank 3: tell the player THIS total
-            "next_rank_costs": rank_cost(evos[key], rank + 1) if rank < MAX_RANK else "none, max rank",
+            "next_rank_costs": rank_cost(evos[key], rank + 1),
             "you": status(state)}
 
 

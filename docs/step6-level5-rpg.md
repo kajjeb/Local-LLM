@@ -374,7 +374,7 @@ _(rewrites for hit/miss, did they fix it, false alarms)_
 
 ## Step 5: evolution ranks (stacking)
 
-You can now take the **same evolution more than once**, up to **rank 3**. Each rank adds the whole effect again, so it stacks: Hardened Membrane rank 3 is AC +6 and max HP +12. The price grows with the rank: **rank 1 costs the base price, rank 2 twice, rank 3 three times** (Efficient Digestion: 5, 10, 15 Bio-Mass; Dense Core: 12, 24, 36). Old saves still work: an evolution you already have counts as rank 1.
+You can now take the **same evolution more than once**, (rank 3 was the limit here, see Step 10: no limit now). Each rank adds the whole effect again, so it stacks: Hardened Membrane rank 3 is AC +6 and max HP +12. The price grows with the rank: **rank 1 costs the base price, rank 2 twice, rank 3 three times** (Efficient Digestion: 5, 10, 15 Bio-Mass; Dense Core: 12, 24, 36). Old saves still work: an evolution you already have counts as rank 1.
 
 Where: `t_evolve` in [scripts/rpg_game.py](../scripts/rpg_game.py) (a rank is one entry in your `evolutions` list, so no new save format). `evolve list` now shows the price of your *next* rank, the sheet shows `✓ rank 2`, and the model's tool result carries the rank.
 
@@ -468,6 +468,20 @@ Tests, no model: `py scripts\\test_rpg_feats.py` (13 tests). I also clicked Skil
 ### Results (Karl, on Eli)
 
 _(did the slot show up, did Take work, was the list enough or which feats do you miss)_
+
+## Step 10: unlimited evolution ranks, price x1.5 per rank
+
+The cap of 3 ranks is gone: you can raise an evolution as often as you can pay. **Each rank costs 1.5 times the one before** (rounded half up), the effect stays **linear** (every rank adds the whole effect again). Hardened Membrane (base 8): 8, 12, 18, 27, 41, 61, 91, 137 Bio-Mass. Efficient Digestion (base 5): 5, 8, 11, 17... An evolution can set its own `"growth"` in the world file (for example 2 for a very strong one). Old saves work unchanged. The evolve result now says `rank` as a plain number and always has `next_rank_costs`.
+
+Rank 11 is where the novel has a "qualitative" change; the rules for that wait for the chapter notes (a separate reading), so nothing special happens at rank 11 yet. Design draft: `level5/evolution-design.md` in the project files.
+
+Tests, no model: `py scripts\\test_rpg_evolve.py` (8 tests, the price list above is one of them).
+
+**Short test on Eli (3 minutes):** `py scripts\\rpg_game.py --manual --new`, then `evolve list`. With enough Bio-Mass (absorb ants) take `evolve hardened_membrane` several times: the price printed for the next rank should climb 8, 12, 18, 27. In the play window the Traits & Evolutions tab shows the price of your next rank and never says "(max)".
+
+### Results (Karl, on Eli)
+
+_(did the prices match, anything odd on the sheet)_
 
 ## Fix: one request, one action
 

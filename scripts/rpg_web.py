@@ -95,8 +95,8 @@ def sheet(state):
                                 for i, n in p["inventory"].items()],
                       "ground": [state["world"]["items"][i]["name"] for i in state["ground"][here]],
                       "load": R.load_info(p, state["world"]["items"])},
-        "evolutions": [{"id": k, "rank": p["evolutions"].count(k), "max_rank": game.MAX_RANK,
-                         "cost": v["cost"] * (p["evolutions"].count(k) + 1), "text": v["text"],
+        "evolutions": [{"id": k, "rank": p["evolutions"].count(k),
+                         "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"],
                          "owned": p["evolutions"].count(k) > 0}
                        for k, v in w["evolutions"].items()],
         "map": [{"id": k, "name": v["name"], "safe": v["safe"], "here": k == here,
