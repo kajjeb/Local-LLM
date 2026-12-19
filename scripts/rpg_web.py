@@ -19,6 +19,7 @@ every request), so the address bar stays clean. Without the key: "Locked".
 The page (rpg_web.html) asks this server for two things:
   GET  /api/state   the whole save: character sheet, map, log, chat
   POST /api/turn    {"text": "I attack the ant"}: plays one turn, returns the story
+  POST /api/feat    {"feat": "Toughness"} or {"feat": "Skill Focus", "skill": "Hide"}: takes a feat (the player's choice)
   POST /api/train   {"skill": "Hide"}: spends one skill point (the player's choice)
   POST /api/remember {"text": "..."}: adds your own note to the lorebook
 """
@@ -80,6 +81,8 @@ def sheet(state):
         "player": p,
         "summary": R.summary(p),
         "bab": R.bab(p),
+        "feat_choices": R.feat_choices(p),
+        "skill_names": list(R.SKILLS),
         "status_line": game.status_line(state),
         "skills": [{"name": s, "ability": ab, "trained_only": tr, "class_skill": R.is_class_skill(p, s),
                     "ranks": p["skill_ranks"].get(s, 0), "ability_mod": R.mod(p["abilities"][ab]),
@@ -170,6 +173,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = R.raise_ability(st["player"], str(body.get("ability", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"raise": result})
+        if self.path == "/api/feat":                      # YOU choose feats too
+            text = str(body.get("feat", "")) + " " + str(body.get("skill", ""))
+            result = R.take_feat(st["player"], text)
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"feat": result})
         if self.path == "/api/remember":                  # your own note, always in the prompt
             card = lore.add_entry(st, "note", f"Note {st['turn']}", str(body.get("text", ""))[:400])
             game.save_game(st)

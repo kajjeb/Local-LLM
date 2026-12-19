@@ -43,6 +43,7 @@ def new_game():
     p["max_hp"] = p["cls"]["hit_die"] + R.mod(p["abilities"]["CON"])   # level 1: full hit die
     p["hp"] = p["max_hp"]
     p["skill_points"] = 4 * R.skill_points_per_level(p)   # 3.5: x4 at level 1, for YOU to spend
+    p["feats"], p["feat_points"] = [], R.feat_slots(1)    # 3.5: a feat at level 1, YOU choose it
     state = {"world": world, "player": p, "turn": 0, "log": [], "chat": [],
              "enemies": {}}            # enemies[place][id] = {"hp":.., "absorbed":..}
     for place, loc in world["locations"].items():
@@ -61,6 +62,9 @@ def load_game(fresh):
                 state["world"] = fresh["world"]
                 state["ground"] = fresh["ground"]
                 state["player"].setdefault("inventory", {})
+            p = state["player"]
+            if "feats" not in p:                          # save from before feats: give the slots owed
+                p["feats"], p["feat_points"] = [], R.feat_slots(p["level"])
             return state
         print("(old save from before the d20 rules: starting a new game)")
     return new_game()
@@ -228,7 +232,7 @@ def t_attack(state, target):
 def level_up(state):
     """3.5: new level at 1000, 3000, 6000 XP... Hit die + CON for HP, new skill points.
     Every 4th level (4, 8, 12...) gives one ability point for YOU to spend (/raise or the sheet).
-    SIMPLE: no feats yet."""
+    Every 3rd level (3, 6, 9...) gives one feat slot, also for YOU to fill."""
     p, out = state["player"], {}
     while p["xp"] >= R.xp_for_level(p["level"] + 1):
         p["level"] += 1
@@ -243,6 +247,9 @@ def level_up(state):
         if p["level"] % 4 == 0:
             p["ability_points"] = p.get("ability_points", 0) + 1
             out["new_ability_point"] = "you may raise one ability by 1 (the player chooses, on the sheet)"
+        if p["level"] % 3 == 0:
+            p["feat_points"] = p.get("feat_points", 0) + 1
+            out["new_feat"] = "you may take one feat (the player chooses, on the sheet)"
     return out
 
 
@@ -515,7 +522,8 @@ def dice_report(calls):
             if "enemy" in r:
                 lines.append(f"  Result: {r['enemy']}. +{r['xp_gained']} XP" +
                              (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else "") +
-                             (", +1 ability point to spend" if "new_ability_point" in r else ""))
+                             (", +1 ability point to spend" if "new_ability_point" in r else "") +
+                             (", +1 feat to choose" if "new_feat" in r else ""))
                 if "loot_dropped" in r:
                     lines.append(f"  Loot dropped: {', '.join(r['loot_dropped'])} (pick it up)")
                 continue
@@ -658,13 +666,14 @@ def after_turn(state, player_text, story, url=None, model=None, report=None, eve
 
 HELP = """Type what Halon does, in your own words. Commands:
   /sheet   character sheet                       /train <skill>  spend a skill point   /raise <STR..> spend an ability point
+  /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
   /log     recent events                         /help  this text      /quit  save and leave
   /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it"""
 
 MANUAL_HELP = """Manual mode: you call the tools yourself, no model. Examples:
   look | move mossy_path | attack ant | absorb ant | evolve list | evolve efficient_digestion
   rest | skill_check hide average | saving_throw fortitude tough | roll_dice 1 20
-  /sheet | /train hide | /lore | /remember <text> | /quit"""
+  /sheet | /train hide | /feat toughness | /lore | /remember <text> | /quit"""
 
 
 def sheet_text(p):
@@ -676,6 +685,7 @@ def sheet_text(p):
              "  ".join(f"{a} {v} ({R.mod(v):+d})" for a, v in p["abilities"].items()),
              *([f"Ability points to spend: {p['ability_points']} (/raise STR, DEX, CON, INT, WIS or CHA)"]
                if p.get("ability_points") else []),
+             f"Feats ({p.get('feat_points', 0)} slot(s) to fill): " + (", ".join(p.get("feats", [])) or "none"),
              "Saves: " + "  ".join(f"{s.title()} {R.save_bonus(p, s):+d}" for s in R.SAVES),
              f"Skills ({p['skill_points']} points unspent; * = class skill):"]
     for s, (ab, trained) in R.SKILLS.items():
@@ -751,6 +761,14 @@ def main():
             continue
         if line.startswith("/raise"):
             print(R.raise_ability(state["player"], line[6:]))
+            save_game(state)
+            continue
+        if line == "/feats":
+            for c in R.feat_choices(state["player"]):
+                print(f"  {c['name']:<22} {c['text']}" + (f"  [{c['locked']}]" if c["locked"] else ""))
+            continue
+        if line.startswith("/feat"):
+            print(R.take_feat(state["player"], line[5:]))
             save_game(state)
             continue
         if line.startswith("/train"):

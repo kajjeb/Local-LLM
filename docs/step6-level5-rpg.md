@@ -72,7 +72,7 @@ The mechanics come from the D&D 3.5 **System Reference Document (SRD)**, which i
 
 **As in 3.5:** ability modifier = (score − 10) / 2 rounded down. Class skills max level + 3 ranks; cross-class skills cost 1 point per half rank. Trained-only skills can't be tried without ranks. XP for level 2/3/4 is 1,000/3,000/6,000. Each new level adds a hit die roll + Con to HP and new skill points. A natural 1 always misses and a natural 20 always hits (and threatens a critical hit, see Step 6).
 
-**Simplified for now** (marked `SIMPLE` in the code): No feats yet. Resting in a safe place heals fully. At 0 HP you dissolve and respawn at the pool, losing half your Bio-Mass: it's a VR game, so no dying at −1 to −10.
+**Simplified for now** (marked `SIMPLE` in the code): Feats are in, see Step 9. Resting in a safe place heals fully. At 0 HP you dissolve and respawn at the pool, losing half your Bio-Mass: it's a VR game, so no dying at −1 to −10.
 
 **Slime extras:** absorbing a defeated creature gives Bio-Mass and its **trait** (Giant Ant: Ant Grip, Climb +2; Grey Wolf: Keen Nose, Survival and Spot +2; Brown Bear: Thick Hide, natural armor +1). Bio-Mass buys **evolutions**, which work like feats you buy:
 
@@ -368,7 +368,7 @@ _(rewrites for hit/miss, did they fix it, false alarms)_
 
 1. ✅ **A checker for the story**: done as step 2, above.
 2. ✅ **Story memory by summaries:** the lorebook, step 3 above.
-3. **More 3.5**, one small step at a time (crit confirmation step 6, ability points step 7, inventory step 8): feats.
+3. **More 3.5**, one small step at a time (crit confirmation step 6, ability points step 7, inventory step 8, feats step 9): more feats, then equipment-like things for later forms.
 4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders.
 5. **Play from the phone:** the page already fits a phone screen, with Chat and Sheet buttons at the top. It only needs Eli to let the phone connect over home Wi-Fi, and that's a separate step with a safety check.
 
@@ -437,6 +437,37 @@ Tests, no model: `py scripts\\test_rpg_inventory.py` (13 tests: loot drops, pick
 ### Results (Karl, on Eli)
 
 _(did loot drop, did pickup and use work, did the model invent items)_
+
+## Step 9: feats
+
+As in 3.5, you get **one feat at level 1 and one more at every 3rd level** (3, 6, 9...). **You choose** them, never the model: on the sheet's Character tab a **Feats** list with **Take** buttons appears while you have a slot; in the terminal type `/feats` to list and `/feat toughness` to take (a short start of the name works: `/feat iron`).
+
+The first list is small on purpose, and only feats that this game can use. A slime has no gear, and the game has no initiative or opportunity attacks, so those feats are out for now.
+
+| Feat | Effect |
+|---|---|
+| Toughness | +3 max HP (can be taken again, adds up) |
+| Great Fortitude / Lightning Reflexes / Iron Will | +2 on Fortitude / Reflex / Will saves |
+| Weapon Focus (slam) | +1 on attack rolls (also on crit confirmation) |
+| Dodge | +1 AC. Needs Dex 13, so Halon (Dex 12) can't take it until a Dex point from level 4 |
+| Alertness | +2 Listen and Spot |
+| Skill Focus | +3 on one skill you name (`/feat skill focus hide`, or the drop-down on the sheet); one per skill |
+
+Simplified from the books (`SIMPLE`): no base-attack-bonus prerequisites, Dodge's +1 works against everything, not one chosen opponent. Old saves get the slots they are owed (level 1 plus every 3rd level reached) the first time they load. The level-up line in the dice report says `+1 feat to choose`.
+
+Where: `FEATS`, `take_feat`, `feat_choices` in [scripts/rpg_rules.py](../scripts/rpg_rules.py) (the AC, attack and save maths look at your feats, so nothing is counted twice), `level_up` in rpg_game.py, `/api/feat` in rpg_web.py.
+
+Tests, no model: `py scripts\\test_rpg_feats.py` (13 tests). I also clicked Skill Focus in the real page in the cloud.
+
+**Short test on Eli (5 minutes, no model):**
+1. `py scripts\\rpg_game.py --manual --new`
+2. `/feats`: Dodge shows `[needs DEX 13 (you have 12)]`. Type `/feat dodge`: you get an error and keep your slot.
+3. `/feat toughness`, then `/sheet`: HP is 13/13 and the Feats line shows Toughness. `/feat iron will` says no slot left.
+4. Optional, in the play window (`py scripts\\rpg_web.py --new`): the Feats list is on the Character tab; take Skill Focus with Hide chosen and look at Hide on the Skills tab (+3 in Misc).
+
+### Results (Karl, on Eli)
+
+_(did the slot show up, did Take work, was the list enough or which feats do you miss)_
 
 ## Fix: one request, one action
 

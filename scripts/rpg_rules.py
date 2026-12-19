@@ -60,11 +60,11 @@ def base_save(p, save):
 
 
 def ac(p):
-    return 10 + mod(p["abilities"]["DEX"]) + p.get("natural_armor", 0)
+    return 10 + mod(p["abilities"]["DEX"]) + p.get("natural_armor", 0) + (1 if has_feat(p, "Dodge") else 0)
 
 
 def attack_bonus(p):
-    return bab(p) + mod(p["abilities"]["STR"])
+    return bab(p) + mod(p["abilities"]["STR"]) + (1 if has_feat(p, "Weapon Focus (slam)") else 0)
 
 
 def damage_bonus(p):
@@ -72,7 +72,8 @@ def damage_bonus(p):
 
 
 def save_bonus(p, save):
-    return base_save(p, save) + mod(p["abilities"][SAVES[save]])
+    feat = 2 if has_feat(p, FEAT_FOR_SAVE[save]) else 0
+    return base_save(p, save) + mod(p["abilities"][SAVES[save]]) + feat
 
 
 def is_class_skill(p, skill):
@@ -151,6 +152,94 @@ def raise_ability(p, name):
             "extra_max_hp": extra_hp, "points_left": p["ability_points"]}
 
 
+# ---------------------------------------------------------------- feats (3.5)
+# A small first list. SIMPLE: no equipment feats (a slime wears nothing), no initiative
+# or opportunity-attack feats (the game has neither), and no "base attack bonus" prerequisites.
+# Only Dodge keeps a prerequisite (Dex 13), so you can see how one works.
+# "bonus" feats are worked out when you ask for AC, saves or attacks, never stored twice.
+FEATS = {
+    "Toughness": {"text": "+3 maximum HP. You may take it again; the bonuses add up.", "multiple": True},
+    "Great Fortitude": {"text": "+2 on Fortitude saves."},
+    "Lightning Reflexes": {"text": "+2 on Reflex saves."},
+    "Iron Will": {"text": "+2 on Will saves."},
+    "Weapon Focus (slam)": {"text": "+1 on attack rolls with your slam."},
+    "Dodge": {"text": "+1 AC.", "min": {"DEX": 13}},
+    "Alertness": {"text": "+2 on Listen and Spot checks."},
+    "Skill Focus": {"text": "+3 on one skill of your choice (name it: /feat skill focus hide). One feat per skill.",
+                    "needs_skill": True},
+}
+FEAT_FOR_SAVE = {"fortitude": "Great Fortitude", "reflex": "Lightning Reflexes", "will": "Iron Will"}
+
+
+def feat_slots(level):
+    """3.5: one feat at level 1 and one more at every 3rd level (3, 6, 9...)."""
+    return 1 + level // 3
+
+
+def has_feat(p, name):
+    return name in p.get("feats", [])
+
+
+def find_feat(text):
+    """'toughness' -> ('Toughness', ''); 'skill focus hide' -> ('Skill Focus', 'hide');
+    'iron' -> ('Iron Will', ''). Returns (None, '') if nothing fits or the start is ambiguous."""
+    t = text.lower().strip()
+    for name in FEATS:                                      # full name first, then what follows it
+        if t == name.lower() or t.startswith(name.lower() + " "):
+            return name, t[len(name):].strip()
+    hits = [n for n in FEATS if n.lower().startswith(t)] if t else []
+    return (hits[0], "") if len(hits) == 1 else (None, "")
+
+
+def feat_choices(p):
+    """For the sheet: every feat, whether you can take it now, and why not."""
+    out = []
+    for name, f in FEATS.items():
+        why = ""
+        if name != "Skill Focus" and has_feat(p, name) and not f.get("multiple"):
+            why = "already taken"
+        for ab, need in f.get("min", {}).items():
+            if p["abilities"][ab] < need:
+                why = f"needs {ab} {need} (you have {p['abilities'][ab]})"
+        out.append({"name": name, "text": f["text"], "needs_skill": bool(f.get("needs_skill")),
+                    "taken": p.get("feats", []).count(name), "locked": why})
+    return out
+
+
+def take_feat(p, text):
+    """Spend a feat slot. The PLAYER does this (sheet button or /feat), never the model."""
+    name, rest = find_feat(text)
+    if not name:
+        return {"error": f"no feat '{text.strip()}' (feats: {', '.join(FEATS)})"}
+    if p.get("feat_points", 0) < 1:
+        return {"error": "no feat slot left (you get one at level 1 and at levels 3, 6, 9...)"}
+    f = FEATS[name]
+    for ab, need in f.get("min", {}).items():
+        if p["abilities"][ab] < need:
+            return {"error": f"{name} needs {ab} {need} (you have {p['abilities'][ab]})"}
+    label = name
+    if f.get("needs_skill"):
+        skill = find_skill(rest) if rest else None
+        if not skill:
+            return {"error": f"{name}: say which skill, e.g. /feat skill focus hide"}
+        label = f"{name} ({skill})"
+    if has_feat(p, label) and not f.get("multiple"):
+        return {"error": f"you already have {label}"}
+    p["feat_points"] -= 1
+    p.setdefault("feats", []).append(label)
+    extra_hp = 0
+    if name == "Toughness":
+        extra_hp = 3
+        p["max_hp"] += 3
+        p["hp"] += 3
+    elif name == "Alertness":
+        for s in ("Listen", "Spot"):
+            p["skill_bonus"][s] = p["skill_bonus"].get(s, 0) + 2
+    elif name == "Skill Focus":
+        p["skill_bonus"][skill] = p["skill_bonus"].get(skill, 0) + 3
+    return {"took": label, "text": f["text"], "extra_max_hp": extra_hp, "slots_left": p["feat_points"]}
+
+
 def apply_effect(p, effect):
     """Evolutions and traits change stats with keys like 'natural_armor', 'max_hp',
     'ability:STR' or 'skill:Climb'."""
@@ -174,6 +263,7 @@ def summary(p):
             "abilities": {a: f"{v} ({mod(v):+d})" for a, v in p["abilities"].items()},
             "biomass": p["biomass"], "skill_points_unspent": p["skill_points"],
             "ability_points_unspent": p.get("ability_points", 0),
+            "feats": p.get("feats", []), "feat_points_unspent": p.get("feat_points", 0),
             "evolutions": p["evolutions"], "traits": [t["name"] for t in p["traits"]]}
 
 

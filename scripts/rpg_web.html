@@ -87,9 +87,12 @@ const VIEWS = {
       <tr><th>Bio-Mass</th><td>${p.biomass}</td></tr>
     </table>
     <h2>Abilities</h2>${p.ability_points > 0 ? `<p class="note">${p.ability_points} ability point${p.ability_points === 1 ? "" : "s"} to spend: press + under an ability.</p>` : ""}${raiseMsg ? `<p class="note">${esc(raiseMsg)}</p>` : ""}<table class="abil"><tr>${Object.entries(p.abilities).map(([a, v]) => `<td><b>${a}</b><br>${v} <span class="note">(${sg(Math.floor((v - 10) / 2))})</span>${p.ability_points > 0 ? `<br><button class="plus" data-ability="${a}">+</button>` : ""}</td>`).join("")}</tr></table>
+    <h2>Feats</h2>${p.feat_points > 0 ? `<p class="note">${p.feat_points} feat${p.feat_points === 1 ? "" : "s"} to choose (you get one at level 1 and at levels 3, 6, 9...).</p>` : ""}${featMsg ? `<p class="note">${esc(featMsg)}</p>` : ""}
+    ${p.feats.length ? p.feats.map(f => `<span class="tag owned">${esc(f)}</span>`).join("") : '<p class="note">None yet.</p>'}
+    ${p.feat_points > 0 ? "<table>" + S.feat_choices.map(f => `<tr><td class="${f.locked ? "cant" : ""}"><b>${esc(f.name)}</b>${f.taken ? " ✓" : ""}<br><span class="note">${esc(f.text)}${f.locked ? " <b>(" + esc(f.locked) + ")</b>" : ""}</span></td><td>${f.locked ? "" : f.needs_skill ? `<select id="focusSkill">${S.skill_names.map(n => `<option>${esc(n)}</option>`).join("")}</select> ` : ""}${f.locked ? "" : `<button class="plus" data-feat="${esc(f.name)}">Take</button>`}</td></tr>`).join("") + "</table>" : ""}
     <h2>Combat</h2><table>
       <tr><th>Hit points</th><td>${p.hp} / ${p.max_hp}${bar(p.hp, p.max_hp, "var(--red)")}</td></tr>
-      <tr><th>Armor Class</th><td>${m.ac} <span class="note">(10 + Dex ${sg(Math.floor((p.abilities.DEX - 10) / 2))} + natural ${p.natural_armor || 0})</span></td></tr>
+      <tr><th>Armor Class</th><td>${m.ac} <span class="note">(10 + Dex ${sg(Math.floor((p.abilities.DEX - 10) / 2))} + natural ${p.natural_armor || 0}${p.feats.includes("Dodge") ? " + Dodge 1" : ""})</span></td></tr>
       <tr><th>Base attack bonus</th><td>${sg(S.bab)}</td></tr>
       <tr><th>Melee</th><td>${esc(m.attack)}</td></tr>
       ${p.absorb_bonus ? `<tr><th>Absorb bonus</th><td>+${p.absorb_bonus} Bio-Mass</td></tr>` : ""}
@@ -129,7 +132,7 @@ const VIEWS = {
   },
   "Log": () => `<h2>Recent events</h2>${S.log.length ? "<table>" + S.log.slice().reverse().map(l => `<tr><td>${esc(l)}</td></tr>`).join("") + "</table>" : '<p class="note">Nothing yet.</p>'}`,
 };
-let trainMsg = "", noteMsg = "", raiseMsg = "";
+let trainMsg = "", noteMsg = "", raiseMsg = "", featMsg = "";
 
 function render() {
   document.getElementById("title").textContent = S.title;
@@ -145,6 +148,15 @@ function render() {
 }
 
 document.getElementById("sheet").onclick = async e => {
+  const feat = e.target.dataset && e.target.dataset.feat;
+  if (feat && !busy) {
+    const sel = document.getElementById("focusSkill");
+    const r = await fetch("/api/feat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({feat, skill: feat === "Skill Focus" && sel ? sel.value : ""})});
+    S = await r.json();
+    featMsg = S.feat.error ? "⚠ " + S.feat.error : `You took ${S.feat.took}.` + (S.feat.extra_max_hp ? ` Max HP +${S.feat.extra_max_hp}.` : "");
+    render();
+    return;
+  }
   const ability = e.target.dataset && e.target.dataset.ability;
   if (ability && !busy) {
     const r = await fetch("/api/raise", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ability})});
