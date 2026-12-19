@@ -19,7 +19,8 @@ every request), so the address bar stays clean. Without the key: "Locked".
 The page (rpg_web.html) asks this server for two things:
   GET  /api/state   the whole save: character sheet, map, log, chat
   POST /api/turn    {"text": "I attack the ant"}: plays one turn, returns the story
-  POST /api/train   {"skill": "Hide"}: spends one skill point (the player's choice)
+  POST /api/feat    {"feat": "Toughness"} or {"feat": "Skill Focus", "skill": "Hide"}: takes a feat (the player's choice)
+  POST /api/train   {"skill": "Hide"}: buys one skill rank with Bio-Mass (the player's choice)
   POST /api/remember {"text": "..."}: adds your own note to the lorebook
 """
 
@@ -80,11 +81,16 @@ def sheet(state):
         "player": p,
         "summary": R.summary(p),
         "bab": R.bab(p),
+        "feat_choices": R.feat_choices(p),
+        "class_steps": game.class_steps(state),
+        "fusions": game.fusion_options(state),
+        "offers": state["player"].get("offers", []),
+        "skill_names": list(R.SKILLS),
         "status_line": game.status_line(state),
         "skills": [{"name": s, "ability": ab, "trained_only": tr, "class_skill": R.is_class_skill(p, s),
                     "ranks": p["skill_ranks"].get(s, 0), "ability_mod": R.mod(p["abilities"][ab]),
                     "misc": p["skill_bonus"].get(s, 0), "total": R.skill_total(p, s),
-                    "max": R.max_ranks(p, s)} for s, (ab, tr) in R.SKILLS.items()],
+                    "cost": R.skill_rank_cost(p, s)} for s, (ab, tr) in R.SKILLS.items()],
         "inventory": {"items": [{"name": state["world"]["items"][i]["name"], "count": n,
                                  "weight": state["world"]["items"][i]["weight"] * n,
                                  "text": state["world"]["items"][i]["text"],
@@ -92,10 +98,10 @@ def sheet(state):
                                 for i, n in p["inventory"].items()],
                       "ground": [state["world"]["items"][i]["name"] for i in state["ground"][here]],
                       "load": R.load_info(p, state["world"]["items"])},
-        "evolutions": [{"id": k, "rank": p["evolutions"].count(k), "max_rank": game.MAX_RANK,
-                         "cost": v["cost"] * (p["evolutions"].count(k) + 1), "text": v["text"],
+        "evolutions": [{"id": k, "rank": p["evolutions"].count(k),
+                         "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] for r, q in v.get("qualitative", {}).items()},
                          "owned": p["evolutions"].count(k) > 0}
-                       for k, v in w["evolutions"].items()],
+                       for k, v in w["evolutions"].items() if not v.get("fused_only") or p["evolutions"].count(k)],
         "map": [{"id": k, "name": v["name"], "safe": v["safe"], "here": k == here,
                  "exit": k in w["locations"][here]["exits"],
                  "visited": k == here or any(f"moved to {v['name']}" in l for l in state["log"])}
@@ -162,7 +168,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             Handler.state = game.new_game()
             game.save_game(Handler.state)
             return self.send(200, sheet(Handler.state))
-        if self.path == "/api/train":                     # YOU spend skill points, not the model
+        if self.path == "/api/train":                     # YOU buy skill ranks, not the model
             result = R.train(st["player"], str(body.get("skill", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"train": result})
@@ -170,6 +176,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = R.raise_ability(st["player"], str(body.get("ability", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"raise": result})
+        if self.path == "/api/adapt":                     # YOU accept or dismiss adaptations
+            fn = game.adapt.dismiss if body.get("dismiss") else game.adapt.accept
+            result = fn(st, str(body.get("offer", "")))
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"adapt": result})
+        if self.path == "/api/fuse":                      # YOU fuse evolutions
+            result = game.fuse(st, str(body.get("fusion", "")))
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"fuse": result})
+        if self.path == "/api/step":                      # YOU take the Mythical Step
+            result = game.take_class_step(st)
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"step": result})
+        if self.path == "/api/feat":                      # YOU choose feats too
+            text = str(body.get("feat", "")) + " " + str(body.get("skill", ""))
+            result = R.take_feat(st["player"], text)
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"feat": result})
         if self.path == "/api/remember":                  # your own note, always in the prompt
             card = lore.add_entry(st, "note", f"Note {st['turn']}", str(body.get("text", ""))[:400])
             game.save_game(st)

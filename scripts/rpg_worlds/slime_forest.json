@@ -41,7 +41,7 @@
     "natural_armor": 1,
     "skill_ranks": {},
     "skill_bonus": {},
-    "biomass": 0,
+    "biomass": 20,
     "location": "spawn_pool",
     "evolutions": [],
     "traits": [],
@@ -57,7 +57,23 @@
       "effect": {
         "absorb_bonus": 2
       },
-      "text": "Absorbing gives 2 more Bio-Mass."
+      "text": "Absorbing gives 2 more Bio-Mass.",
+      "qualitative": {
+        "11": {
+          "name": "Gut Furnace",
+          "text": "Absorbing gives 4 more Bio-Mass.",
+          "effect": {
+            "absorb_bonus": 4
+          }
+        },
+        "21": {
+          "name": "Gut Furnace Prime",
+          "text": "Absorbing gives 8 more Bio-Mass.",
+          "effect": {
+            "absorb_bonus": 8
+          }
+        }
+      }
     },
     "hardened_membrane": {
       "cost": 8,
@@ -65,28 +81,189 @@
         "natural_armor": 2,
         "max_hp": 4
       },
-      "text": "Natural armor +2 (AC +2), max HP +4."
+      "text": "Natural armor +2 (AC +2), max HP +4.",
+      "qualitative": {
+        "11": {
+          "name": "Non-Newtonian Resilience",
+          "text": "The membrane stiffens on a hard blow: natural armor +2.",
+          "effect": {
+            "natural_armor": 2
+          }
+        },
+        "21": {
+          "name": "Adamant Membrane",
+          "text": "Natural armor +3 more.",
+          "effect": {
+            "natural_armor": 3
+          }
+        }
+      }
     },
     "acid_spit": {
       "cost": 10,
       "effect": {
         "damage_bonus": 2
       },
-      "text": "Slam damage +2 (acid)."
+      "text": "Slam damage +2 (acid).",
+      "qualitative": {
+        "11": {
+          "name": "Corrosive Film",
+          "text": "Slam damage +3 more (acid).",
+          "effect": {
+            "damage_bonus": 3
+          }
+        },
+        "21": {
+          "name": "Dissolving Strike",
+          "text": "Slam damage +4 more (acid).",
+          "effect": {
+            "damage_bonus": 4
+          }
+        }
+      }
     },
     "dense_core": {
       "cost": 12,
       "effect": {
         "ability:STR": 2
       },
-      "text": "Strength +2."
+      "text": "Strength +2.",
+      "qualitative": {
+        "11": {
+          "name": "Heavy Core",
+          "text": "Constitution +2.",
+          "effect": {
+            "ability:CON": 2
+          }
+        },
+        "21": {
+          "name": "Core of Mass",
+          "text": "Strength +2 and max HP +10.",
+          "effect": {
+            "ability:STR": 2,
+            "max_hp": 10
+          }
+        }
+      }
     },
     "pigment_mimicry": {
       "cost": 8,
       "effect": {
         "skill:Hide": 4
       },
-      "text": "Hide +4: your body takes the colour of what you touch."
+      "text": "Hide +4: your body takes the colour of what you touch.",
+      "qualitative": {
+        "11": {
+          "name": "Living Camouflage",
+          "text": "Hide +6 more.",
+          "effect": {
+            "skill:Hide": 6
+          }
+        },
+        "21": {
+          "name": "Perfect Mimicry",
+          "text": "Hide +8 more.",
+          "effect": {
+            "skill:Hide": 8
+          }
+        }
+      }
+    },
+    "biomass_healing": {
+      "cost": 6,
+      "effect": {},
+      "text": "Unlocks the biomass_heal action: spend Bio-Mass to heal, 2 HP per Bio-Mass for each rank. Taking the action lets a living foe strike.",
+      "qualitative": {
+        "11": {
+          "name": "Rapid Reconstruction",
+          "text": "Healing restores 2 more HP per Bio-Mass.",
+          "effect": {
+            "heal_bonus": 2
+          }
+        },
+        "21": {
+          "name": "Flesh Reweave",
+          "text": "Healing restores 3 more HP per Bio-Mass.",
+          "effect": {
+            "heal_bonus": 3
+          }
+        }
+      }
+    },
+    "biomass_regen": {
+      "cost": 8,
+      "effect": {},
+      "text": "Every fight round, burns 1 Bio-Mass to restore HP equal to its rank. Stops when you have no Bio-Mass.",
+      "qualitative": {
+        "11": {
+          "name": "Reserve Pump",
+          "text": "Regeneration restores 2 more HP per round.",
+          "effect": {
+            "regen_bonus": 2
+          }
+        },
+        "21": {
+          "name": "Deep Reserve",
+          "text": "Regeneration restores 3 more HP per round.",
+          "effect": {
+            "regen_bonus": 3
+          }
+        }
+      }
+    },
+    "corrosive_digestion": {
+      "cost": 14,
+      "fused_only": true,
+      "effect": {
+        "absorb_bonus": 3,
+        "damage_bonus": 2
+      },
+      "text": "Fusion of Efficient Digestion and Acid Spit. Each rank: absorbing gives 3 more Bio-Mass and slam damage +2.",
+      "qualitative": {
+        "11": {
+          "name": "Acid Stomach",
+          "text": "Slam damage +3 more and absorbing gives 4 more Bio-Mass.",
+          "effect": {
+            "damage_bonus": 3,
+            "absorb_bonus": 4
+          }
+        },
+        "21": {
+          "name": "Universal Solvent",
+          "text": "Slam damage +5 more.",
+          "effect": {
+            "damage_bonus": 5
+          }
+        }
+      }
+    },
+    "armored_core": {
+      "cost": 16,
+      "fused_only": true,
+      "effect": {
+        "natural_armor": 2,
+        "ability:STR": 1,
+        "max_hp": 6
+      },
+      "text": "Fusion of Hardened Membrane and Dense Core. Each rank: AC +2, Strength +1, max HP +6.",
+      "qualitative": {
+        "11": {
+          "name": "Bastion Body",
+          "text": "Natural armor +3 more and max HP +15.",
+          "effect": {
+            "natural_armor": 3,
+            "max_hp": 15
+          }
+        },
+        "21": {
+          "name": "Living Fortress",
+          "text": "Natural armor +4 more and Strength +3.",
+          "effect": {
+            "natural_armor": 4,
+            "ability:STR": 3
+          }
+        }
+      }
     }
   },
   "locations": {
@@ -236,6 +413,50 @@
       "use": {
         "heal": "1d6+1"
       }
+    }
+  },
+  "class_steps": {
+    "11": {
+      "name": "Mythical Step",
+      "text": "Race and class go Mythical. Digestion Unbound: absorbing gives 50% more Bio-Mass. One more waiting adaptation offer. Max HP +10.",
+      "cost": 1000,
+      "difficulty": "challenging",
+      "effect": {
+        "absorb_pct": 50,
+        "offer_slots": 1,
+        "max_hp": 10
+      }
+    },
+    "21": {
+      "name": "Mythical Step II",
+      "text": "A second change of kind. Absorbing gives 50% more again. One more waiting adaptation offer. Max HP +20.",
+      "cost": 10000,
+      "difficulty": "formidable",
+      "effect": {
+        "absorb_pct": 50,
+        "offer_slots": 1,
+        "max_hp": 20
+      }
+    }
+  },
+  "fusions": {
+    "corrosive_digestion": {
+      "parents": [
+        "efficient_digestion",
+        "acid_spit"
+      ],
+      "min_rank": 11,
+      "cost": 500,
+      "text": "Efficient Digestion + Acid Spit"
+    },
+    "armored_core": {
+      "parents": [
+        "hardened_membrane",
+        "dense_core"
+      ],
+      "min_rank": 11,
+      "cost": 600,
+      "text": "Hardened Membrane + Dense Core"
     }
   }
 }

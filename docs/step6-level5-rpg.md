@@ -72,7 +72,7 @@ The mechanics come from the D&D 3.5 **System Reference Document (SRD)**, which i
 
 **As in 3.5:** ability modifier = (score − 10) / 2 rounded down. Class skills max level + 3 ranks; cross-class skills cost 1 point per half rank. Trained-only skills can't be tried without ranks. XP for level 2/3/4 is 1,000/3,000/6,000. Each new level adds a hit die roll + Con to HP and new skill points. A natural 1 always misses and a natural 20 always hits (and threatens a critical hit, see Step 6).
 
-**Simplified for now** (marked `SIMPLE` in the code): No feats yet. Resting in a safe place heals fully. At 0 HP you dissolve and respawn at the pool, losing half your Bio-Mass: it's a VR game, so no dying at −1 to −10.
+**Simplified for now** (marked `SIMPLE` in the code): Feats are in, see Step 9. Resting in a safe place heals fully. At 0 HP you dissolve and respawn at the pool, losing half your Bio-Mass: it's a VR game, so no dying at −1 to −10.
 
 **Slime extras:** absorbing a defeated creature gives Bio-Mass and its **trait** (Giant Ant: Ant Grip, Climb +2; Grey Wolf: Keen Nose, Survival and Spot +2; Brown Bear: Thick Hide, natural armor +1). Bio-Mass buys **evolutions**, which work like feats you buy:
 
@@ -368,13 +368,13 @@ _(rewrites for hit/miss, did they fix it, false alarms)_
 
 1. ✅ **A checker for the story**: done as step 2, above.
 2. ✅ **Story memory by summaries:** the lorebook, step 3 above.
-3. **More 3.5**, one small step at a time (crit confirmation step 6, ability points step 7, inventory step 8): feats.
+3. **More 3.5**, one small step at a time (crit confirmation step 6, ability points step 7, inventory step 8, feats step 9): more feats, then equipment-like things for later forms.
 4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders.
 5. **Play from the phone:** the page already fits a phone screen, with Chat and Sheet buttons at the top. It only needs Eli to let the phone connect over home Wi-Fi, and that's a separate step with a safety check.
 
 ## Step 5: evolution ranks (stacking)
 
-You can now take the **same evolution more than once**, up to **rank 3**. Each rank adds the whole effect again, so it stacks: Hardened Membrane rank 3 is AC +6 and max HP +12. The price grows with the rank: **rank 1 costs the base price, rank 2 twice, rank 3 three times** (Efficient Digestion: 5, 10, 15 Bio-Mass; Dense Core: 12, 24, 36). Old saves still work: an evolution you already have counts as rank 1.
+You can now take the **same evolution more than once**, (rank 3 was the limit here, see Step 10: no limit now). Each rank adds the whole effect again, so it stacks: Hardened Membrane rank 3 is AC +6 and max HP +12. The price grows with the rank: **rank 1 costs the base price, rank 2 twice, rank 3 three times** (Efficient Digestion: 5, 10, 15 Bio-Mass; Dense Core: 12, 24, 36). Old saves still work: an evolution you already have counts as rank 1.
 
 Where: `t_evolve` in [scripts/rpg_game.py](../scripts/rpg_game.py) (a rank is one entry in your `evolutions` list, so no new save format). `evolve list` now shows the price of your *next* rank, the sheet shows `✓ rank 2`, and the model's tool result carries the rank.
 
@@ -437,6 +437,152 @@ Tests, no model: `py scripts\\test_rpg_inventory.py` (13 tests: loot drops, pick
 ### Results (Karl, on Eli)
 
 _(did loot drop, did pickup and use work, did the model invent items)_
+
+## Step 9: feats (retired again in Step 13, code kept)
+
+As in 3.5, you get **one feat at level 1 and one more at every 3rd level** (3, 6, 9...). **You choose** them, never the model: on the sheet's Character tab a **Feats** list with **Take** buttons appears while you have a slot; in the terminal type `/feats` to list and `/feat toughness` to take (a short start of the name works: `/feat iron`).
+
+The first list is small on purpose, and only feats that this game can use. A slime has no gear, and the game has no initiative or opportunity attacks, so those feats are out for now.
+
+| Feat | Effect |
+|---|---|
+| Toughness | +3 max HP (can be taken again, adds up) |
+| Great Fortitude / Lightning Reflexes / Iron Will | +2 on Fortitude / Reflex / Will saves |
+| Weapon Focus (slam) | +1 on attack rolls (also on crit confirmation) |
+| Dodge | +1 AC. Needs Dex 13, so Halon (Dex 12) can't take it until a Dex point from level 4 |
+| Alertness | +2 Listen and Spot |
+| Skill Focus | +3 on one skill you name (`/feat skill focus hide`, or the drop-down on the sheet); one per skill |
+
+Simplified from the books (`SIMPLE`): no base-attack-bonus prerequisites, Dodge's +1 works against everything, not one chosen opponent. Old saves get the slots they are owed (level 1 plus every 3rd level reached) the first time they load. The level-up line in the dice report says `+1 feat to choose`.
+
+Where: `FEATS`, `take_feat`, `feat_choices` in [scripts/rpg_rules.py](../scripts/rpg_rules.py) (the AC, attack and save maths look at your feats, so nothing is counted twice), `level_up` in rpg_game.py, `/api/feat` in rpg_web.py.
+
+Tests, no model: `py scripts\\test_rpg_feats.py` (13 tests). I also clicked Skill Focus in the real page in the cloud.
+
+**Short test on Eli (5 minutes, no model):**
+1. `py scripts\\rpg_game.py --manual --new`
+2. `/feats`: Dodge shows `[needs DEX 13 (you have 12)]`. Type `/feat dodge`: you get an error and keep your slot.
+3. `/feat toughness`, then `/sheet`: HP is 13/13 and the Feats line shows Toughness. `/feat iron will` says no slot left.
+4. Optional, in the play window (`py scripts\\rpg_web.py --new`): the Feats list is on the Character tab; take Skill Focus with Hide chosen and look at Hide on the Skills tab (+3 in Misc).
+
+### Results (Karl, on Eli)
+
+_(did the slot show up, did Take work, was the list enough or which feats do you miss)_
+
+## Step 10: unlimited evolution ranks, price x1.5 per rank
+
+The cap of 3 ranks is gone: you can raise an evolution as often as you can pay. **Each rank costs 1.5 times the one before** (rounded half up), the effect stays **linear** (every rank adds the whole effect again). Hardened Membrane (base 8): 8, 12, 18, 27, 41, 61, 91, 137 Bio-Mass. Efficient Digestion (base 5): 5, 8, 11, 17... An evolution can set its own `"growth"` in the world file (for example 2 for a very strong one). Old saves work unchanged. The evolve result now says `rank` as a plain number and always has `next_rank_costs`.
+
+**Rank 11 = qualitative evolution (novel ch 80).** After 10 normal ranks of one evolution, the 11th rank also gives a **new trait**, not just bigger numbers (the book's examples: Membrane Reinforcement -> Non-Newtonian Resilience, Instinctive Perception -> Spatial Echo Location). It is tied to the rank of that evolution, not to your character level. Ours, in the world file under `"qualitative"`: Efficient Digestion -> Gut Furnace (absorb +4), Hardened Membrane -> Non-Newtonian Resilience (AC +2), Acid Spit -> Corrosive Film (damage +3), Dense Core -> Heavy Core (Con +2), Pigment Mimicry -> Living Camouflage (Hide +6). The numbers are ours. The trait lands in your Traits list, the dice report shows `QUALITATIVE EVOLUTION`, and the Evolutions tab shows "Rank 11: new trait ..." per evolution. The key is the rank number, so a trait at rank 21 later is only a data line. Whether the book repeats it at 21 and 31 is not known yet. Old saves get the trait data when they load. Design draft: `level5/evolution-design.md` in the project files.
+
+Tests, no model: `py scripts\\test_rpg_evolve.py` (12 tests: price list, no limit, the rank-11 trait, old saves).
+
+**Short test on Eli (3 minutes):** `py scripts\\rpg_game.py --manual --new`, then `evolve list`. With enough Bio-Mass (absorb ants) take `evolve hardened_membrane` several times: the price printed for the next rank should climb 8, 12, 18, 27. In the play window the Traits & Evolutions tab shows the price of your next rank and never says "(max)". To see the rank-11 trait you need a lot of Bio-Mass, so in the cloud I tested it with 10 million; on Eli just check that the Evolutions tab lists `Rank 11: new trait ...`.
+
+### Results (Karl, on Eli)
+
+_(did the prices match, anything odd on the sheet)_
+
+## Step 11: Biomass Healing and Biomass Regeneration
+
+Two new evolutions, from how the book shows Halon using Bio-Mass on his own body (ch 11 and 262: he rebuilds lost mass and heals in combat from stored Bio). The numbers are ours.
+
+- **Biomass Healing** (base price 6). Unlocks a new action, `biomass_heal`: "I spend 3 Bio-Mass to heal". Each Bio-Mass restores **2 HP per rank** (rank 3 = 6 HP per Bio-Mass). It spends only what you need and never more than you have. It **takes your action**: if a creature here is alive, it gets its swing at you, so healing in a fight is a real choice. Rank 11 trait: Rapid Reconstruction (+2 HP per Bio-Mass).
+- **Biomass Regeneration** (base price 8). Automatic: after **each fight round**, it burns **1 Bio-Mass** and restores HP equal to its **rank**. It stops by itself with 0 Bio-Mass or at full HP. Rank 11 trait: Reserve Pump (+2 HP per round).
+- So: healing is what you do after a fight or in a pinch, regeneration is the steady pump during a fight. Biomass transfer (healing an ally, the book's Weaver Mother) waits until the game has an ally.
+
+Old saves get the two evolutions when they load. The dice report shows `Biomass heal: 2 Bio-Mass -> +8 HP` and a `Regeneration` line. Tests, no model: `py scripts\\test_rpg_biomass.py` (15 tests).
+
+**Short test on Eli (no model, 5 minutes):** `py scripts\\rpg_game.py --manual --new`, fight and absorb an ant or two (Bio-Mass), then `evolve biomass_healing`. Let an ant hurt you a bit (`move mossy_path`, `attack ant`), then `biomass_heal 2`: the HP should rise by 2 per Bio-Mass spent, and the ant strikes back. `evolve biomass_regen` and attack again: each round the result shows `regen_hp` and 1 Bio-Mass less.
+
+### Results (Karl, on Eli)
+
+_(did healing and regeneration feel useful or too cheap, any odd numbers)_
+
+## Step 12: Mythical Step (level 11, 21...) and rank 21 traits
+
+Karl's rule: the big "qualitative" jumps **repeat every 10**. Two tables in `scripts/rpg_worlds/slime_forest.json`, so a later step is one more block of data:
+
+- **Mythical Step** (`class_steps`): a 3.5-style class feature at **character level 11, 21, 31...** (the book's Devourer class and Slime race went Mythical at level 11, ch 202-203). You take it **yourself** when you reach the level (`/step`, or the **Take the step** button on the Character tab). It costs Bio-Mass (1000 at level 11, 10000 at 21) and a **Fortitude save** (challenging DC 20 at 11, formidable DC 25 at 21). **Fail:** you lose a quarter of your Bio-Mass, nothing is paid, and you may try again after a rest in a safe place. **Success** at level 11 (Mythical Step): absorbing gives **+50% Bio-Mass**, **+1 feat slot**, +1 waiting adaptation offer (stored for the coming adaptation system, nothing uses it yet), and a trait on your sheet. Level 21 (Mythical Step II): another +50% absorb, +1 feat slot, +1 offer slot, +20 max HP. The numbers are ours; the book only gives the level 11 idea.
+- **Rank traits repeat too:** every evolution now has a trait at **rank 11 and rank 21** (for example Acid Spit: Corrosive Film, then Dissolving Strike). Rank 31 later is one more line per evolution.
+
+Tests, no model: `py scripts\\test_rpg_mythical.py` (9 tests).
+
+**Short test on Eli (3 minutes):** a real level 11 needs 55,000 XP, so there is a test switch: `py scripts\\rpg_game.py --manual --new --xp 55000`. Type `/sheet`: it says `Mythical Step ready`. Type `/step`: with 0 Bio-Mass it refuses (needs 1000). To get Bio-Mass quickly, open `scripts\\rpg_saves\\save.json` in a text editor, change `"biomass": 0` to `"biomass": 5000`, save, and start again without `--new` (`--manual`). `/step` now shows the save roll. Failing is a normal outcome (a Fortitude of +4 against DC 20): `/sheet` shows a quarter of the Bio-Mass gone, a second `/step` says rest first. `rest` at the Spawn Pool and try again. After success, `/sheet` shows Mythical Step in Traits and an extra feat slot.
+
+### Results (Karl, on Eli)
+
+_(did the step work, was the price and the risk about right)_
+
+## Step 13: hybrid rules (Karl's choice C): skills with Bio-Mass, feats retired
+
+Karl chose to follow the novel where it differs from 3.5. What changed:
+
+- **Skills are bought with Bio-Mass** (sheet "+" button or `/train hide`). No skill points at level 1 or at level-up. Rank 1 of a class skill costs **2** Bio-Mass, of other skills **4** (the 3.5 "double cost" kept), and **each next rank costs 1.5 times the last**, the same curve as evolutions. **No level cap** on ranks. Ranks **11 and 21** of a skill give **+4** each. Trained-only skills still need 1 rank.
+- **Feats are retired.** No feat slots at level 1 or every 3rd level, no feat picker on the sheet. The rank traits (rank 11, 21 of each evolution) and the Mythical Step take their place. The feat code stays, switched off by one line (`FEAT_SLOTS_ENABLED = False` in rpg_rules.py), and any feat a character already has keeps working.
+- **New game:** you start with **20 Bio-Mass** (about what 16 skill points were worth).
+- **Old saves:** unspent skill points become **4 Bio-Mass each**, unspent feat slots **20 Bio-Mass each**; skill ranks already bought stay, old half ranks round up.
+- **Kept from 3.5:** ability scores and modifiers, d20 checks, attack and AC, saves, crits, HP, ability points every 4th level, inventory and load.
+
+Tests, no model: `py scripts\\test_rpg_skills.py` (9 tests). **Short test on Eli (3 minutes):** `py scripts\\rpg_game.py --manual --new`, `/sheet` shows 20 Bio-Mass and "next rank 2 Bio-Mass" next to Hide; `/train hide` three times and watch the price go 2, 3, 5; open the play window and use the "+" on the Skills tab.
+
+### Results (Karl, on Eli)
+
+_(did the prices feel right, do you miss feats)_
+
+## Step 14: fusion of two rank-11 evolutions
+
+In the book (ch 118) compatible evolutions fuse into a new one through a qualitative evolution (Hive Mother + Magical Weaving = Weaver Mother). Ours, in the world file under `fusions`: **both parents at rank 11**, a Bio-Mass price, and the two parents are **replaced by the new evolution at rank 1**. The stats the parents gave you stay, so do their rank traits; the new evolution then ranks up by itself (1.5x curve, traits at its own rank 11 and 21). You choose (`/fuse` lists, `/fuse armored_core` fuses; on the Traits & Evolutions tab a Fuse button appears when ready). Our recipes (the book's only recipe needs evolutions the game doesn't have): **Corrosive Digestion** (Efficient Digestion + Acid Spit, 500 Bio-Mass) and **Armored Core** (Hardened Membrane + Dense Core, 600). Fused-only evolutions can't be bought directly. Tests: `py scripts\\test_rpg_fusion.py` (7).
+
+**Short test on Eli (5 minutes, no model):** a test switch gives Bio-Mass: `py scripts\\rpg_game.py --manual --new --bio 100000`. Then paste these 22 lines at once (the terminal takes them one after the other), then `/fuse` and `/fuse armored_core`, then `/sheet`:
+
+```
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+```
+
+After the 11th Hardened Membrane you should see the trait Non-Newtonian Resilience in the result. `/fuse` should say `[READY]` for armored_core, and after fusing `/sheet` Evolutions shows `armored_core x1` with the parents gone.
+
+### Results (Karl, on Eli)
+
+_(does the Fusion list look clear)_
+
+## Step 15: adaptations (the slime adapts to what keeps hurting it)
+
+The idea from the book's new-prey-new-evolution pattern, made into a game rule. **Code owns the numbers, the model only names.**
+
+1. **Code counts pressure:** hits taken from one kind of creature (3 hits), failed skill checks (3 on the same skill), failed saves (2 of the same kind).
+2. At the threshold the game makes an **offer** from a small table: `+2 AC against <that creature>`, `+2 on <that skill>`, `+2 on <that> saves`. The size grows by +2 per Mythical Step you took; the price is 10 Bio-Mass, +5 for each adaptation you already took. At most **2 offers wait** (each Mythical Step adds one slot); the counters wait for room.
+3. **The model names it:** after the turn it gives the offer a 2-3 word name and one story sentence (JSON). Python rejects names with digits and stories with game numbers; any problem keeps the plain template name (for example "Grey Wolf Wariness"). With no model, the plain name stays.
+4. **You decide:** on the Traits & Evolutions tab each offer has **Adapt** and **No** buttons, or `/adapt` (list), `/adapt <name>` (take), `/adapt no <name>` (dismiss). The dice report says `ADAPTATION OFFERED`.
+
+Tests, no model: `py scripts\\test_rpg_adapt.py` (13, including bad model answers).
+
+**Short test on Eli (10 minutes, with the model):** `py scripts\\rpg_game.py` (not manual), go to the Mossy Path and fight ants until one hurts you 3 times (the first offers come fast at 10 HP, rest in the Spawn Pool when low). After a turn the report shows ADAPTATION OFFERED and `/adapt` lists it with a model-written name and sentence. Take it (you need 10 Bio-Mass: absorb an ant first): the next ant should need a higher roll to hit you.
+
+### Results (Karl, on Eli)
+
+_(did offers come at a sensible pace, were the names good, did the model ever write numbers)_
 
 ## Fix: one request, one action
 
