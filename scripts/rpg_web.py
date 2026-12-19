@@ -20,12 +20,14 @@ The page (rpg_web.html) asks this server for two things:
   GET  /api/state   the whole save: character sheet, map, log, chat
   POST /api/turn    {"text": "I attack the ant"}: plays one turn, returns the story
   POST /api/train   {"skill": "Hide"}: spends one skill point (the player's choice)
+  POST /api/remember {"text": "..."}: adds your own note to the lorebook
 """
 
 import argparse, hmac, http.cookies, http.server, ipaddress, json, pathlib, random, secrets, socket
 import urllib.parse
 import rpg_game as game
 import rpg_rules as R
+import rpg_lorebook as lore
 
 PAGE = pathlib.Path(__file__).parent / "rpg_web.html"
 CHAT_KEEP = 60                       # chat lines kept in the save for the page
@@ -92,6 +94,7 @@ def sheet(state):
         "look": game.t_look(state),
         "log": state["log"][-30:],
         "chat": state.get("chat", []),
+        "lorebook": lore.book(state),
         "turn": state["turn"],
     }
 
@@ -154,6 +157,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = R.train(st["player"], str(body.get("skill", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"train": result})
+        if self.path == "/api/remember":                  # your own note, always in the prompt
+            card = lore.add_entry(st, "note", f"Note {st['turn']}", str(body.get("text", ""))[:400])
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"remember": card["notes"] or "cut: no game numbers, please"})
         if self.path != "/api/turn":
             return self.send(404, {"error": "not found"})
         text = str(body.get("text", "")).strip()[:500]
@@ -164,12 +171,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         chat = st.setdefault("chat", [])
         if self.args.manual:                              # no model: text is a tool call
             story = json.dumps(game.manual_call(st, text), indent=1)
+            game.after_turn(st, text, story, report=steps.append, every=self.args.lore_every)
         else:
             history = [{"role": c["role"], "content": c["text"]} for c in chat
                        if c["role"] in ("user", "assistant")][-2 * game.KEEP_TURNS:]
             try:
                 story = game.model_turn(st, history, text, self.args.url, self.args.model,
-                                        steps.append, check=not self.args.no_check)
+                                        steps.append, check=not self.args.no_check,
+                                        use_lore=not self.args.no_lore)
+                if not self.args.no_lore:
+                    game.after_turn(st, text, story, self.args.url, self.args.model,
+                                    steps.append, self.args.lore_every)
             except SystemExit as e:                       # LM Studio off or wrong model ID
                 story = f"(game master unreachable) {e}"
         chat += [{"role": "user", "text": text},
@@ -195,6 +207,9 @@ def main():
     ap.add_argument("--manual", action="store_true", help="no model: type tool calls yourself")
     ap.add_argument("--new", action="store_true", help="start a new game")
     ap.add_argument("--no-check", action="store_true", help="switch the story checker off")
+    ap.add_argument("--no-lore", action="store_true", help="no lorebook (to compare)")
+    ap.add_argument("--lore-every", type=int, default=lore.SUMMARY_EVERY,
+                    help="summarize every N turns (default 10; 3 is handy for a test)")
     ap.add_argument("--seed", type=int)
     a = ap.parse_args()
     if a.seed is not None:
