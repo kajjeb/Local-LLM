@@ -226,25 +226,37 @@ def t_absorb(state, target):
     return out | {"you": status(state)}
 
 
+MAX_RANK = 3        # an evolution can be taken up to 3 times (rank 1, 2, 3)
+
+
+def rank_cost(evo, rank):
+    """Rank 1 costs the base price, rank 2 twice that, rank 3 three times."""
+    return evo["cost"] * rank
+
+
 def t_evolve(state, name):
     evos = state["world"]["evolutions"]
     key = name.lower().strip().replace(" ", "_")
     p = state["player"]
-    menu = {k: f"{v['cost']} Bio-Mass: {v['text']}" for k, v in evos.items()}
+    have = lambda k: p["evolutions"].count(k)            # a rank is one entry in the list
+    menu = {k: f"{rank_cost(v, have(k) + 1)} Bio-Mass for rank {have(k) + 1}: {v['text']}"
+               if have(k) < MAX_RANK else f"{k} is at max rank {MAX_RANK}" for k, v in evos.items()}
     if key in ("", "list"):
         return {"available": menu, "you_have": p["biomass"]}
     if key not in evos:
         return {"error": f"no evolution '{name}'", "available": menu}
-    if key in p["evolutions"]:
-        return {"error": f"you already have {key}"}
-    cost = evos[key]["cost"]
+    rank = have(key) + 1
+    if rank > MAX_RANK:
+        return {"error": f"{key} is already at max rank {MAX_RANK}"}
+    cost = rank_cost(evos[key], rank)
     if p["biomass"] < cost:
-        return {"error": f"{key} costs {cost} Bio-Mass, you have {p['biomass']}"}
+        return {"error": f"{key} rank {rank} costs {cost} Bio-Mass, you have {p['biomass']}"}
     p["biomass"] -= cost
     p["evolutions"].append(key)
-    R.apply_effect(p, evos[key]["effect"])
-    log(state, f"evolved {key}")
-    return {"evolved": key, "effect": evos[key]["text"], "you": status(state)}
+    R.apply_effect(p, evos[key]["effect"])               # every rank adds the whole effect again
+    log(state, f"evolved {key} (rank {rank})")
+    return {"evolved": key, "rank": rank, "effect": evos[key]["text"] + (" (stacks)" if rank > 1 else ""),
+            "you": status(state)}
 
 
 def t_rest(state):
@@ -535,7 +547,7 @@ def sheet_text(p):
         lines.append(f"  {'*' if R.is_class_skill(p, s) else ' '} {s:<20} {ab}  ranks {ranks:<4} "
                      f"total {R.skill_total(p, s):+d}")
     lines.append("Traits: " + (", ".join(f"{t['name']} ({t['text']})" for t in p["traits"]) or "none"))
-    lines.append("Evolutions: " + (", ".join(p["evolutions"]) or "none"))
+    lines.append("Evolutions: " + (", ".join(f"{k} x{p['evolutions'].count(k)}" for k in dict.fromkeys(p["evolutions"])) or "none"))
     return "\n".join(lines)
 
 

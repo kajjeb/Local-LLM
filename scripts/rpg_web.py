@@ -85,7 +85,9 @@ def sheet(state):
                     "ranks": p["skill_ranks"].get(s, 0), "ability_mod": R.mod(p["abilities"][ab]),
                     "misc": p["skill_bonus"].get(s, 0), "total": R.skill_total(p, s),
                     "max": R.max_ranks(p, s)} for s, (ab, tr) in R.SKILLS.items()],
-        "evolutions": [{"id": k, "cost": v["cost"], "text": v["text"], "owned": k in p["evolutions"]}
+        "evolutions": [{"id": k, "rank": p["evolutions"].count(k), "max_rank": game.MAX_RANK,
+                         "cost": v["cost"] * (p["evolutions"].count(k) + 1), "text": v["text"],
+                         "owned": p["evolutions"].count(k) > 0}
                        for k, v in w["evolutions"].items()],
         "map": [{"id": k, "name": v["name"], "safe": v["safe"], "here": k == here,
                  "exit": k in w["locations"][here]["exits"],

@@ -372,6 +372,20 @@ _(rewrites for hit/miss, did they fix it, false alarms)_
 4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders.
 5. **Play from the phone:** the page already fits a phone screen, with Chat and Sheet buttons at the top. It only needs Eli to let the phone connect over home Wi-Fi, and that's a separate step with a safety check.
 
+## Step 5: evolution ranks (stacking)
+
+You can now take the **same evolution more than once**, up to **rank 3**. Each rank adds the whole effect again, so it stacks: Hardened Membrane rank 3 is AC +6 and max HP +12. The price grows with the rank: **rank 1 costs the base price, rank 2 twice, rank 3 three times** (Efficient Digestion: 5, 10, 15 Bio-Mass; Dense Core: 12, 24, 36). Old saves still work: an evolution you already have counts as rank 1.
+
+Where: `t_evolve` in [scripts/rpg_game.py](../scripts/rpg_game.py) (a rank is one entry in your `evolutions` list, so no new save format). `evolve list` now shows the price of your *next* rank, the sheet shows `✓ rank 2`, and the model's tool result carries the rank.
+
+Tests, no model: `py scripts\test_rpg_evolve.py` (6 tests: cost per rank, stacking, max rank, too poor, the list prices, old saves).
+
+**Short test on Eli** (about 5 minutes): `py scripts\rpg_game.py --manual`, then fight and `absorb` ants until you have about 20 Bio-Mass. Type `evolve list`, then `evolve efficient_digestion` twice. You should see the second one cost 10, the list price for rank 3 show 15, and the Evolutions line say `efficient_digestion x2`. Then absorb another ant: it should give 4 more Bio-Mass than before the evolutions (2 per rank).
+
+### Results (Karl, on Eli)
+
+_(did the prices and stacking match, anything odd on the sheet)_
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.
