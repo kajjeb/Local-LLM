@@ -181,7 +181,7 @@ These three numbers decide the game master mode for step 2. Mode 2, the current 
 ### If something goes wrong
 - The page says "(game master unreachable)": LM Studio's server is off, or the `--model` ID is wrong.
 - `Address already in use`: another copy is running; close it or add `--port 8001`.
-- `(stopped after 8 tool calls ...)`: the model got stuck calling tools. Type the action again, more plainly.
+- `(That was too many actions for one turn ...)`: you asked for a lot at once ("attack ants until I level") or the model got stuck calling tools. The limit is on purpose, so a confused model can't loop forever. Whatever it did before stopping DID happen, and the dice report under the message lists it. Ask for one thing at a time.
 - An old save from before the d20 rules starts a new game by itself.
 
 ## What was tested

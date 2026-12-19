@@ -66,6 +66,28 @@ class TestReport(unittest.TestCase):
         self.assertIn(M, story)
         self.assertEqual(game.strip_report(story), "The ant clacks its jaws.")
 
+    def test_step_limit_still_shows_what_happened(self):
+        # a fake model that attacks forever and never writes a story
+        import json, http.server, threading
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                msg = {"content": None, "tool_calls": [{"id": "c", "type": "function", "function": {
+                    "name": "attack", "arguments": json.dumps({"target": "ant"})}}]}
+                body = json.dumps({"choices": [{"message": msg}]}).encode()
+                self.send_response(200); self.send_header("Content-Length", str(len(body)))
+                self.end_headers(); self.wfile.write(body)
+            def log_message(self, *a): pass
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        random.seed(1)
+        st = game.new_game(); st["player"]["location"] = "mossy_path"; st["turn"] = 1
+        out = game.model_turn(st, [], "attack ants until I level",
+                              f"http://127.0.0.1:{srv.server_port}/x", "m", None)
+        srv.shutdown()
+        self.assertIn("too many actions", out)
+        self.assertIn(f"{M}Attack ant", out)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -480,7 +480,9 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
                 report(f"  [step {step}] tool {name}({args}) -> {json.dumps(result)[:200]}")
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": json.dumps(result)})
-    return f"(stopped after {step} model calls without a story: the limit did its job)"
+    return add_report(f"(That was too many actions for one turn: the game stopped after {step} model calls "
+                      "before the game master wrote a story. The actions below DID happen. "
+                      "Next time ask for one thing at a time, e.g. \"attack the ant\".)", calls_done)
 
 def after_turn(state, player_text, story, url=None, model=None, report=None, every=lore.SUMMARY_EVERY):
     """Write the turn into the lorebook journal; every `every` turns, summarize.
