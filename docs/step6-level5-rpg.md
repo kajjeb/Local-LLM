@@ -483,6 +483,22 @@ Tests, no model: `py scripts\\test_rpg_evolve.py` (12 tests: price list, no limi
 
 _(did the prices match, anything odd on the sheet)_
 
+## Step 11: Biomass Healing and Biomass Regeneration
+
+Two new evolutions, from how the book shows Halon using Bio-Mass on his own body (ch 11 and 262: he rebuilds lost mass and heals in combat from stored Bio). The numbers are ours.
+
+- **Biomass Healing** (base price 6). Unlocks a new action, `biomass_heal`: "I spend 3 Bio-Mass to heal". Each Bio-Mass restores **2 HP per rank** (rank 3 = 6 HP per Bio-Mass). It spends only what you need and never more than you have. It **takes your action**: if a creature here is alive, it gets its swing at you, so healing in a fight is a real choice. Rank 11 trait: Rapid Reconstruction (+2 HP per Bio-Mass).
+- **Biomass Regeneration** (base price 8). Automatic: after **each fight round**, it burns **1 Bio-Mass** and restores HP equal to its **rank**. It stops by itself with 0 Bio-Mass or at full HP. Rank 11 trait: Reserve Pump (+2 HP per round).
+- So: healing is what you do after a fight or in a pinch, regeneration is the steady pump during a fight. Biomass transfer (healing an ally, the book's Weaver Mother) waits until the game has an ally.
+
+Old saves get the two evolutions when they load. The dice report shows `Biomass heal: 2 Bio-Mass -> +8 HP` and a `Regeneration` line. Tests, no model: `py scripts\\test_rpg_biomass.py` (15 tests).
+
+**Short test on Eli (no model, 5 minutes):** `py scripts\\rpg_game.py --manual --new`, fight and absorb an ant or two (Bio-Mass), then `evolve biomass_healing`. Let an ant hurt you a bit (`move mossy_path`, `attack ant`), then `biomass_heal 2`: the HP should rise by 2 per Bio-Mass spent, and the ant strikes back. `evolve biomass_regen` and attack again: each round the result shows `regen_hp` and 1 Bio-Mass less.
+
+### Results (Karl, on Eli)
+
+_(did healing and regeneration feel useful or too cheap, any odd numbers)_
+
 ## Fix: one request, one action
 
 On Eli (2026-12-19) you typed `move to path` and the model also attacked and absorbed an ant on its own, because the tools let it. The game master prompt now says: do only what the player's last message asks, never move, attack, absorb, evolve or rest on your own. Test (no model): `py scripts\\test_rpg_prompt.py`. It only checks the rule is in the prompt; the real test is on Eli: type `move to path` a few times and see that nothing else happens. A prompt rule is not a lock, so if it still acts alone, the next step is a code limit on state-changing tools per turn. A "grind mode" (let the model chain moves on purpose, for example "grind ants until level 3") is a good later idea, as you said.

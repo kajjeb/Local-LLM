@@ -63,6 +63,8 @@ def load_game(fresh):
                 state["ground"] = fresh["ground"]
                 state["player"].setdefault("inventory", {})
             fresh_evos = json.loads(WORLD_FILE.read_text(encoding="utf-8"))["evolutions"]
+            for k, v in fresh_evos.items():                         # evolutions added since the save was made
+                state["world"]["evolutions"].setdefault(k, v)
             for k, v in state["world"]["evolutions"].items():      # save from before rank-11 traits: add them
                 if "qualitative" in fresh_evos.get(k, {}):
                     v.setdefault("qualitative", fresh_evos[k]["qualitative"])
@@ -180,6 +182,80 @@ def confirm_crit(bonus, ac):
     return ok, f"confirm d20={d} {bonus:+d} = {d + bonus} vs AC {ac}: " + ("CRITICAL" if ok else "not confirmed")
 
 
+def enemy_strikes(state, e, out):
+    """The enemy's answer after your action (an attack or a heal): one swing at you, then your
+    Bio-Mass Regeneration (if you evolved it) pays its upkeep. Fills `out`, may kill you."""
+    p = state["player"]
+    d = random.randint(1, 20)                                 # the enemy strikes back
+    out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {R.ac(p)}"
+    if d != 1 and (d == 20 or d + e["attack"] >= R.ac(p)):
+        _, dmg = roll(e["damage"])
+        if d == 20:                                           # the enemy threatens a critical too
+            crit, out["enemy_crit_check"] = confirm_crit(e["attack"], R.ac(p))
+            dmg *= 2 if crit else 1
+        p["hp"] = max(0, p["hp"] - dmg)
+        out["enemy_hit_you_for"] = dmg
+    else:
+        out["enemy_missed"] = True
+    log(state, f"fought {e['name']}, your HP {p['hp']}")
+    if p["hp"] > 0:
+        regen = regen_round(state)
+        if regen:
+            out |= regen
+    if p["hp"] <= 0:
+        out |= die(state, e["name"])
+
+def evo_rank(p, key):
+    return p["evolutions"].count(key)
+
+
+def heal_per_bio(p):
+    """HP restored per Bio-Mass spent on Biomass Healing: 2 per rank, plus trait bonuses."""
+    return 2 * evo_rank(p, "biomass_healing") + p.get("heal_bonus", 0)
+
+
+def regen_round(state):
+    """Biomass Regeneration: each fight round it burns 1 Bio-Mass to restore HP equal to its
+    rank (plus trait bonus). Stops by itself when you have no Bio-Mass or are at full HP."""
+    p = state["player"]
+    rank = evo_rank(p, "biomass_regen")
+    if not rank or p["biomass"] < 1 or p["hp"] >= p["max_hp"]:
+        return {}
+    gain = min(rank + p.get("regen_bonus", 0), p["max_hp"] - p["hp"])
+    p["biomass"] -= 1
+    p["hp"] += gain
+    log(state, f"regeneration: +{gain} HP for 1 Bio-Mass")
+    return {"regen_hp": gain, "regen_paid": 1}
+
+
+def t_biomass_heal(state, amount):
+    """Biomass Healing: spend Bio-Mass to close wounds. Takes your action: if a creature here
+    is still alive, it gets its swing at you. Spends only what is needed."""
+    p = state["player"]
+    per = heal_per_bio(p)
+    if not evo_rank(p, "biomass_healing"):
+        return {"error": "you haven't evolved Biomass Healing"}
+    amount = int(amount)
+    if amount < 1:
+        return {"error": "spend at least 1 Bio-Mass"}
+    if p["hp"] >= p["max_hp"]:
+        return {"error": "you are already at full HP"}
+    if p["biomass"] < 1:
+        return {"error": "you have no Bio-Mass"}
+    need = -(-(p["max_hp"] - p["hp"]) // per)                 # round up
+    spent = min(amount, need, p["biomass"])
+    gain = min(spent * per, p["max_hp"] - p["hp"])
+    p["biomass"] -= spent
+    p["hp"] += gain
+    log(state, f"biomass healing: +{gain} HP for {spent} Bio-Mass")
+    out = {"healed": gain, "paid_bio_mass": spent, "hp_per_bio_mass": per}
+    foes = [(e, live) for e in state["world"]["locations"][p["location"]]["enemies"]
+            for live in [state["enemies"][p["location"]][e["id"]]] if live["hp"] > 0]
+    if foes:                                                   # healing takes your action
+        enemy_strikes(state, foes[0][0], out)
+    return out | {"you": status(state)}
+
+
 def t_attack(state, target):
     """One round of melee, 3.5 style: d20 + attack bonus vs AC. Natural 20 always hits and
     is a threat: a confirmation roll makes it a critical hit (double damage); natural 1 always misses."""
@@ -216,20 +292,7 @@ def t_attack(state, target):
         out |= level_up(state)
         return out | {"you": status(state)}
     out["enemy_hp_left"] = live["hp"]
-    d = random.randint(1, 20)                                 # the enemy strikes back
-    out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {R.ac(p)}"
-    if d != 1 and (d == 20 or d + e["attack"] >= R.ac(p)):
-        _, dmg = roll(e["damage"])
-        if d == 20:                                           # the enemy threatens a critical too
-            crit, out["enemy_crit_check"] = confirm_crit(e["attack"], R.ac(p))
-            dmg *= 2 if crit else 1
-        p["hp"] = max(0, p["hp"] - dmg)
-        out["enemy_hit_you_for"] = dmg
-    else:
-        out["enemy_missed"] = True
-    log(state, f"fought {e['name']}, your HP {p['hp']}")
-    if p["hp"] <= 0:
-        out |= die(state, e["name"])
+    enemy_strikes(state, e, out)
     return out | {"you": status(state)}
 
 
@@ -447,7 +510,7 @@ def t_roll_dice(state, count, sides):
 TOOL_FUNCS = {"look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
               "evolve": t_evolve, "rest": t_rest, "skill_check": t_skill_check,
               "saving_throw": t_saving_throw, "roll_dice": t_roll_dice,
-              "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
+              "biomass_heal": t_biomass_heal, "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
 
 
 def tool(tool_name, desc, **params):
@@ -467,6 +530,8 @@ TOOLS = [
     tool("attack", "One round of melee against a creature here: you strike, it strikes back.",
          target="string"),
     tool("absorb", "Absorb a defeated creature for Bio-Mass and maybe a trait.", target="string"),
+    tool("biomass_heal", "Spend Bio-Mass to heal (needs the Biomass Healing evolution). amount = Bio-Mass to spend. "
+         "It takes the player's action: a living creature here strikes back.", amount="integer"),
     tool("evolve", 'Spend Bio-Mass on an evolution. Use name "list" to see them.', name="string"),
     tool("rest", "Heal to full HP. Only in safe places."),
     tool("skill_check", "A d20 skill check (Hide, Spot, Listen, Climb, Diplomacy, Bluff, "
@@ -548,6 +613,8 @@ def dice_report(calls):
                          (f"HIT you for {hit} damage" if hit is not None else "MISS"))
             if "enemy_crit_check" in r:
                 lines.append(f"  Enemy crit: {r['enemy_crit_check']}")
+            if "regen_hp" in r:
+                lines.append(f"  Regeneration: +{r['regen_hp']} HP for {r['regen_paid']} Bio-Mass")
             if "you_died" in r:
                 lines.append(f"  {r['you_died']}")
         elif name in ("pickup", "drop", "use_item", "inventory"):
@@ -556,6 +623,9 @@ def dice_report(calls):
                 f"{r['picked_up']}" + f" (load {r['load']})" if "picked_up" in r else
                 f"dropped {r['dropped']}" if "dropped" in r else
                 f"used {r['used']}, healed {r['healed']} HP" if "used" in r else f"carrying {r['carrying']}, {r['load']}"))
+        elif name == "biomass_heal":
+            lines.append(f"{REPORT_MARK}Biomass heal: " + (r["error"] if "error" in r else
+                         f"{r['paid_bio_mass']} Bio-Mass -> +{r['healed']} HP" + (f"\n  Enemy: {r['enemy_attack']} -> " + (f"HIT you for {r['enemy_hit_you_for']} damage" if "enemy_hit_you_for" in r else "MISS") if "enemy_attack" in r else "")))
         elif name == "evolve" and "evolved" in r:
             lines.append(f"{REPORT_MARK}Evolve {r['evolved']}: rank {r['rank']}, paid {r['paid_bio_mass']} Bio-Mass, next rank {r['next_rank_costs']}" +
                          (f"\n  QUALITATIVE EVOLUTION, new trait: {r['qualitative_trait']}" if r.get("qualitative_trait") else ""))
@@ -690,7 +760,7 @@ HELP = """Type what Halon does, in your own words. Commands:
 
 MANUAL_HELP = """Manual mode: you call the tools yourself, no model. Examples:
   look | move mossy_path | attack ant | absorb ant | evolve list | evolve efficient_digestion
-  rest | skill_check hide average | saving_throw fortitude tough | roll_dice 1 20
+  biomass_heal 3 (after evolving biomass_healing) | rest | skill_check hide average | saving_throw fortitude tough | roll_dice 1 20
   /sheet | /train hide | /feat toughness | /lore | /remember <text> | /quit"""
 
 
@@ -723,7 +793,7 @@ def manual_call(state, line):
     params = {"move": ["to"], "attack": ["target"], "absorb": ["target"], "evolve": ["name"],
               "roll_dice": ["count", "sides"], "skill_check": ["skill", "difficulty"],
               "saving_throw": ["save", "difficulty"], "pickup": ["item"], "drop": ["item"],
-              "use_item": ["item"]}.get(name, [])
+              "use_item": ["item"], "biomass_heal": ["amount"]}.get(name, [])
     if name in ("skill_check", "saving_throw"):          # last word(s) = difficulty
         words = rest.split()
         n = 2 if " ".join(words[-2:]).lower() == "nearly impossible" or \

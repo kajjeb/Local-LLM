@@ -132,6 +132,34 @@
           }
         }
       }
+    },
+    "biomass_healing": {
+      "cost": 6,
+      "effect": {},
+      "text": "Unlocks the biomass_heal action: spend Bio-Mass to heal, 2 HP per Bio-Mass for each rank. Taking the action lets a living foe strike.",
+      "qualitative": {
+        "11": {
+          "name": "Rapid Reconstruction",
+          "text": "Healing restores 2 more HP per Bio-Mass.",
+          "effect": {
+            "heal_bonus": 2
+          }
+        }
+      }
+    },
+    "biomass_regen": {
+      "cost": 8,
+      "effect": {},
+      "text": "Every fight round, burns 1 Bio-Mass to restore HP equal to its rank. Stops when you have no Bio-Mass.",
+      "qualitative": {
+        "11": {
+          "name": "Reserve Pump",
+          "text": "Regeneration restores 2 more HP per round.",
+          "effect": {
+            "regen_bonus": 2
+          }
+        }
+      }
     }
   },
   "locations": {
