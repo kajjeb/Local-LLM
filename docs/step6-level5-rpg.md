@@ -180,6 +180,7 @@ These three numbers decide the game master mode for step 2. Mode 2, the current 
 
 ### If something goes wrong
 - The page says "(game master unreachable)": LM Studio's server is off, or the `--model` ID is wrong.
+- `LM Studio said 400 ... does not match the expected peg-native format` (seen 2026-12-19 on Eli, once): gpt-oss wrote a garbled tool call and LM Studio couldn't read it. Not your fault and not a bad setup. The game now retries up to 3 times by itself (you'll see "trying again" in the terminal); if all 3 fail, send the same action again. The game keeps running either way, and `py scripts\test_rpg_retry.py` tests this with a fake server.
 - `Address already in use`: another copy is running; close it or add `--port 8001`.
 - `(stopped after 8 tool calls ...)`: the model got stuck calling tools. Type the action again, more plainly.
 - An old save from before the d20 rules starts a new game by itself.
