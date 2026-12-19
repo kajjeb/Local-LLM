@@ -40,7 +40,7 @@ TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
 DASH = "[\\s\u2010-\u2015-]+"                 # "twenty-two", also with the model's odd hyphens
 # "one" is left out on purpose: "one HP" is rarely a number claim, "one" is mostly the pronoun
 TOKEN = rf"\d+|(?:{TENS})(?:{DASH}(?:{ONES}|one))?|{ONES}|hundred|thousand"
-NUM = rf"(?<![\w-])({TOKEN})(?![\w-]*sided)(?:\s*/\s*({TOKEN}))?"   # not the 20 of "d20" or "20-sided"       # "10", "10/12", "twelve", "ten of twelve" is not matched
+NUM = rf"(?<![\w-])({TOKEN})\b(?![\w-]*sided)(?:\s*/\s*({TOKEN})\b)?"   # not the 20 of "d20" or "20-sided"       # "10", "10/12", "twelve", "ten of twelve" is not matched
 
 WORD_VALUES = {w: i for i, w in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "

@@ -130,5 +130,11 @@ class TestChecker(unittest.TestCase):
         self.bad("You pay 9 Bio-Mass.", halon(), [evo])
 
 
+    def test_sixteen_is_not_six(self):                  # false alarm seen on Eli 2026-12-19
+        self.ok("The bite leaves you at sixteen HP.", halon(hp=16, max_hp=24))
+        self.bad("The bite leaves you at six HP.", halon(hp=16, max_hp=24))
+        self.ok("You have fifteen hit points left.", halon(hp=15))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
