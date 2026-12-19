@@ -36,6 +36,8 @@ SUMMARY_EVERY = 10     # summarize after turn 10, 20, 30...
 KEEP_SUMMARIES = 3     # the last 3 summaries always go into the prompt
 MAX_ENTRIES = 8        # at most 8 lorebook cards per prompt
 MAX_ENTRIES_SAVED = 150
+MAX_EVENT_CARDS = 1    # per summary: fights and absorbs are in the summary already
+COMMON_KEY = 4         # a key shared by more than 4 cards ("ant", "attack") is too common to trigger one
 KINDS = ("person", "place", "promise", "event", "thing", "note")
 SKIP_WORDS = {"the", "and", "for", "with", "from", "into", "his", "her", "its", "who", "was"}
 
@@ -51,13 +53,38 @@ def book(state):
     return lb
 
 
+ONES = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen"
+TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
+# "7", "+3", "fourteen", "twenty-two", "a hundred" (the model uses all of them, even non-breaking hyphens)
+NUMBER = rf"(?:[+-]?\d+|(?:{TENS})(?:[\s\u2010-\u2015-]+(?:{ONES}))?|{ONES}|hundred|thousand|dozen)"
+GAME_WORDS = "|".join(checker.WORDS.values()) + r"|bio[- ]?mass|bonus|units?|strength|dexterity|constitution|intelligence|wisdom|charisma|hit dice"
+NEAR = r"(?:[\s,:=\u2010-\u2015'-]+[\w+]+){0,3}?[\s,:=\u2010-\u2015'-]+"
+
+
 def strip_numbers(text):
-    """Cut every sentence that has a number next to a game word ("HP 7", "gained
-    2 Bio-Mass", "level 3"). Numbers belong to the save file, not the lorebook."""
-    words = "|".join(checker.WORDS.values())
-    game_number = re.compile(rf"\d+\s*(?:{words})\b|(?:{words})\s*(?:is|of|at|to|now|:|=|-)*\s*\d+", re.I)
+    """Cut every sentence that has a number, in digits OR words ("twenty-two hit points",
+    "Strength to fourteen", "gaining 2 Bio-Mass", "+3 bonus"), within a few words of a game
+    word. Numbers belong to the save file, not the lorebook."""
+    game_number = re.compile(rf"\b{NUMBER}\b{NEAR}(?:{GAME_WORDS})\b|\b(?:{GAME_WORDS})\b{NEAR}{NUMBER}\b", re.I)
     keep = [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s and not game_number.search(s)]
     return " ".join(keep)
+
+
+def in_world(state, name):
+    """Is this name a place in the world file? Python owns the map: the model may not invent places."""
+    low = name.lower()
+    return any(low == v["name"].lower() or low == k.replace("_", " ") for k, v in state["world"]["locations"].items())
+
+
+def tidy(state):
+    """Clean the lorebook (also old saves): re-cut numbers, drop places the model invented.
+    Safe to run every turn: a second run changes nothing."""
+    lb = book(state)
+    for sm in lb["summaries"]:
+        sm["text"] = strip_numbers(sm["text"]) or "(details left out)"
+    for e in lb["entries"]:
+        e["notes"] = strip_numbers(e["notes"])
+    lb["entries"] = [e for e in lb["entries"] if not (e["kind"] == "place" and not e["facts"] and not in_world(state, e["name"]))]
 
 
 def _keys(name, extra=()):
@@ -137,9 +164,14 @@ Read the turns below and answer with JSON only, no other text, in this shape:
 {"summary": "3-5 sentences: what happened in these turns, in past tense",
  "entries": [{"kind": "person|place|promise|event|thing", "name": "short name",
               "keys": ["2-4 lowercase trigger words"], "text": "1-2 sentences", "done": false}]}
-Make an entry for each person met, place visited, promise or deal made (by or to the player),
-important event, and special item. For a promise that was kept or broken, set "done": true.
-Never write numbers for HP, Bio-Mass, XP, levels, AC or damage: the game keeps those.
+Make an entry for each NEW person met, promise or deal made (by or to the player), and special
+item. Places: only places that are already in the known entries, never invent a place name.
+Event entries: at most ONE, and only for a lasting change (a death, a big discovery). Fights,
+absorbing, evolving, resting and walking are NOT entries: the summary covers them.
+Use the same name for the same thing, never a second entry. For a promise that was kept or
+broken, set "done": true. Give each entry 2-4 SPECIFIC keys (a name, not "attack" or "ant").
+Never write numbers for HP, Bio-Mass, XP, levels, strength, bonuses or damage, not even in
+words ("four", "twenty-two"): the game keeps those.
 Known entries (update them by using the same name): """
 
 
@@ -158,6 +190,7 @@ def maybe_summarize(state, ask=None, every=SUMMARY_EVERY, report=None):
     Returns a short line saying what it did, or "" when it wasn't time yet."""
     lb = book(state)
     lb["every"] = every
+    tidy(state)
     python_facts(state)                         # cheap, so every turn
     if state["turn"] - lb["summarized_to"] < every or not lb["journal"]:
         return ""
@@ -177,8 +210,16 @@ def maybe_summarize(state, ask=None, every=SUMMARY_EVERY, report=None):
                 report(f"  [lorebook] model summary failed ({str(e)[:80]}), Python writes it")
     if data:
         summary = strip_numbers(data["summary"]) or python_summary(state, first, last)
+        events = 0
         for e in data.get("entries", [])[:15]:
             if isinstance(e, dict) and e.get("name"):
+                kind = str(e.get("kind", "thing")).lower()
+                if kind == "place" and not in_world(state, str(e["name"])):
+                    continue                    # Python owns the map
+                if kind == "event":
+                    events += 1
+                    if events > MAX_EVENT_CARDS:
+                        continue                # the summary already tells what happened
                 add_entry(state, str(e.get("kind", "thing")).lower(), e["name"], e.get("text", ""),
                           e.get("keys") or [], done=e.get("done", False))
     else:
@@ -198,11 +239,16 @@ def pick(state, player_text):
     last_story = lb["journal"][-1]["story"] if lb["journal"] else ""
     look_in = " ".join([player_text, here["name"], last_story, *here.get("npcs", []),
                         *(e["name"] for e in here["enemies"])]).lower()
+    count = {}                                    # how many cards use each key
+    for e in lb["entries"]:
+        for k in e["keys"]:
+            count[k] = count.get(k, 0) + 1
     always, hits = [], []
     for e in lb["entries"]:
+        keys = [k for k in e["keys"] if count[k] <= COMMON_KEY or k == e["name"].lower()]
         if e["kind"] in ("promise", "note") and not e["done"]:
             always.append(e)
-        elif any(re.search(rf"\b{re.escape(k)}\b", look_in) for k in e["keys"]):
+        elif any(re.search(rf"\b{re.escape(k)}\b", look_in) for k in keys):
             hits.append(e)
     hits.sort(key=lambda e: e.get("last_turn", 0), reverse=True)
     return (always + hits)[:MAX_ENTRIES]

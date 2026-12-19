@@ -105,6 +105,53 @@ class TestLorebook(unittest.TestCase):
         old.pop("lorebook", None)
         self.assertEqual(lore.prompt_block(old, "hello"), ("", []))
 
+    # ---- found in a real 88-turn game on Eli (2026-12-19)
+
+    def test_number_words_are_cut_too(self):
+        for story in ("The wolf reduced the player to twenty\u2011two hit points.",
+                      "They evolved a dense core, increasing Strength to fourteen.",
+                      "The player absorbed it, gaining eight units of Bio\u2011Mass.",
+                      "The slam dealt nine damage and added a +3 bonus."):
+            self.assertEqual(lore.strip_numbers(story), "", story)
+        keep = "The player healed to full hit points. Lisa accepted the pelt. They fought for two turns."
+        self.assertEqual(lore.strip_numbers(keep), keep)           # no number next to a game word
+
+    def test_model_cannot_invent_places(self):
+        answer = json.dumps({"summary": "Halon rested.", "entries": [
+            {"kind": "place", "name": "Bright Clearing", "keys": ["bright"], "text": "Warm grass."},
+            {"kind": "place", "name": "Fox Clearing", "keys": ["fox"], "text": "Lisa rested here."}]})
+        self.state["player"]["location"] = "fox_clearing"
+        play(self.state, 10, ask=lambda msgs: answer)
+        names = [e["name"] for e in lore.book(self.state)["entries"]]
+        self.assertNotIn("Bright Clearing", names)
+        self.assertIn("Fox Clearing", names)
+
+    def test_only_one_event_card_per_summary(self):
+        events = [{"kind": "event", "name": f"Fight {i}", "keys": [f"fight{i}"], "text": "A fight."} for i in range(5)]
+        play(self.state, 10, ask=lambda msgs: json.dumps({"summary": "Fights.", "entries": events}))
+        self.assertEqual(sum(e["kind"] == "event" for e in lore.book(self.state)["entries"]), lore.MAX_EVENT_CARDS)
+
+    def test_too_common_keys_do_not_trigger(self):
+        for i in range(6):                              # six cards all keyed "ant"
+            lore.add_entry(self.state, "thing", f"Ant thing {i}", "x", keys=["ant"])
+        lore.add_entry(self.state, "person", "Lisa", "shy", keys=["fox"])
+        _, names = lore.prompt_block(self.state, "I attack the ant")
+        self.assertFalse([n for n in names if n.startswith("Ant thing")])
+        _, names = lore.prompt_block(self.state, "I talk to Lisa")
+        self.assertIn("Lisa", names)
+
+    def test_tidy_cleans_an_old_save(self):
+        lb = lore.book(self.state)
+        lb["summaries"].append({"turns": "1-3", "by": "the model",
+                                "text": "Halon met Lisa. He now has twenty hit points."})
+        lore.add_entry(self.state, "place", "Sun-kissed Clearing", "Warm.")
+        lore.tidy(self.state)
+        self.assertEqual(lb["summaries"][0]["text"], "Halon met Lisa.")
+        self.assertNotIn("Sun-kissed Clearing", [e["name"] for e in lb["entries"]])
+        before = json.dumps(lb, sort_keys=True)
+        lore.tidy(self.state)                           # running it twice changes nothing
+        self.assertEqual(json.dumps(lb, sort_keys=True), before)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
