@@ -194,6 +194,14 @@ The magic packet can't travel over the internet or Tailscale: it only works insi
 - In the cloud only, not on Eli: `test_rpg_web_access.py` (8 tests: lock, wrong key, right key and cookie, local-only names, key file, magic packet). The play window ran with `--host 0.0.0.0`; a phone-sized browser (Pixel 7 view) opened the key link, was sent to the plain address, and the game loaded.
 - Not tested: the BIOS and Windows WoL settings, the firewall rule, LM Studio's JIT and TTL switches, a real phone, Tailscale. Those need Eli.
 
+## Results on Eli (2026-12-19)
+- **B2, first turn after a fresh start:** the model loaded in the normal time and a turn from the phone ran as normal. Karl saw the model working in LM Studio.
+- **C3, game on the phone over home Wi-Fi:** works.
+- **C4, mobile data (Wi-Fi off):** the page fails to open, as it should.
+- **C4, plain address without the key (private tab):** not tried yet.
+- **Part A (wake from sleep) and B3 (start at login):** not reported yet.
+- **Part D (outside home):** not chosen yet.
+
 ## Sources (checked 2026-12-18)
 - LM Studio: [headless / run on login](https://lmstudio.ai/docs/developer/core/headless), [JIT, TTL and auto-evict](https://lmstudio.ai/docs/app/api/ttl-and-auto-evict), [llmster](https://lmstudio.ai/docs/developer/core/headless_llmster)
 - ASRock B650M Pro RS BIOS guide, ACPI page: [manualowl.com](https://www.manualowl.com/m/ASRock/B650M-Pro-RS/Manual/702704?page=52)
