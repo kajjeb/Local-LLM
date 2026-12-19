@@ -65,6 +65,13 @@
           "effect": {
             "absorb_bonus": 4
           }
+        },
+        "21": {
+          "name": "Gut Furnace Prime",
+          "text": "Absorbing gives 8 more Bio-Mass.",
+          "effect": {
+            "absorb_bonus": 8
+          }
         }
       }
     },
@@ -82,6 +89,13 @@
           "effect": {
             "natural_armor": 2
           }
+        },
+        "21": {
+          "name": "Adamant Membrane",
+          "text": "Natural armor +3 more.",
+          "effect": {
+            "natural_armor": 3
+          }
         }
       }
     },
@@ -97,6 +111,13 @@
           "text": "Slam damage +3 more (acid).",
           "effect": {
             "damage_bonus": 3
+          }
+        },
+        "21": {
+          "name": "Dissolving Strike",
+          "text": "Slam damage +4 more (acid).",
+          "effect": {
+            "damage_bonus": 4
           }
         }
       }
@@ -114,6 +135,14 @@
           "effect": {
             "ability:CON": 2
           }
+        },
+        "21": {
+          "name": "Core of Mass",
+          "text": "Strength +2 and max HP +10.",
+          "effect": {
+            "ability:STR": 2,
+            "max_hp": 10
+          }
         }
       }
     },
@@ -130,6 +159,13 @@
           "effect": {
             "skill:Hide": 6
           }
+        },
+        "21": {
+          "name": "Perfect Mimicry",
+          "text": "Hide +8 more.",
+          "effect": {
+            "skill:Hide": 8
+          }
         }
       }
     },
@@ -144,6 +180,13 @@
           "effect": {
             "heal_bonus": 2
           }
+        },
+        "21": {
+          "name": "Flesh Reweave",
+          "text": "Healing restores 3 more HP per Bio-Mass.",
+          "effect": {
+            "heal_bonus": 3
+          }
         }
       }
     },
@@ -157,6 +200,13 @@
           "text": "Regeneration restores 2 more HP per round.",
           "effect": {
             "regen_bonus": 2
+          }
+        },
+        "21": {
+          "name": "Deep Reserve",
+          "text": "Regeneration restores 3 more HP per round.",
+          "effect": {
+            "regen_bonus": 3
           }
         }
       }
@@ -308,6 +358,31 @@
       "text": "Soft glowing moss. Use it to heal about 1d6+1 HP.",
       "use": {
         "heal": "1d6+1"
+      }
+    }
+  },
+  "class_steps": {
+    "11": {
+      "name": "Mythical Step",
+      "text": "Race and class go Mythical. Digestion Unbound: absorbing gives 50% more Bio-Mass. One more waiting adaptation offer. One more feat slot.",
+      "cost": 1000,
+      "difficulty": "challenging",
+      "effect": {
+        "absorb_pct": 50,
+        "offer_slots": 1,
+        "feat_points": 1
+      }
+    },
+    "21": {
+      "name": "Mythical Step II",
+      "text": "A second change of kind. Absorbing gives 50% more again. One more waiting adaptation offer. One more feat slot. Max HP +20.",
+      "cost": 10000,
+      "difficulty": "formidable",
+      "effect": {
+        "absorb_pct": 50,
+        "offer_slots": 1,
+        "feat_points": 1,
+        "max_hp": 20
       }
     }
   }

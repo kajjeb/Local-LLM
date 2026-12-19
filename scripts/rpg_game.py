@@ -63,11 +63,12 @@ def load_game(fresh):
                 state["ground"] = fresh["ground"]
                 state["player"].setdefault("inventory", {})
             fresh_evos = json.loads(WORLD_FILE.read_text(encoding="utf-8"))["evolutions"]
+            state["world"].setdefault("class_steps", json.loads(WORLD_FILE.read_text(encoding="utf-8"))["class_steps"])
             for k, v in fresh_evos.items():                         # evolutions added since the save was made
                 state["world"]["evolutions"].setdefault(k, v)
             for k, v in state["world"]["evolutions"].items():      # save from before rank-11 traits: add them
-                if "qualitative" in fresh_evos.get(k, {}):
-                    v.setdefault("qualitative", fresh_evos[k]["qualitative"])
+                for rank, q in fresh_evos.get(k, {}).get("qualitative", {}).items():
+                    v.setdefault("qualitative", {}).setdefault(rank, q)
             p = state["player"]
             if "feats" not in p:                          # save from before feats: give the slots owed
                 p["feats"], p["feat_points"] = [], R.feat_slots(p["level"])
@@ -343,6 +344,7 @@ def t_absorb(state, target):
     p = state["player"]
     live["absorbed"] = True
     gain = e["biomass"] + p.get("absorb_bonus", 0)
+    gain += gain * p.get("absorb_pct", 0) // 100          # Mythical Step: +50% each time
     p["biomass"] += gain
     out = {"absorbed": e["name"], "biomass_gained": gain}
     trait = e.get("trait")
@@ -401,6 +403,50 @@ def t_evolve(state, name):
             "next_rank_costs": rank_cost(evos[key], rank + 1),
             "qualitative_trait": new_trait,
             "you": status(state)}
+
+
+def class_steps(state):
+    """The Mythical Steps of the world file (levels 11, 21, 31...), as the sheet and /step see them."""
+    p = state["player"]
+    out = []
+    for lvl, s in sorted(state["world"].get("class_steps", {}).items(), key=lambda kv: int(kv[0])):
+        out.append({"level": int(lvl), "name": s["name"], "text": s["text"], "cost": s["cost"],
+                    "difficulty": s["difficulty"], "taken": int(lvl) in p.get("steps_taken", []),
+                    "available": p["level"] >= int(lvl) and int(lvl) not in p.get("steps_taken", [])})
+    return out
+
+
+def take_class_step(state):
+    """The PLAYER takes the next Mythical Step they qualify for (/step or the sheet), never the model.
+    A class feature at a set level, 3.5 style, repeating every 10 levels. It costs Bio-Mass and a
+    Fortitude save (the book shows a real collapse risk, ch 202). Fail: you lose a quarter of your
+    Bio-Mass, nothing is paid, and you can try again after a rest. Success: the effect in the world file."""
+    p = state["player"]
+    todo = [s for s in class_steps(state) if s["available"]]
+    if not todo:
+        later = [s for s in class_steps(state) if not s["taken"]]
+        return {"error": "no Mythical Step to take" + (f" (the next one is at level {later[0]['level']})" if later else "")}
+    s = todo[0]
+    if p.get("step_failed"):
+        return {"error": "your body is still recovering from the failed step: rest in a safe place first"}
+    if p["biomass"] < s["cost"]:
+        return {"error": f"{s['name']} costs {s['cost']} Bio-Mass, you have {p['biomass']}"}
+    dc = R.DIFFICULTY[s["difficulty"]]
+    chk = R.check(R.save_bonus(p, "fortitude"), dc)
+    if not chk["success"]:
+        lost = p["biomass"] // 4
+        p["biomass"] -= lost
+        p["step_failed"] = True
+        log(state, f"{s['name']} failed, lost {lost} Bio-Mass")
+        return {"step": s["name"], "success": False, "fortitude_save": chk["roll"], "lost_bio_mass": lost,
+                "note": "nothing was paid; rest in a safe place, then try again"}
+    p["biomass"] -= s["cost"]
+    p.setdefault("steps_taken", []).append(s["level"])
+    R.apply_effect(p, state["world"]["class_steps"][str(s["level"])]["effect"])
+    p["traits"].append({"name": s["name"], "text": s["text"]})
+    log(state, f"took {s['name']} (level {s['level']})")
+    return {"step": s["name"], "success": True, "fortitude_save": chk["roll"], "paid_bio_mass": s["cost"],
+            "gains": s["text"]}
 
 
 def t_inventory(state):
@@ -465,6 +511,7 @@ def t_rest(state):
     if not loc["safe"]:
         return {"error": f"{loc['name']} isn't safe enough to rest"}
     p["hp"] = p["max_hp"]
+    p.pop("step_failed", None)                            # a failed Mythical Step may be tried again after a rest
     log(state, f"rested at {loc['name']}")
     return {"rested": True, "you": status(state)}
 
@@ -754,6 +801,7 @@ def after_turn(state, player_text, story, url=None, model=None, report=None, eve
 
 HELP = """Type what Halon does, in your own words. Commands:
   /sheet   character sheet                       /train <skill>  spend a skill point   /raise <STR..> spend an ability point
+  /step    take the Mythical Step (levels 11, 21...)
   /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
   /log     recent events                         /help  this text      /quit  save and leave
   /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it"""
@@ -815,12 +863,17 @@ def main():
     ap.add_argument("--no-lore", action="store_true", help="no lorebook in the prompt (to compare)")
     ap.add_argument("--lore-every", type=int, default=lore.SUMMARY_EVERY,
                     help="summarize every N turns (default 10; 3 is handy for a test)")
+    ap.add_argument("--xp", type=int, help="TEST ONLY: set your XP at the start (levels up as needed)")
     ap.add_argument("--seed", type=int, help="fixed dice, for repeatable tests")
     a = ap.parse_args()
     if a.seed is not None:
         random.seed(a.seed)
 
     state = load_game(a.new)
+    if a.xp:                                       # a test shortcut, so you can reach level 11 without 55,000 XP
+        state["player"]["xp"] = a.xp
+        level_up(state)
+        save_game(state)
     print(f"== {state['world']['title']} ==  (save: {SAVE_FILE})")
     print(MANUAL_HELP if a.manual else HELP)
     history = []                                   # past turns: player text + story only
@@ -843,12 +896,19 @@ def main():
             continue
         if line in ("/sheet", "/state"):
             print(sheet_text(state["player"]))
+            for s in class_steps(state):
+                if s["available"]:
+                    print(f"Mythical Step ready: {s['name']} costs {s['cost']} Bio-Mass, Fortitude save {s['difficulty']} (type /step)")
             continue
         if line in ("/inv", "/inventory"):
             print(json.dumps(t_inventory(state), indent=1))
             continue
         if line.startswith("/raise"):
             print(R.raise_ability(state["player"], line[6:]))
+            save_game(state)
+            continue
+        if line == "/step":
+            print(json.dumps(take_class_step(state), indent=1))
             save_game(state)
             continue
         if line == "/feats":

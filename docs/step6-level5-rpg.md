@@ -499,6 +499,21 @@ Old saves get the two evolutions when they load. The dice report shows `Biomass 
 
 _(did healing and regeneration feel useful or too cheap, any odd numbers)_
 
+## Step 12: Mythical Step (level 11, 21...) and rank 21 traits
+
+Karl's rule: the big "qualitative" jumps **repeat every 10**. Two tables in `scripts/rpg_worlds/slime_forest.json`, so a later step is one more block of data:
+
+- **Mythical Step** (`class_steps`): a 3.5-style class feature at **character level 11, 21, 31...** (the book's Devourer class and Slime race went Mythical at level 11, ch 202-203). You take it **yourself** when you reach the level (`/step`, or the **Take the step** button on the Character tab). It costs Bio-Mass (1000 at level 11, 10000 at 21) and a **Fortitude save** (challenging DC 20 at 11, formidable DC 25 at 21). **Fail:** you lose a quarter of your Bio-Mass, nothing is paid, and you may try again after a rest in a safe place. **Success** at level 11 (Mythical Step): absorbing gives **+50% Bio-Mass**, **+1 feat slot**, +1 waiting adaptation offer (stored for the coming adaptation system, nothing uses it yet), and a trait on your sheet. Level 21 (Mythical Step II): another +50% absorb, +1 feat slot, +1 offer slot, +20 max HP. The numbers are ours; the book only gives the level 11 idea.
+- **Rank traits repeat too:** every evolution now has a trait at **rank 11 and rank 21** (for example Acid Spit: Corrosive Film, then Dissolving Strike). Rank 31 later is one more line per evolution.
+
+Tests, no model: `py scripts\\test_rpg_mythical.py` (9 tests).
+
+**Short test on Eli (3 minutes):** a real level 11 needs 55,000 XP, so there is a test switch: `py scripts\\rpg_game.py --manual --new --xp 55000`. Type `/sheet`: it says `Mythical Step ready`. Type `/step`: with 0 Bio-Mass it refuses (needs 1000). To get Bio-Mass quickly, open `scripts\\rpg_saves\\save.json` in a text editor, change `"biomass": 0` to `"biomass": 5000`, save, and start again without `--new` (`--manual`). `/step` now shows the save roll. Failing is a normal outcome (a Fortitude of +4 against DC 20): `/sheet` shows a quarter of the Bio-Mass gone, a second `/step` says rest first. `rest` at the Spawn Pool and try again. After success, `/sheet` shows Mythical Step in Traits and an extra feat slot.
+
+### Results (Karl, on Eli)
+
+_(did the step work, was the price and the risk about right)_
+
 ## Fix: one request, one action
 
 On Eli (2026-12-19) you typed `move to path` and the model also attacked and absorbed an ant on its own, because the tools let it. The game master prompt now says: do only what the player's last message asks, never move, attack, absorb, evolve or rest on your own. Test (no model): `py scripts\\test_rpg_prompt.py`. It only checks the rule is in the prompt; the real test is on Eli: type `move to path` a few times and see that nothing else happens. A prompt rule is not a lock, so if it still acts alone, the next step is a code limit on state-changing tools per turn. A "grind mode" (let the model chain moves on purpose, for example "grind ants until level 3") is a good later idea, as you said.

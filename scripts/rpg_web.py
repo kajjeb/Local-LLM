@@ -82,6 +82,7 @@ def sheet(state):
         "summary": R.summary(p),
         "bab": R.bab(p),
         "feat_choices": R.feat_choices(p),
+        "class_steps": game.class_steps(state),
         "skill_names": list(R.SKILLS),
         "status_line": game.status_line(state),
         "skills": [{"name": s, "ability": ab, "trained_only": tr, "class_skill": R.is_class_skill(p, s),
@@ -173,6 +174,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = R.raise_ability(st["player"], str(body.get("ability", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"raise": result})
+        if self.path == "/api/step":                      # YOU take the Mythical Step
+            result = game.take_class_step(st)
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"step": result})
         if self.path == "/api/feat":                      # YOU choose feats too
             text = str(body.get("feat", "")) + " " + str(body.get("skill", ""))
             result = R.take_feat(st["player"], text)
