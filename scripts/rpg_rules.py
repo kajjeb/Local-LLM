@@ -64,7 +64,7 @@ def ac(p):
 
 
 def attack_bonus(p):
-    return bab(p) + mod(p["abilities"]["STR"]) + (1 if has_feat(p, "Weapon Focus (slam)") else 0)
+    return bab(p) + mod(p["abilities"]["STR"]) + (1 if has_feat(p, "Weapon Focus (slam)") else 0) + p.get("attack_bonus", 0)
 
 
 def damage_bonus(p):

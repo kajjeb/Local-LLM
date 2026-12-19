@@ -29,7 +29,7 @@ class TestSteps(unittest.TestCase):
             random.seed(seed)
             st2 = at_level(11)
             hp_before = st2["player"]["max_hp"]
-            r = game.take_class_step(st2)
+            r = game.take_class_step(st2, "bulwark")
             if r["success"]:
                 break
         self.assertTrue(r["success"])
@@ -37,7 +37,7 @@ class TestSteps(unittest.TestCase):
         self.assertEqual(p["biomass"], 10 ** 6 - 1000)
         self.assertEqual(p["absorb_pct"], 50)
         self.assertEqual(p["offer_slots"], 1)
-        self.assertEqual(p["max_hp"], hp_before + 10)
+        self.assertEqual(p["max_hp"], hp_before + 10 + 20)           # the step's +10 and Bulwark's +20
         self.assertEqual(p["steps_taken"], [11])
         self.assertIn("Mythical Step", [t["name"] for t in p["traits"]])
         self.assertIn("error", game.take_class_step(st2))    # level 21 not reached
@@ -47,27 +47,27 @@ class TestSteps(unittest.TestCase):
             random.seed(seed)
             st = at_level(11, 4000)
             st["player"]["abilities"]["CON"] = 1             # a hopeless save: only a natural 20 passes
-            r = game.take_class_step(st)
+            r = game.take_class_step(st, "bulwark")
             if not r["success"]:
                 break
         self.assertEqual(r["lost_bio_mass"], 1000)
         self.assertEqual(st["player"]["biomass"], 3000)
         self.assertNotIn("steps_taken", st["player"])
-        self.assertIn("rest", game.take_class_step(st)["error"])
+        self.assertIn("rest", game.take_class_step(st, "bulwark")["error"])
         self.assertTrue(st["player"].get("step_failed"))
         game.t_rest(st)                                      # the Spawn Pool is safe
         self.assertNotIn("step_failed", st["player"])
 
     def test_too_poor(self):
         st = at_level(11, 999)
-        self.assertIn("costs 1000", game.take_class_step(st)["error"])
+        self.assertIn("costs 1000", game.take_class_step(st, "bulwark")["error"])
         self.assertEqual(st["player"]["biomass"], 999)
 
     def test_repeats_at_21(self):
         random.seed(1)
         st = at_level(21, 10 ** 7)
         st["player"]["abilities"]["CON"] = 40                # make the saves safe
-        a = game.take_class_step(st)
+        a = game.take_class_step(st, "stalker")
         b = game.take_class_step(st)
         self.assertEqual((a["step"], b["step"]), ("Mythical Step", "Mythical Step II"))
         self.assertEqual(st["player"]["steps_taken"], [11, 21])
@@ -93,6 +93,72 @@ class TestSteps(unittest.TestCase):
         finally:
             game.SAVE_FILE.unlink(missing_ok=True)
         self.assertEqual(len(game.class_steps(loaded)), 2)
+
+
+class TestForms(unittest.TestCase):
+    def take(self, form, level=11):
+        for seed in range(100):
+            random.seed(seed)
+            st = at_level(level)
+            r = game.take_class_step(st, form)
+            if r.get("success"):
+                return st, r
+        raise AssertionError("no seed passed the save")
+
+    def test_must_choose_a_form_and_nothing_is_rolled(self):
+        st = at_level(11)
+        r = game.take_class_step(st)
+        self.assertIn("choose a form", r["error"])
+        self.assertEqual(set(r["forms"]), {"bulwark", "stalker", "mender"})
+        self.assertIn("choose a form", game.take_class_step(st, "wizard")["error"])
+        self.assertEqual((st["player"]["biomass"], st["player"].get("step_failed")), (10 ** 6, None))
+
+    def test_bulwark(self):
+        st = at_level(11)
+        p = st["player"]
+        ac, con = R.ac(p), p["abilities"]["CON"]
+        st, r = self.take("Bulwark Form")                    # the full name works too
+        p = st["player"]
+        self.assertEqual(r["form"], "Bulwark Form")
+        self.assertEqual((R.ac(p), p["abilities"]["CON"]), (ac + 3, con + 2))
+        self.assertEqual(p["step_forms"], {"11": "bulwark"})
+        self.assertIn("Bulwark Form", [t["name"] for t in p["traits"]])
+
+    def test_stalker_attacks_better(self):
+        base = at_level(11)["player"]
+        st, _ = self.take("stalk")                            # a short start of the id works
+        p = st["player"]
+        self.assertEqual(R.attack_bonus(p), R.attack_bonus(base) + 2)
+        self.assertEqual(R.damage_bonus(p), R.damage_bonus(base) + 3)
+        self.assertEqual(R.skill_total(p, "Hide"), R.skill_total(base, "Hide") + 4)
+
+    def test_mender_heals_better(self):
+        st, _ = self.take("mender")
+        self.assertEqual(game.heal_per_bio(st["player"]), 4)
+        st["player"]["evolutions"].append("biomass_healing")
+        self.assertEqual(game.heal_per_bio(st["player"]), 2 + 4)
+
+    def test_sheet_view_shows_the_forms(self):
+        st = at_level(11)
+        step = game.class_steps(st)[0]
+        self.assertEqual([f["id"] for f in step["forms"]], ["bulwark", "stalker", "mender"])
+        self.assertEqual(game.class_steps(st)[1]["forms"], [])            # level 21: no forms yet
+
+    def test_old_save_took_the_step_without_a_form(self):
+        st = at_level(11)
+        p = st["player"]
+        p["steps_taken"] = [11]                              # a step taken before forms existed
+        self.assertTrue(game.class_steps(st)[0]["needs_form"])
+        bio = p["biomass"]
+        self.assertIn("choose one of", game.choose_form(st, "wizard")["error"])
+        r = game.choose_form(st, "mender")
+        self.assertEqual(r["form"], "Mender Form")
+        self.assertEqual(p["biomass"], bio)                  # free
+        self.assertFalse(game.class_steps(st)[0]["needs_form"])
+        self.assertIn("error", game.choose_form(st, "mender"))             # only once
+
+    def test_choose_form_with_nothing_waiting(self):
+        self.assertIn("error", game.choose_form(game.new_game(), "bulwark"))
 
 
 class TestRank21(unittest.TestCase):

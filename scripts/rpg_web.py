@@ -186,7 +186,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             game.save_game(st)
             return self.send(200, sheet(st) | {"fuse": result})
         if self.path == "/api/step":                      # YOU take the Mythical Step
-            result = game.take_class_step(st)
+            result = game.choose_form(st, str(body.get("form", ""))) if body.get("choose") else \
+                game.take_class_step(st, str(body.get("form", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"step": result})
         if self.path == "/api/feat":                      # YOU choose feats too

@@ -87,7 +87,7 @@ const VIEWS = {
       <tr><th>Bio-Mass</th><td>${p.biomass}</td></tr>
     </table>
     <h2>Abilities</h2>${p.ability_points > 0 ? `<p class="note">${p.ability_points} ability point${p.ability_points === 1 ? "" : "s"} to spend: press + under an ability.</p>` : ""}${raiseMsg ? `<p class="note">${esc(raiseMsg)}</p>` : ""}<table class="abil"><tr>${Object.entries(p.abilities).map(([a, v]) => `<td><b>${a}</b><br>${v} <span class="note">(${sg(Math.floor((v - 10) / 2))})</span>${p.ability_points > 0 ? `<br><button class="plus" data-ability="${a}">+</button>` : ""}</td>`).join("")}</tr></table>
-    ${S.class_steps.some(s => s.available || s.taken) || stepMsg ? `<h2>Mythical Step</h2>${stepMsg ? `<p class="note">${esc(stepMsg)}</p>` : ""}` + S.class_steps.filter(s => s.available || s.taken).map(s => s.taken ? `<span class="tag owned">${esc(s.name)} (level ${s.level}) ✓</span>` : `<p><b>${esc(s.name)}</b> is ready (level ${s.level}). ${esc(s.text)}<br><span class="note">Costs ${s.cost} Bio-Mass and a Fortitude save (${esc(s.difficulty)}). Failing loses a quarter of your Bio-Mass; rest, then try again.</span><br><button class="plus" data-step="1">Take the step</button></p>`).join("") : ""}
+    ${S.class_steps.some(s => s.available || s.taken) || stepMsg ? `<h2>Mythical Step</h2>${stepMsg ? `<p class="note">${esc(stepMsg)}</p>` : ""}` + S.class_steps.filter(s => s.available || s.taken).map(s => s.taken ? `<span class="tag owned">${esc(s.name)} (level ${s.level}) ✓${s.form ? ": " + esc(s.forms.find(f => f.id === s.form).name) : ""}</span>` + (s.needs_form ? `<p class="note">Choose a form for this step (free):</p>` + s.forms.map(f => `<p><b>${esc(f.name)}</b><br><span class="note">${esc(f.text)}</span><br><button class="plus" data-form="${f.id}">Choose ${esc(f.name)}</button></p>`).join("") : "") : `<p><b>${esc(s.name)}</b> is ready (level ${s.level}). ${esc(s.text)}<br><span class="note">Costs ${s.cost} Bio-Mass and a Fortitude save (${esc(s.difficulty)}). Failing loses a quarter of your Bio-Mass; rest, then try again.${s.forms.length ? " Pick one form, like a prestige class:" : ""}</span></p>` + (s.forms.length ? s.forms.map(f => `<p><b>${esc(f.name)}</b><br><span class="note">${esc(f.text)}</span><br><button class="plus" data-step="${f.id}">Take the step as ${esc(f.name)}</button></p>`).join("") : `<p><button class="plus" data-step="1">Take the step</button></p>`)).join("") : ""}
     ${p.feats.length || p.feat_points > 0 ? `<h2>Feats</h2>` : ""}${p.feat_points > 0 ? `<p class="note">${p.feat_points} feat${p.feat_points === 1 ? "" : "s"} to choose (you get one at level 1 and at levels 3, 6, 9...).</p>` : ""}${featMsg ? `<p class="note">${esc(featMsg)}</p>` : ""}
     ${p.feats.map(f => `<span class="tag owned">${esc(f)}</span>`).join("")}
     ${p.feat_points > 0 ? "<table>" + S.feat_choices.map(f => `<tr><td class="${f.locked ? "cant" : ""}"><b>${esc(f.name)}</b>${f.taken ? " ✓" : ""}<br><span class="note">${esc(f.text)}${f.locked ? " <b>(" + esc(f.locked) + ")</b>" : ""}</span></td><td>${f.locked ? "" : f.needs_skill ? `<select id="focusSkill">${S.skill_names.map(n => `<option>${esc(n)}</option>`).join("")}</select> ` : ""}${f.locked ? "" : `<button class="plus" data-feat="${esc(f.name)}">Take</button>`}</td></tr>`).join("") + "</table>" : ""}
@@ -151,10 +151,12 @@ function render() {
 }
 
 document.getElementById("sheet").onclick = async e => {
-  if (e.target.dataset && e.target.dataset.step && !busy) {
-    const r = await fetch("/api/step", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"});
+  const formChoice = e.target.dataset && e.target.dataset.form;
+  if (((e.target.dataset && e.target.dataset.step) || formChoice) && !busy) {
+    const st = e.target.dataset.step;
+    const r = await fetch("/api/step", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(formChoice ? {choose: true, form: formChoice} : {form: st === "1" ? "" : st})});
     S = await r.json();
-    stepMsg = S.step.error ? "⚠ " + S.step.error : S.step.success ? `${S.step.step} taken! (${S.step.fortitude_save})` : `The step failed (${S.step.fortitude_save}): you lost ${S.step.lost_bio_mass} Bio-Mass. Rest, then try again.`;
+    stepMsg = S.step.error ? "⚠ " + S.step.error : !S.step.step ? `You chose ${S.step.form}.` : S.step.success ? `${S.step.step} taken${S.step.form ? " as " + S.step.form : ""}! (${S.step.fortitude_save})` : `The step failed (${S.step.fortitude_save}): you lost ${S.step.lost_bio_mass} Bio-Mass. Rest, then try again.`;
     render();
     return;
   }

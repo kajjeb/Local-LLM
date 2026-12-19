@@ -420,13 +420,47 @@ def class_steps(state):
     p = state["player"]
     out = []
     for lvl, s in sorted(state["world"].get("class_steps", {}).items(), key=lambda kv: int(kv[0])):
+        taken = int(lvl) in p.get("steps_taken", [])
+        chosen = p.get("step_forms", {}).get(lvl)
         out.append({"level": int(lvl), "name": s["name"], "text": s["text"], "cost": s["cost"],
-                    "difficulty": s["difficulty"], "taken": int(lvl) in p.get("steps_taken", []),
-                    "available": p["level"] >= int(lvl) and int(lvl) not in p.get("steps_taken", [])})
+                    "difficulty": s["difficulty"], "taken": taken,
+                    "available": p["level"] >= int(lvl) and not taken,
+                    "forms": [{"id": k, "name": v["name"], "text": v["text"]} for k, v in s.get("forms", {}).items()],
+                    "form": chosen, "needs_form": bool(s.get("forms")) and taken and not chosen})
     return out
 
 
-def take_class_step(state):
+def find_form(step, text):
+    """'bulwark', 'Bulwark Form' or 'bul' -> the form id of this step (None if unclear)."""
+    t = text.lower().strip()
+    hits = [k for k, v in step.get("forms", {}).items() if t and (t == k or t == v["name"].lower() or k.startswith(t))]
+    return hits[0] if len(hits) == 1 else None
+
+
+def add_form(state, level, fid):
+    """Give the chosen form (like a prestige class): its bonuses and a trait on the sheet."""
+    p = state["player"]
+    form = state["world"]["class_steps"][str(level)]["forms"][fid]
+    R.apply_effect(p, form["effect"])
+    p["traits"].append({"name": form["name"], "text": form["text"]})
+    p.setdefault("step_forms", {})[str(level)] = fid
+    log(state, f"chose {form['name']} at the Mythical Step (level {level})")
+    return form
+
+
+def choose_form(state, text):
+    """A step taken before forms existed has no form yet: choose one now, free (no price, no save)."""
+    todo = [s for s in class_steps(state) if s["needs_form"]]
+    if not todo:
+        return {"error": "no Mythical Step is waiting for a form"}
+    fid = find_form(state["world"]["class_steps"][str(todo[0]["level"])], text)
+    if not fid:
+        return {"error": f"choose one of: {', '.join(f['id'] for f in todo[0]['forms'])}"}
+    form = add_form(state, todo[0]["level"], fid)
+    return {"form": form["name"], "gains": form["text"]}
+
+
+def take_class_step(state, form=""):
     """The PLAYER takes the next Mythical Step they qualify for (/step or the sheet), never the model.
     A class feature at a set level, 3.5 style, repeating every 10 levels. It costs Bio-Mass and a
     Fortitude save (the book shows a real collapse risk, ch 202). Fail: you lose a quarter of your
@@ -437,6 +471,13 @@ def take_class_step(state):
         later = [s for s in class_steps(state) if not s["taken"]]
         return {"error": "no Mythical Step to take" + (f" (the next one is at level {later[0]['level']})" if later else "")}
     s = todo[0]
+    step_data = state["world"]["class_steps"][str(s["level"])]
+    fid = None
+    if step_data.get("forms"):                            # like a prestige class: pick one form with the step
+        fid = find_form(step_data, form)
+        if not fid:
+            return {"error": f"{s['name']}: choose a form, e.g. /step {next(iter(step_data['forms']))}",
+                    "forms": {k: v["text"] for k, v in step_data["forms"].items()}}
     if p.get("step_failed"):
         return {"error": "your body is still recovering from the failed step: rest in a safe place first"}
     if p["biomass"] < s["cost"]:
@@ -455,8 +496,11 @@ def take_class_step(state):
     R.apply_effect(p, state["world"]["class_steps"][str(s["level"])]["effect"])
     p["traits"].append({"name": s["name"], "text": s["text"]})
     log(state, f"took {s['name']} (level {s['level']})")
-    return {"step": s["name"], "success": True, "fortitude_save": chk["roll"], "paid_bio_mass": s["cost"],
-            "gains": s["text"]}
+    out = {"step": s["name"], "success": True, "fortitude_save": chk["roll"], "paid_bio_mass": s["cost"],
+           "gains": s["text"]}
+    if fid:
+        out["form"] = add_form(state, s["level"], fid)["name"]
+    return out
 
 
 def fusion_options(state):
@@ -860,7 +904,7 @@ HELP = """Type what Halon does, in your own words. Commands:
   /sheet   character sheet                       /train <skill>  buy a skill rank (Bio-Mass)   /raise <STR..> spend an ability point
   /adapt   adaptation offers (new from what keeps hurting you); /adapt <name> takes one
   /fuse    list fusions, /fuse <name> merges two rank-11 evolutions
-  /step    take the Mythical Step (levels 11, 21...)
+  /step <form>  take the Mythical Step as a form (bulwark, stalker, mender); /form <form> chooses one for a step you already took (levels 11, 21...)
   /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
   /log     recent events                         /help  this text      /quit  save and leave
   /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it"""
@@ -960,7 +1004,10 @@ def main():
             print(sheet_text(state["player"]))
             for s in class_steps(state):
                 if s["available"]:
-                    print(f"Mythical Step ready: {s['name']} costs {s['cost']} Bio-Mass, Fortitude save {s['difficulty']} (type /step)")
+                    print(f"Mythical Step ready: {s['name']} costs {s['cost']} Bio-Mass, Fortitude save {s['difficulty']} (type /step"
+                          + ("" if not s["forms"] else " " + "|".join(f["id"] for f in s["forms"])) + ")")
+                elif s["needs_form"]:
+                    print(f"{s['name']} still needs a form: /form " + "|".join(f["id"] for f in s["forms"]))
             continue
         if line in ("/inv", "/inventory"):
             print(json.dumps(t_inventory(state), indent=1))
@@ -992,8 +1039,12 @@ def main():
                 print(json.dumps(fuse(state, line[5:]), indent=1))
                 save_game(state)
             continue
-        if line == "/step":
-            print(json.dumps(take_class_step(state), indent=1))
+        if line.startswith("/form"):
+            print(json.dumps(choose_form(state, line[5:]), indent=1))
+            save_game(state)
+            continue
+        if line.startswith("/step"):
+            print(json.dumps(take_class_step(state, line[5:]), indent=1))
             save_game(state)
             continue
         if line == "/feats":

@@ -584,6 +584,26 @@ Tests, no model: `py scripts\\test_rpg_adapt.py` (13, including bad model answer
 
 _(did offers come at a sensible pace, were the names good, did the model ever write numbers)_
 
+## Step 16: forms at the Mythical Step (like a prestige class)
+
+At the **level 11 Mythical Step** you now choose **one of three forms** together with the step (`/step bulwark`, `/step stalker` or `/step mender`; on the sheet each form has its own "Take the step as ..." button). You choose, never the model. The forms are in the world file under `class_steps` > `forms`, so later forms are data:
+
+| Form | Idea | Gains (numbers are mine) |
+|---|---|---|
+| **Bulwark** | the tank | natural armor +3, max HP +20, Constitution +2 |
+| **Stalker** | the hunter | attack +2, slam damage +3, Hide +4 |
+| **Mender** | the Bio-Mass healer | Biomass Healing +4 HP per Bio-Mass, Regeneration +2 HP per round, Wisdom +2 |
+
+The form shows as a trait on the sheet. The step's own gains stay the same for every form. Level 21 has no forms yet. **Old saves:** a character who already took the step has no form; the sheet then offers "Choose <form>" (or type `/form mender`), free, no save.
+
+Tests, no model: `py scripts\\test_rpg_mythical.py` (16 tests now).
+
+**Short test on Eli (3 minutes):** `py scripts\\rpg_game.py --manual --new --xp 55000 --bio 5000`, `/sheet` says which forms exist, `/step` alone refuses and lists them, `/step mender` rolls the Fortitude save (a miss loses a quarter of your Bio-Mass: `rest`, then again). Afterwards `/sheet` shows Mender Form in Traits.
+
+### Results (Karl, on Eli)
+
+_(are three forms enough, which ones do you miss)_
+
 ## Fix: one request, one action
 
 On Eli (2026-12-19) you typed `move to path` and the model also attacked and absorbed an ant on its own, because the tools let it. The game master prompt now says: do only what the player's last message asks, never move, attack, absorb, evolve or rest on your own. Test (no model): `py scripts\\test_rpg_prompt.py`. It only checks the rule is in the prompt; the real test is on Eli: type `move to path` a few times and see that nothing else happens. A prompt rule is not a lock, so if it still acts alone, the next step is a code limit on state-changing tools per turn. A "grind mode" (let the model chain moves on purpose, for example "grind ants until level 3") is a good later idea, as you said.
