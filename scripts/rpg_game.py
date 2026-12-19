@@ -133,9 +133,17 @@ def t_move(state, to):
     return {"moved_to": state["world"]["locations"][dest]["name"]} | t_look(state)
 
 
+def confirm_crit(bonus, ac):
+    """3.5 critical hit: a natural 20 is only a THREAT. Roll d20 + the same bonus again;
+    if that also beats AC, the hit is critical (double damage). Returns (confirmed, text)."""
+    d = random.randint(1, 20)
+    ok = d != 1 and (d == 20 or d + bonus >= ac)      # natural 1 misses, natural 20 succeeds
+    return ok, f"confirm d20={d} {bonus:+d} = {d + bonus} vs AC {ac}: " + ("CRITICAL" if ok else "not confirmed")
+
+
 def t_attack(state, target):
-    """One round of melee, 3.5 style: d20 + attack bonus vs AC. Natural 20 always hits
-    and does double damage (SIMPLE: no confirmation roll); natural 1 always misses."""
+    """One round of melee, 3.5 style: d20 + attack bonus vs AC. Natural 20 always hits and
+    is a threat: a confirmation roll makes it a critical hit (double damage); natural 1 always misses."""
     found = enemy_here(state, target)
     if not found:
         return {"error": f"no '{target}' here"}
@@ -148,9 +156,13 @@ def t_attack(state, target):
     out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {e['ac']}"
     if d != 1 and (d == 20 or d + atk >= e["ac"]):
         _, dmg = roll("1d6")
-        dmg = max(1, dmg + R.damage_bonus(p)) * (2 if d == 20 else 1)
+        dmg = max(1, dmg + R.damage_bonus(p))
+        note = ""
+        if d == 20:                                           # a threat: roll again to confirm (3.5)
+            crit, out["crit_check"] = confirm_crit(atk, e["ac"])
+            dmg, note = (dmg * 2, " (critical hit, double damage)") if crit else (dmg, " (natural 20, not confirmed, normal damage)")
         live["hp"] = max(0, live["hp"] - dmg)
-        out["you_hit_for"] = dmg if d != 20 else f"{dmg} (natural 20, double damage)"
+        out["you_hit_for"] = f"{dmg}{note}" if note else dmg
     else:
         out["you_missed"] = True
     if live["hp"] <= 0:
@@ -165,6 +177,9 @@ def t_attack(state, target):
     out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {R.ac(p)}"
     if d != 1 and (d == 20 or d + e["attack"] >= R.ac(p)):
         _, dmg = roll(e["damage"])
+        if d == 20:                                           # the enemy threatens a critical too
+            crit, out["enemy_crit_check"] = confirm_crit(e["attack"], R.ac(p))
+            dmg *= 2 if crit else 1
         p["hp"] = max(0, p["hp"] - dmg)
         out["enemy_hit_you_for"] = dmg
     else:
@@ -387,6 +402,8 @@ def dice_report(calls):
             hit = r.get("you_hit_for")
             lines.append(f"{REPORT_MARK}Attack {who}\n  You:   {r['your_attack']} -> " +
                          (f"HIT for {hit}" + ("" if "(" in str(hit) else " damage") if hit is not None else "MISS"))
+            if "crit_check" in r:
+                lines.append(f"  Crit:  {r['crit_check']}")
             if "enemy" in r:
                 lines.append(f"  Result: {r['enemy']}. +{r['xp_gained']} XP" +
                              (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else ""))
@@ -395,6 +412,8 @@ def dice_report(calls):
             hit = r.get("enemy_hit_you_for")
             lines.append(f"  Enemy: {r['enemy_attack']} -> " +
                          (f"HIT you for {hit} damage" if hit is not None else "MISS"))
+            if "enemy_crit_check" in r:
+                lines.append(f"  Enemy crit: {r['enemy_crit_check']}")
             if "you_died" in r:
                 lines.append(f"  {r['you_died']}")
         elif name == "absorb":
