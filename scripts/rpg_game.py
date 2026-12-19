@@ -924,14 +924,16 @@ def main():
     ap.add_argument("--lore-every", type=int, default=lore.SUMMARY_EVERY,
                     help="summarize every N turns (default 10; 3 is handy for a test)")
     ap.add_argument("--xp", type=int, help="TEST ONLY: set your XP at the start (levels up as needed)")
+    ap.add_argument("--bio", type=int, help="TEST ONLY: set your Bio-Mass at the start")
     ap.add_argument("--seed", type=int, help="fixed dice, for repeatable tests")
     a = ap.parse_args()
     if a.seed is not None:
         random.seed(a.seed)
 
     state = load_game(a.new)
-    if a.xp:                                       # a test shortcut, so you can reach level 11 without 55,000 XP
-        state["player"]["xp"] = a.xp
+    if a.xp or a.bio:                              # test shortcuts: reach level 11 or rank 11 without hours of play
+        state["player"]["xp"] = a.xp or state["player"]["xp"]
+        state["player"]["biomass"] = a.bio or state["player"]["biomass"]
         level_up(state)
         save_game(state)
     print(f"== {state['world']['title']} ==  (save: {SAVE_FILE})")

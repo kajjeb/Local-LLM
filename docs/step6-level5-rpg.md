@@ -534,7 +534,34 @@ _(did the prices feel right, do you miss feats)_
 
 In the book (ch 118) compatible evolutions fuse into a new one through a qualitative evolution (Hive Mother + Magical Weaving = Weaver Mother). Ours, in the world file under `fusions`: **both parents at rank 11**, a Bio-Mass price, and the two parents are **replaced by the new evolution at rank 1**. The stats the parents gave you stay, so do their rank traits; the new evolution then ranks up by itself (1.5x curve, traits at its own rank 11 and 21). You choose (`/fuse` lists, `/fuse armored_core` fuses; on the Traits & Evolutions tab a Fuse button appears when ready). Our recipes (the book's only recipe needs evolutions the game doesn't have): **Corrosive Digestion** (Efficient Digestion + Acid Spit, 500 Bio-Mass) and **Armored Core** (Hardened Membrane + Dense Core, 600). Fused-only evolutions can't be bought directly. Tests: `py scripts\\test_rpg_fusion.py` (7).
 
-**Short test on Eli:** in a new game edit `scripts\\rpg_saves\\save.json`? That is a lot of clicking for rank 11, so use the checks I ran in the cloud as the proof, and on Eli just open the Traits & Evolutions tab and see that the Fusion section lists both recipes with "rank 0 ... (need 11)".
+**Short test on Eli (5 minutes, no model):** a test switch gives Bio-Mass: `py scripts\\rpg_game.py --manual --new --bio 100000`. Then paste these 22 lines at once (the terminal takes them one after the other), then `/fuse` and `/fuse armored_core`, then `/sheet`:
+
+```
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve hardened_membrane
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+evolve dense_core
+```
+
+After the 11th Hardened Membrane you should see the trait Non-Newtonian Resilience in the result. `/fuse` should say `[READY]` for armored_core, and after fusing `/sheet` Evolutions shows `armored_core x1` with the parents gone.
 
 ### Results (Karl, on Eli)
 
