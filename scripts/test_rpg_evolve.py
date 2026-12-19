@@ -75,6 +75,52 @@ class TestRanks(unittest.TestCase):
         self.assertEqual(r["all_ranks_together"], {"natural_armor": 2, "max_hp": 4})
         self.assertEqual(r["next_rank_costs"], 12)
 
+    def test_rank_11_gives_a_trait(self):
+        st = player_with(10 ** 7)
+        p = st["player"]
+        for rank in range(1, 11):
+            r = game.t_evolve(st, "hardened_membrane")
+            self.assertIsNone(r["qualitative_trait"], rank)       # nothing special before rank 11
+        self.assertEqual(p["traits"], [])
+        ac = game.R.ac(p)
+        r = game.t_evolve(st, "hardened_membrane")                # the 11th rank
+        self.assertIn("Non-Newtonian Resilience", r["qualitative_trait"])
+        self.assertEqual([t["name"] for t in p["traits"]], ["Non-Newtonian Resilience"])
+        self.assertEqual(game.R.ac(p), ac + 2 + 2)                # the rank's +2 and the trait's +2
+        r = game.t_evolve(st, "hardened_membrane")                # rank 12: no second trait
+        self.assertIsNone(r["qualitative_trait"])
+        self.assertEqual(len(p["traits"]), 1)
+
+    def test_other_rank_traits_by_data(self):                     # any rank can have one, in the world file
+        st = player_with(10 ** 9)
+        st["world"]["evolutions"]["acid_spit"]["qualitative"]["21"] = {
+            "name": "Test Trait", "text": "x", "effect": {"damage_bonus": 1}}
+        for _ in range(20):
+            game.t_evolve(st, "acid_spit")
+        self.assertEqual([t["name"] for t in st["player"]["traits"]], ["Corrosive Film"])
+        self.assertIn("Test Trait", game.t_evolve(st, "acid_spit")["qualitative_trait"])
+
+    def test_report_line(self):
+        st = player_with(10 ** 6)
+        for _ in range(10):
+            game.t_evolve(st, "dense_core")
+        r = game.t_evolve(st, "dense_core")
+        text = game.dice_report([("evolve", {"name": "dense_core"}, r)])
+        self.assertIn("QUALITATIVE EVOLUTION", text)
+        self.assertIn("Heavy Core", text)
+
+    def test_old_save_gets_the_traits(self):
+        st = player_with(10)
+        for e in st["world"]["evolutions"].values():
+            e.pop("qualitative")
+        game.SAVE_FILE = game.SAVE_FILE.parent / "test_evolve_save.json"
+        try:
+            game.save_game(st)
+            loaded = game.load_game(False)
+        finally:
+            game.SAVE_FILE.unlink(missing_ok=True)
+        self.assertIn("11", loaded["world"]["evolutions"]["acid_spit"]["qualitative"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

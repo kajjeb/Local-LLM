@@ -57,7 +57,16 @@
       "effect": {
         "absorb_bonus": 2
       },
-      "text": "Absorbing gives 2 more Bio-Mass."
+      "text": "Absorbing gives 2 more Bio-Mass.",
+      "qualitative": {
+        "11": {
+          "name": "Gut Furnace",
+          "text": "Absorbing gives 4 more Bio-Mass.",
+          "effect": {
+            "absorb_bonus": 4
+          }
+        }
+      }
     },
     "hardened_membrane": {
       "cost": 8,
@@ -65,28 +74,64 @@
         "natural_armor": 2,
         "max_hp": 4
       },
-      "text": "Natural armor +2 (AC +2), max HP +4."
+      "text": "Natural armor +2 (AC +2), max HP +4.",
+      "qualitative": {
+        "11": {
+          "name": "Non-Newtonian Resilience",
+          "text": "The membrane stiffens on a hard blow: natural armor +2.",
+          "effect": {
+            "natural_armor": 2
+          }
+        }
+      }
     },
     "acid_spit": {
       "cost": 10,
       "effect": {
         "damage_bonus": 2
       },
-      "text": "Slam damage +2 (acid)."
+      "text": "Slam damage +2 (acid).",
+      "qualitative": {
+        "11": {
+          "name": "Corrosive Film",
+          "text": "Slam damage +3 more (acid).",
+          "effect": {
+            "damage_bonus": 3
+          }
+        }
+      }
     },
     "dense_core": {
       "cost": 12,
       "effect": {
         "ability:STR": 2
       },
-      "text": "Strength +2."
+      "text": "Strength +2.",
+      "qualitative": {
+        "11": {
+          "name": "Heavy Core",
+          "text": "Constitution +2.",
+          "effect": {
+            "ability:CON": 2
+          }
+        }
+      }
     },
     "pigment_mimicry": {
       "cost": 8,
       "effect": {
         "skill:Hide": 4
       },
-      "text": "Hide +4: your body takes the colour of what you touch."
+      "text": "Hide +4: your body takes the colour of what you touch.",
+      "qualitative": {
+        "11": {
+          "name": "Living Camouflage",
+          "text": "Hide +6 more.",
+          "effect": {
+            "skill:Hide": 6
+          }
+        }
+      }
     }
   },
   "locations": {

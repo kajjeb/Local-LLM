@@ -62,6 +62,10 @@ def load_game(fresh):
                 state["world"] = fresh["world"]
                 state["ground"] = fresh["ground"]
                 state["player"].setdefault("inventory", {})
+            fresh_evos = json.loads(WORLD_FILE.read_text(encoding="utf-8"))["evolutions"]
+            for k, v in state["world"]["evolutions"].items():      # save from before rank-11 traits: add them
+                if "qualitative" in fresh_evos.get(k, {}):
+                    v.setdefault("qualitative", fresh_evos[k]["qualitative"])
             p = state["player"]
             if "feats" not in p:                          # save from before feats: give the slots owed
                 p["feats"], p["feat_points"] = [], R.feat_slots(p["level"])
@@ -289,7 +293,9 @@ def t_absorb(state, target):
 
 PRICE_GROWTH = 1.5   # each rank costs 1.5x the one before (an evolution may set its own "growth" in the world file)
 # Ranks have no upper limit: you can always spend Bio-Mass, the price just climbs fast.
-# Rank 11 is where the novel has a "qualitative" change; its rules come in a later step.
+# Rank 11 is the "qualitative evolution" of the novel (ch 80): after 10 normal ranks of ONE
+# evolution, the next rank also gives a new trait. The world file lists it under "qualitative"
+# by rank number ("11"); another rank (21, 31...) works the same way if one is ever added.
 
 
 def rank_cost(evo, rank):
@@ -317,12 +323,20 @@ def t_evolve(state, name):
     p["evolutions"].append(key)
     R.apply_effect(p, evos[key]["effect"])               # every rank adds the whole effect again
     log(state, f"evolved {key} (rank {rank})")
+    qual = evos[key].get("qualitative", {}).get(str(rank))
+    new_trait = None
+    if qual and qual["name"] not in [t["name"] for t in p["traits"]]:    # the qualitative step: a new trait
+        p["traits"].append({"name": qual["name"], "text": qual["text"]})
+        R.apply_effect(p, qual["effect"])
+        new_trait = f"{qual['name']} ({qual['text']})"
+        log(state, f"qualitative evolution: {key} rank {rank} gave the trait {qual['name']}")
     total = {k: v * rank for k, v in evos[key]["effect"].items()} if all(
         isinstance(v, (int, float)) for v in evos[key]["effect"].values()) else None
     return {"evolved": key, "rank": rank, "paid_bio_mass": cost,
             "each_rank_adds": evos[key]["text"],
             "all_ranks_together": total,       # e.g. absorb_bonus 6 at rank 3: tell the player THIS total
             "next_rank_costs": rank_cost(evos[key], rank + 1),
+            "qualitative_trait": new_trait,
             "you": status(state)}
 
 
@@ -542,6 +556,9 @@ def dice_report(calls):
                 f"{r['picked_up']}" + f" (load {r['load']})" if "picked_up" in r else
                 f"dropped {r['dropped']}" if "dropped" in r else
                 f"used {r['used']}, healed {r['healed']} HP" if "used" in r else f"carrying {r['carrying']}, {r['load']}"))
+        elif name == "evolve" and "evolved" in r:
+            lines.append(f"{REPORT_MARK}Evolve {r['evolved']}: rank {r['rank']}, paid {r['paid_bio_mass']} Bio-Mass, next rank {r['next_rank_costs']}" +
+                         (f"\n  QUALITATIVE EVOLUTION, new trait: {r['qualitative_trait']}" if r.get("qualitative_trait") else ""))
         elif name == "absorb":
             lines.append(f"{REPORT_MARK}Absorb {who}: " + (r["error"] if "error" in r else
                          f"+{r['biomass_gained']} Bio-Mass" + (f", new trait: {r['new_trait']}" if "new_trait" in r else "")))
