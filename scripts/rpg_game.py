@@ -25,7 +25,8 @@ Standard library only: nothing to install. Talks to LM Studio on this PC.
 import argparse, json, pathlib, random, sys, time, urllib.error, urllib.request
 import rpg_rules as R      # the d20 maths (3.5 SRD style)
 import rpg_checker as checker   # checks the numbers in each story
-import rpg_lorebook as lore     # long-term memory: summaries + lorebook cards
+import rpg_lorebook as lore
+import rpg_adapt as adapt     # long-term memory: summaries + lorebook cards
 
 HERE = pathlib.Path(__file__).parent
 WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
@@ -193,14 +194,18 @@ def enemy_strikes(state, e, out):
     Bio-Mass Regeneration (if you evolved it) pays its upkeep. Fills `out`, may kill you."""
     p = state["player"]
     d = random.randint(1, 20)                                 # the enemy strikes back
-    out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {R.ac(p)}"
-    if d != 1 and (d == 20 or d + e["attack"] >= R.ac(p)):
+    ac = R.ac(p) + p.get("vs_ac", {}).get(e["id"], 0)          # an adaptation can add AC against this kind
+    out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {ac}"
+    if d != 1 and (d == 20 or d + e["attack"] >= ac):
         _, dmg = roll(e["damage"])
         if d == 20:                                           # the enemy threatens a critical too
-            crit, out["enemy_crit_check"] = confirm_crit(e["attack"], R.ac(p))
+            crit, out["enemy_crit_check"] = confirm_crit(e["attack"], ac)
             dmg *= 2 if crit else 1
         p["hp"] = max(0, p["hp"] - dmg)
         out["enemy_hit_you_for"] = dmg
+        offer = adapt.note(state, "hit_by", e["id"], e["name"])      # being hurt again and again: pressure
+        if offer:
+            out["adaptation_offered"] = offer["name"]
     else:
         out["enemy_missed"] = True
     log(state, f"fought {e['name']}, your HP {p['hp']}")
@@ -574,6 +579,8 @@ def t_skill_check(state, skill, difficulty):
         return {"skill": name, "success": False, "why": "trained only: you have no ranks in it"}
     out = {"skill": name, "difficulty": f"{difficulty} (DC {dc})"} | R.check(R.skill_total(p, name), dc)
     log(state, f"{name} check DC {dc}: {'success' if out['success'] else 'failure'}")
+    if not out["success"] and (offer := adapt.note(state, "fail_skill", name)):
+        out["adaptation_offered"] = offer["name"]
     return out
 
 
@@ -589,6 +596,8 @@ def t_saving_throw(state, save, difficulty):
     out = {"save": save, "difficulty": f"{difficulty} (DC {dc})"} | \
           R.check(R.save_bonus(state["player"], save), dc)
     log(state, f"{save} save DC {dc}: {'success' if out['success'] else 'failure'}")
+    if not out["success"] and (offer := adapt.note(state, "fail_save", save)):
+        out["adaptation_offered"] = offer["name"]
     return out
 
 
@@ -730,6 +739,8 @@ def dice_report(calls):
                          + ("SUCCESS" if r["success"] else "FAILURE"))
         elif name == "roll_dice" and "total" in r:
             lines.append(f"{REPORT_MARK}Dice {args.get('count')}d{args.get('sides')}: {r['rolls']} = {r['total']}")
+        if isinstance(r, dict) and r.get("adaptation_offered"):
+            lines.append(f"{REPORT_MARK}ADAPTATION OFFERED: {r['adaptation_offered']} (see the sheet, or /adapt)")
     return "\n".join(lines)
 
 
@@ -837,6 +848,7 @@ def after_turn(state, player_text, story, url=None, model=None, report=None, eve
     lore.record_turn(state, player_text, strip_report(story))
     ask = (lambda msgs: ask_model(url, model, msgs, tools=False).get("content") or "") if url else None
     t0 = time.time()
+    adapt.name_offers(state, ask)                         # the model names new offers; code keeps the numbers
     done = lore.maybe_summarize(state, ask, every, report)
     if done and report:
         report(f"  [{done}, {time.time() - t0:.1f} s]")
@@ -846,6 +858,7 @@ def after_turn(state, player_text, story, url=None, model=None, report=None, eve
 
 HELP = """Type what Halon does, in your own words. Commands:
   /sheet   character sheet                       /train <skill>  buy a skill rank (Bio-Mass)   /raise <STR..> spend an ability point
+  /adapt   adaptation offers (new from what keeps hurting you); /adapt <name> takes one
   /fuse    list fusions, /fuse <name> merges two rank-11 evolutions
   /step    take the Mythical Step (levels 11, 21...)
   /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
@@ -953,6 +966,20 @@ def main():
         if line.startswith("/raise"):
             print(R.raise_ability(state["player"], line[6:]))
             save_game(state)
+            continue
+        if line.startswith("/adapt"):
+            arg = line[6:].strip()
+            offers = state["player"].get("offers", [])
+            if not arg:
+                for o in offers:
+                    print(f"  {o['name']:<24} {o['text']}, {o['cost']} Bio-Mass" + (f"  ({o['story']})" if o["story"] else ""))
+                print("  (none waiting)" if not offers else "  /adapt <name> accepts, /adapt no <name> dismisses")
+            elif arg.lower().startswith("no "):
+                print(adapt.dismiss(state, arg[3:]))
+                save_game(state)
+            else:
+                print(adapt.accept(state, arg))
+                save_game(state)
             continue
         if line.startswith("/fuse"):
             if line.strip() == "/fuse":

@@ -530,6 +530,33 @@ Tests, no model: `py scripts\\test_rpg_skills.py` (9 tests). **Short test on Eli
 
 _(did the prices feel right, do you miss feats)_
 
+## Step 14: fusion of two rank-11 evolutions
+
+In the book (ch 118) compatible evolutions fuse into a new one through a qualitative evolution (Hive Mother + Magical Weaving = Weaver Mother). Ours, in the world file under `fusions`: **both parents at rank 11**, a Bio-Mass price, and the two parents are **replaced by the new evolution at rank 1**. The stats the parents gave you stay, so do their rank traits; the new evolution then ranks up by itself (1.5x curve, traits at its own rank 11 and 21). You choose (`/fuse` lists, `/fuse armored_core` fuses; on the Traits & Evolutions tab a Fuse button appears when ready). Our recipes (the book's only recipe needs evolutions the game doesn't have): **Corrosive Digestion** (Efficient Digestion + Acid Spit, 500 Bio-Mass) and **Armored Core** (Hardened Membrane + Dense Core, 600). Fused-only evolutions can't be bought directly. Tests: `py scripts\\test_rpg_fusion.py` (7).
+
+**Short test on Eli:** in a new game edit `scripts\\rpg_saves\\save.json`? That is a lot of clicking for rank 11, so use the checks I ran in the cloud as the proof, and on Eli just open the Traits & Evolutions tab and see that the Fusion section lists both recipes with "rank 0 ... (need 11)".
+
+### Results (Karl, on Eli)
+
+_(does the Fusion list look clear)_
+
+## Step 15: adaptations (the slime adapts to what keeps hurting it)
+
+The idea from the book's new-prey-new-evolution pattern, made into a game rule. **Code owns the numbers, the model only names.**
+
+1. **Code counts pressure:** hits taken from one kind of creature (3 hits), failed skill checks (3 on the same skill), failed saves (2 of the same kind).
+2. At the threshold the game makes an **offer** from a small table: `+2 AC against <that creature>`, `+2 on <that skill>`, `+2 on <that> saves`. The size grows by +2 per Mythical Step you took; the price is 10 Bio-Mass, +5 for each adaptation you already took. At most **2 offers wait** (each Mythical Step adds one slot); the counters wait for room.
+3. **The model names it:** after the turn it gives the offer a 2-3 word name and one story sentence (JSON). Python rejects names with digits and stories with game numbers; any problem keeps the plain template name (for example "Grey Wolf Wariness"). With no model, the plain name stays.
+4. **You decide:** on the Traits & Evolutions tab each offer has **Adapt** and **No** buttons, or `/adapt` (list), `/adapt <name>` (take), `/adapt no <name>` (dismiss). The dice report says `ADAPTATION OFFERED`.
+
+Tests, no model: `py scripts\\test_rpg_adapt.py` (13, including bad model answers).
+
+**Short test on Eli (10 minutes, with the model):** `py scripts\\rpg_game.py` (not manual), go to the Mossy Path and fight ants until one hurts you 3 times (the first offers come fast at 10 HP, rest in the Spawn Pool when low). After a turn the report shows ADAPTATION OFFERED and `/adapt` lists it with a model-written name and sentence. Take it (you need 10 Bio-Mass: absorb an ant first): the next ant should need a higher roll to hit you.
+
+### Results (Karl, on Eli)
+
+_(did offers come at a sensible pace, were the names good, did the model ever write numbers)_
+
 ## Fix: one request, one action
 
 On Eli (2026-12-19) you typed `move to path` and the model also attacked and absorbed an ant on its own, because the tools let it. The game master prompt now says: do only what the player's last message asks, never move, attack, absorb, evolve or rest on your own. Test (no model): `py scripts\\test_rpg_prompt.py`. It only checks the rule is in the prompt; the real test is on Eli: type `move to path` a few times and see that nothing else happens. A prompt rule is not a lock, so if it still acts alone, the next step is a code limit on state-changing tools per turn. A "grind mode" (let the model chain moves on purpose, for example "grind ants until level 3") is a good later idea, as you said.

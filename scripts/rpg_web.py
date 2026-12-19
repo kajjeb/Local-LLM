@@ -84,6 +84,7 @@ def sheet(state):
         "feat_choices": R.feat_choices(p),
         "class_steps": game.class_steps(state),
         "fusions": game.fusion_options(state),
+        "offers": state["player"].get("offers", []),
         "skill_names": list(R.SKILLS),
         "status_line": game.status_line(state),
         "skills": [{"name": s, "ability": ab, "trained_only": tr, "class_skill": R.is_class_skill(p, s),
@@ -175,6 +176,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = R.raise_ability(st["player"], str(body.get("ability", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"raise": result})
+        if self.path == "/api/adapt":                     # YOU accept or dismiss adaptations
+            fn = game.adapt.dismiss if body.get("dismiss") else game.adapt.accept
+            result = fn(st, str(body.get("offer", "")))
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"adapt": result})
         if self.path == "/api/fuse":                      # YOU fuse evolutions
             result = game.fuse(st, str(body.get("fusion", "")))
             game.save_game(st)

@@ -73,7 +73,7 @@ def damage_bonus(p):
 
 def save_bonus(p, save):
     feat = 2 if has_feat(p, FEAT_FOR_SAVE[save]) else 0
-    return base_save(p, save) + mod(p["abilities"][SAVES[save]]) + feat
+    return base_save(p, save) + mod(p["abilities"][SAVES[save]]) + feat + p.get("save_adapt", {}).get(save, 0)
 
 
 def is_class_skill(p, skill):
