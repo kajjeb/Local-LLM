@@ -287,7 +287,7 @@ In the "N game steps" under each story you now see `[lorebook] 1 summaries + car
    ```
    py scripts\test_rpg_lorebook.py
    ```
-   You should see 11 lines ending in `ok`, then `Ran 11 tests` and `OK`. A "fake model" (a tiny function that always gives the same JSON) stands in for gpt-oss-20b. The tests check, for example, that the summary comes at turn 10 and not before, that "14 HP" is cut out, that a broken answer falls back to Python, and that "I go back to see Lisa" picks Lisa's card but not the glowing-moss card. The checker tests still pass too: `py scripts\test_rpg_checker.py`.
+   You should see 16 lines ending in `ok`, then `Ran 16 tests` and `OK`. A "fake model" (a tiny function that always gives the same JSON) stands in for gpt-oss-20b. The tests check, for example, that the summary comes at turn 10 and not before, that "14 HP" is cut out, that a broken answer falls back to Python, and that "I go back to see Lisa" picks Lisa's card but not the glowing-moss card. The checker tests still pass too: `py scripts\test_rpg_checker.py`.
 3. Start LM Studio's server with gpt-oss-20b loaded (as in Part B), then a **new game** with a summary every 3 turns, so you don't have to play 10 turns to see one:
    ```
    py scripts\rpg_web.py --model gpt-oss-20b --new --lore-every 3
@@ -302,6 +302,8 @@ In the "N game steps" under each story you now see `[lorebook] 1 summaries + car
 Write down for Results: did it remember the promise in step 6 and 7? Was the summary true to what happened (anything made up)? Did the model's JSON work, or did it say `by Python`? Seconds per summary. Seconds per normal turn (should stay about the same: 1-3 s).
 
 For normal play, leave out `--lore-every` (10 turns).
+
+**Tidy-up after the first real game on Eli (2026-12-19).** An 88-turn lorebook showed the model making a card for every small event ("Ant Attack", "Defeated Giant Ant"), inventing places ("Bright Clearing" next to the real Fox Clearing), and writing numbers in words ("twenty-two hit points", "Strength to fourteen") that the digit filter missed. Now: numbers in words are cut too; places only come from the world file; at most 1 event card per summary (the summary already tells the fights); a key shared by more than 4 cards ("ant", "attack") no longer triggers a card; and an old save is tidied automatically on the next turn (running it twice changes nothing).
 
 **Tested** in the cloud: 11 unit tests pass. With a fake LM Studio server: the summary at turn 3 (and 2 in the play window), the promise card in the prompt on the next turns, the "99 HP" sentence cut from the summary, the lorebook still there after a restart, `/lore` and `/remember` in the terminal, the Lorebook tab and Add a note in the play window, and the Python summary in `--manual` mode. Not yet run on Eli with gpt-oss-20b.
 
