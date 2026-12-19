@@ -358,7 +358,7 @@ You should see 19 lines ending in `ok`, then `Ran 19 tests` and `OK`. The new te
 
 **Short test on Eli** (about 5 minutes): start the game as usual, go to the Mossy Path and attack the ant 5 or 6 times, one action per message. Open "N game steps" under each story. For each fight, compare the story with the `⚔` report line (HIT or MISS). Write down: how many times the checker said `the story says ... but the dice say ...`, whether the rewrite fixed it, and any *false alarm* (it complained although the story was right, send me the story text). Do the same once with a story that has a total, for example rest after a fight and watch the checker lines.
 
-**Tested** in the cloud: the unit tests only. First Eli run (2026-12-19) found a false alarm: "a d20 roll" was read as a roll of 20, so the checker made the model rewrite 4 times. Fixed: the 20 of `d20` and of "20-sided" is no longer a number claim (a real "you rolled a 20" is still caught).
+**Tested** in the cloud: the unit tests only. First Eli run (2026-12-19) found a false alarm: "a d20 roll" was read as a roll of 20, so the checker made the model rewrite 4 times. Fixed: the 20 of `d20` and of "20-sided" is no longer a number claim (a real "you rolled a 20" is still caught). A second false alarm (2026-12-19): "HP at sixteen" was read as "six" (a prefix of the word). Fixed: a number word must be a whole word.
 
 ### Results (Karl, on Eli)
 
