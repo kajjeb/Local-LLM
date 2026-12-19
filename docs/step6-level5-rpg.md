@@ -182,7 +182,7 @@ These three numbers decide the game master mode for step 2. Mode 2, the current 
 - The page says "(game master unreachable)": LM Studio's server is off, or the `--model` ID is wrong.
 - `LM Studio said 400 ... does not match the expected peg-native format` (seen 2026-12-19 on Eli, once): gpt-oss wrote a garbled tool call and LM Studio couldn't read it. Not your fault and not a bad setup. The game now retries up to 3 times by itself (you'll see "trying again" in the terminal); if all 3 fail, send the same action again. The game keeps running either way, and `py scripts\test_rpg_retry.py` tests this with a fake server.
 - `Address already in use`: another copy is running; close it or add `--port 8001`.
-- `(stopped after 8 tool calls ...)`: the model got stuck calling tools. Type the action again, more plainly.
+- `(That was too many actions for one turn ...)`: you asked for a lot at once ("attack ants until I level") or the model got stuck calling tools. The limit is on purpose, so a confused model can't loop forever. Whatever it did before stopping DID happen, and the dice report under the message lists it. Ask for one thing at a time.
 - An old save from before the d20 rules starts a new game by itself.
 
 ## What was tested
@@ -307,7 +307,37 @@ For normal play, leave out `--lore-every` (10 turns).
 
 ## Results of step 3 on Eli
 
-_(promise remembered after 8+ turns? after a restart? summary true or made up? model JSON or Python? seconds per summary and per turn)_
+Run on Eli 2026-12-19 with gpt-oss-20b, `--lore-every 3`, a long game (82+ turns, 26 summaries, 29 cards):
+
+| Question | Result |
+|---|---|
+| Remembered the promise to Lisa after 8+ other turns (step 6) | yes |
+| Remembered it after a restart (step 7) | yes |
+| Summaries true to what happened | yes, nothing made up |
+| Model's JSON worked | yes (summaries say "by the model") |
+| Seconds per summary | about 5.5 s (one extra model call every 3 turns here; every 10 turns in normal play) |
+| Seconds per normal turn | about 2 s (1.0 s + 0.9 s model calls), same as before the lorebook |
+
+Seen while testing: the model sometimes makes a card for each small event ("Ant Attack", "Defeated Giant Ant", "Absorbed Giant Ant Essence"), so the cards get repetitive. Harmless for now (at most 8 go into a prompt), but tidying event cards is a possible next step.
+
+## The dice report under every story
+
+The model's writing style drifts: some turns it mentions the numbers, some turns it writes pure prose ("it swipes back, chipping off part of your health") and you can't tell what really happened. So Python now adds **its own short report** under the story, the same way every turn. It is built from what the tools actually did, so it is always true:
+
+```
+Your slam thuds into the ant's shell. It reels, then lunges back at you.
+
+⚔ Attack ant
+  You:   d20=17 +1 = 18 vs AC 12 -> HIT for 4 damage
+  Enemy HP left: 3
+  Enemy: d20=10 +1 = 11 vs your AC 12 -> MISS
+```
+
+A kill shows `Result: Giant Ant is defeated; you can absorb it. +100 XP` (and LEVEL UP when it happens). Absorb, skill checks, saving throws and plain dice rolls get a line too. If the model never called the tool, there's no report, which tells you the story was made up.
+
+The report is only for your eyes: it is cut out before the model or the lorebook reads old turns, so the model can't copy the format or be confused by it. The model still writes the story, so it can still describe a hit when the dice say MISS. The report is the truth; the story is flavour. (A check that the story's hit/miss matches the dice is a possible next step.)
+
+Test: `py scripts\test_rpg_report.py` (6 tests, no model). Then play a few fights and compare the story with the report.
 
 ## Next steps for Level 5
 
