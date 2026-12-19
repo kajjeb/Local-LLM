@@ -48,6 +48,7 @@ def new_game():
     for place, loc in world["locations"].items():
         state["enemies"][place] = {e["id"]: {"hp": e["hp"], "absorbed": False}
                                    for e in loc["enemies"]}
+        state.setdefault("ground", {})[place] = list(loc.get("items", []))   # things lying around
     return state
 
 
@@ -55,6 +56,11 @@ def load_game(fresh):
     if SAVE_FILE.exists() and not fresh:
         state = json.loads(SAVE_FILE.read_text(encoding="utf-8"))
         if "abilities" in state["player"]:
+            if "items" not in state["world"]:             # save from before the inventory: add it
+                fresh = new_game()
+                state["world"] = fresh["world"]
+                state["ground"] = fresh["ground"]
+                state["player"].setdefault("inventory", {})
             return state
         print("(old save from before the d20 rules: starting a new game)")
     return new_game()
@@ -80,7 +86,30 @@ def roll(dice):
 
 def status(state):
     p = state["player"]
-    return R.summary(p) | {"place": state["world"]["locations"][p["location"]]["name"]}
+    items = state["world"]["items"]
+    load = R.load_info(p, items)
+    carrying = {items[i]["name"]: n for i, n in p.get("inventory", {}).items()}
+    return R.summary(p) | {"place": state["world"]["locations"][p["location"]]["name"],
+                           "carrying": carrying or "nothing",
+                           "load": f"{load['category']}, {load['weight']:g} of {load['heavy_max']} lb max"}
+
+
+def refresh_load(state):
+    """Keep the skill penalty for a heavy load up to date (R.skill_total reads it)."""
+    p = state["player"]
+    p["load_penalty"] = R.load_info(p, state["world"]["items"])["penalty"]
+
+
+def find_item(ids, text, items):
+    """Pick an item id from a list by id or by (part of) its name."""
+    t = text.lower().strip().replace(" ", "_")
+    for i in ids:
+        if t in (i, items[i]["name"].lower().replace(" ", "_")):
+            return i
+    for i in ids:
+        if t and (t in i or t in items[i]["name"].lower().replace(" ", "_")):
+            return i
+    return None
 
 
 def status_line(state):
@@ -114,7 +143,9 @@ def t_look(state):
                          "state": "alive" if live["hp"] > 0 else "defeated, can be absorbed"})
     return {"place": loc["name"], "description": loc["text"], "safe": loc["safe"],
             "exits": {x: names[x]["name"] for x in loc["exits"]},
-            "creatures": foes, "people": loc.get("npcs", []), "you": status(state)}
+            "creatures": foes, "people": loc.get("npcs", []),
+            "items_here": [state["world"]["items"][i]["name"] for i in state["ground"][p["location"]]],
+            "you": status(state)}
 
 
 def t_move(state, to):
@@ -169,6 +200,10 @@ def t_attack(state, target):
         out["enemy"] = f"{e['name']} is defeated; you can absorb it"
         p["xp"] += e["xp"]
         out["xp_gained"] = e["xp"]
+        loot = e.get("loot", [])
+        if loot:                                              # it drops where it fell: pick it up
+            state["ground"][p["location"]].extend(loot)
+            out["loot_dropped"] = [state["world"]["items"][i]["name"] for i in loot]
         log(state, f"defeated {e['name']} (+{e['xp']} XP)")
         out |= level_up(state)
         return out | {"you": status(state)}
@@ -283,6 +318,61 @@ def t_evolve(state, name):
             "you": status(state)}
 
 
+def t_inventory(state):
+    p, items = state["player"], state["world"]["items"]
+    here = state["ground"][p["location"]]
+    return {"carrying": {items[i]["name"]: n for i, n in p["inventory"].items()} or "nothing",
+            "load": status(state)["load"], "on_the_ground_here": [items[i]["name"] for i in here] or "nothing"}
+
+
+def t_pickup(state, item):
+    p, items = state["player"], state["world"]["items"]
+    here = state["ground"][p["location"]]
+    i = find_item(here, item, items)
+    if not i:
+        return {"error": f"no '{item}' lying here", "on_the_ground_here": [items[x]["name"] for x in here]}
+    if R.carried_weight(p, items) + items[i]["weight"] > R.carry_limits(p["abilities"]["STR"])[2]:
+        return {"error": f"too heavy: you can't carry {items[i]['name']} on top of what you hold"}
+    here.remove(i)
+    p["inventory"][i] = p["inventory"].get(i, 0) + 1
+    refresh_load(state)
+    log(state, f"picked up {items[i]['name']}")
+    return {"picked_up": items[i]["name"], "load": status(state)["load"]}
+
+
+def t_drop(state, item):
+    p, items = state["player"], state["world"]["items"]
+    i = find_item(list(p["inventory"]), item, items)
+    if not i:
+        return {"error": f"you don't carry '{item}'", "carrying": [items[x]["name"] for x in p["inventory"]]}
+    p["inventory"][i] -= 1
+    if p["inventory"][i] <= 0:
+        del p["inventory"][i]
+    state["ground"][p["location"]].append(i)
+    refresh_load(state)
+    log(state, f"dropped {items[i]['name']}")
+    return {"dropped": items[i]["name"], "load": status(state)["load"]}
+
+
+def t_use_item(state, item):
+    p, items = state["player"], state["world"]["items"]
+    i = find_item(list(p["inventory"]), item, items)
+    if not i:
+        return {"error": f"you don't carry '{item}'", "carrying": [items[x]["name"] for x in p["inventory"]]}
+    use = items[i].get("use")
+    if not use:
+        return {"error": f"{items[i]['name']} can't be used (it is just something to carry or give away)"}
+    _, amount = roll(use["heal"])
+    healed = min(amount, p["max_hp"] - p["hp"])
+    p["hp"] += healed
+    p["inventory"][i] -= 1
+    if p["inventory"][i] <= 0:
+        del p["inventory"][i]
+    refresh_load(state)
+    log(state, f"used {items[i]['name']} (+{healed} HP)")
+    return {"used": items[i]["name"], "healed": healed, "you": status(state)}
+
+
 def t_rest(state):
     """SIMPLE: a rest in a safe place heals fully (3.5 heals level x1 HP per night)."""
     p = state["player"]
@@ -334,7 +424,8 @@ def t_roll_dice(state, count, sides):
 
 TOOL_FUNCS = {"look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
               "evolve": t_evolve, "rest": t_rest, "skill_check": t_skill_check,
-              "saving_throw": t_saving_throw, "roll_dice": t_roll_dice}
+              "saving_throw": t_saving_throw, "roll_dice": t_roll_dice,
+              "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
 
 
 def tool(tool_name, desc, **params):
@@ -345,6 +436,10 @@ def tool(tool_name, desc, **params):
 
 DIFF_WORDS = ", ".join(R.DIFFICULTY)
 TOOLS = [
+    tool("inventory", "List what you carry, your load, and items lying here."),
+    tool("pickup", "Pick up an item lying here (loot, moss). Only items that are really here.", item="string"),
+    tool("drop", "Drop a carried item on the ground here.", item="string"),
+    tool("use_item", "Use a carried item, e.g. healing moss. Items without an effect can't be used.", item="string"),
     tool("look", "See the current place: description, exits, creatures, people, your stats."),
     tool("move", "Move to a neighbouring place (an exit id or name).", to="string"),
     tool("attack", "One round of melee against a creature here: you strike, it strikes back.",
@@ -379,6 +474,8 @@ def system_prompt(state, lore_text=""):
             "RULES FOR YOU:\n"
             "- The game code owns all numbers. Never invent HP, damage, Bio-Mass, levels or dice.\n"
             "- To make anything happen, call a tool. Use look when unsure where things are.\n"
+            "- Items: only the tools pickup, drop, use_item and inventory give or take items. Never say the\n"
+            "  player has or finds an item unless a tool result says so; loot lies on the ground until picked up.\n"
             "- Do ONLY what the player's last message asks, then stop and narrate. Never move, attack,\n"
             "  absorb, evolve or rest on your own to 'help'; wait for the player's next message.\n"
             "- If a tool returns an error, the action did not happen: tell the player why.\n"
@@ -419,6 +516,8 @@ def dice_report(calls):
                 lines.append(f"  Result: {r['enemy']}. +{r['xp_gained']} XP" +
                              (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else "") +
                              (", +1 ability point to spend" if "new_ability_point" in r else ""))
+                if "loot_dropped" in r:
+                    lines.append(f"  Loot dropped: {', '.join(r['loot_dropped'])} (pick it up)")
                 continue
             lines.append(f"  Enemy HP left: {r['enemy_hp_left']}")
             hit = r.get("enemy_hit_you_for")
@@ -428,6 +527,12 @@ def dice_report(calls):
                 lines.append(f"  Enemy crit: {r['enemy_crit_check']}")
             if "you_died" in r:
                 lines.append(f"  {r['you_died']}")
+        elif name in ("pickup", "drop", "use_item", "inventory"):
+            lines.append(f"{REPORT_MARK}{name.replace('_', ' ').title()} {args.get('item', '')}: " + (
+                r["error"] if "error" in r else
+                f"{r['picked_up']}" + f" (load {r['load']})" if "picked_up" in r else
+                f"dropped {r['dropped']}" if "dropped" in r else
+                f"used {r['used']}, healed {r['healed']} HP" if "used" in r else f"carrying {r['carrying']}, {r['load']}"))
         elif name == "absorb":
             lines.append(f"{REPORT_MARK}Absorb {who}: " + (r["error"] if "error" in r else
                          f"+{r['biomass_gained']} Bio-Mass" + (f", new trait: {r['new_trait']}" if "new_trait" in r else "")))
@@ -589,7 +694,8 @@ def manual_call(state, line):
     name, _, rest = line.partition(" ")
     params = {"move": ["to"], "attack": ["target"], "absorb": ["target"], "evolve": ["name"],
               "roll_dice": ["count", "sides"], "skill_check": ["skill", "difficulty"],
-              "saving_throw": ["save", "difficulty"]}.get(name, [])
+              "saving_throw": ["save", "difficulty"], "pickup": ["item"], "drop": ["item"],
+              "use_item": ["item"]}.get(name, [])
     if name in ("skill_check", "saving_throw"):          # last word(s) = difficulty
         words = rest.split()
         n = 2 if " ".join(words[-2:]).lower() == "nearly impossible" or \
@@ -639,6 +745,9 @@ def main():
             continue
         if line in ("/sheet", "/state"):
             print(sheet_text(state["player"]))
+            continue
+        if line in ("/inv", "/inventory"):
+            print(json.dumps(t_inventory(state), indent=1))
             continue
         if line.startswith("/raise"):
             print(R.raise_ability(state["player"], line[6:]))
