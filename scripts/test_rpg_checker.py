@@ -117,5 +117,11 @@ class TestChecker(unittest.TestCase):
         self.ok("You slam the ant and it falls. The moss goes quiet.", halon(xp=100), [ATTACK])
 
 
+    def test_d20_and_sided_are_not_numbers(self):       # false alarm seen on Eli 2026-12-19
+        self.ok("You make a d20 roll and your claw lands.", halon())
+        self.ok("You roll a 20-sided die, d20 in hand.", halon())
+        self.bad("You rolled a 20!", halon(), [ATTACK])      # a real claim is still caught
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
