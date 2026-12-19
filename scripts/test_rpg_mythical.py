@@ -68,7 +68,7 @@ class TestSteps(unittest.TestCase):
         st = at_level(21, 10 ** 7)
         st["player"]["abilities"]["CON"] = 40                # make the saves safe
         a = game.take_class_step(st, "stalker")
-        b = game.take_class_step(st)
+        b = game.take_class_step(st, "tank")
         self.assertEqual((a["step"], b["step"]), ("Mythical Step", "Mythical Step II"))
         self.assertEqual(st["player"]["steps_taken"], [11, 21])
         self.assertEqual(st["player"]["absorb_pct"], 100)
@@ -142,7 +142,7 @@ class TestForms(unittest.TestCase):
         st = at_level(11)
         step = game.class_steps(st)[0]
         self.assertEqual([f["id"] for f in step["forms"]], ["bulwark", "stalker", "mender"])
-        self.assertEqual(game.class_steps(st)[1]["forms"], [])            # level 21: no forms yet
+        self.assertGreaterEqual(len(game.class_steps(st)[1]["forms"]), 2)  # level 21: paths made by code
 
     def test_old_save_took_the_step_without_a_form(self):
         st = at_level(11)
@@ -159,6 +159,69 @@ class TestForms(unittest.TestCase):
 
     def test_choose_form_with_nothing_waiting(self):
         self.assertIn("error", game.choose_form(game.new_game(), "bulwark"))
+
+
+class TestPaths(unittest.TestCase):
+    def player(self, **ranks):
+        p = game.new_game()["player"]
+        for k, n in ranks.items():
+            p["evolutions"] += [k] * n
+        return p
+
+    def test_offers_the_themes_you_grew(self):
+        import rpg_paths as paths
+        p = self.player(hardened_membrane=6, dense_core=4, acid_spit=2, biomass_regen=1)
+        forms = paths.generate_forms(p, 21)
+        self.assertEqual(list(forms), ["tank", "hunter", "healer"])          # 10, 2, 1 ranks: most first
+        p = self.player(efficient_digestion=9, biomass_healing=3)
+        self.assertEqual(list(paths.generate_forms(p, 21)), ["devourer", "healer"])
+
+    def test_a_new_character_still_gets_two_paths(self):
+        import rpg_paths as paths
+        self.assertEqual(list(paths.generate_forms(self.player(), 21)), ["tank", "hunter"])
+        self.assertEqual(list(paths.generate_forms(self.player(acid_spit=1), 21)), ["hunter", "tank"])
+
+    def test_numbers_grow_with_the_step_and_the_ranks(self):
+        import rpg_paths as paths
+        small = paths.path("tank", 2, 4)["effect"]
+        big = paths.path("tank", 3, 20)["effect"]
+        self.assertEqual((small["natural_armor"], small["max_hp"]), (2, 24))
+        self.assertEqual((big["natural_armor"], big["max_hp"]), (3, 50))
+        self.assertEqual(paths.path("devourer", 2, 10)["effect"]["absorb_bonus"], 6)
+        self.assertGreater(paths.path("hunter", 2, 20)["effect"]["damage_bonus"], paths.path("hunter", 2, 0)["effect"]["damage_bonus"])
+
+    def test_generated_steps_scale(self):
+        import rpg_paths as paths
+        self.assertEqual([paths.generated_step(lv)["cost"] for lv in (31, 41, 51)], [10 ** 5, 10 ** 6, 10 ** 7])
+        self.assertEqual([paths.generated_step(lv)["difficulty"] for lv in (31, 41, 61)], ["heroic", "nearly impossible", "nearly impossible"])
+        self.assertEqual(paths.generated_step(31)["name"], "Mythical Step III")
+
+    def test_step_31_in_play_and_the_choice_is_remembered(self):
+        for seed in range(100):
+            random.seed(seed)
+            st = at_level(31, 10 ** 9)
+            p = st["player"]
+            p["abilities"]["CON"] = 40
+            p["evolutions"] += ["hardened_membrane"] * 5 + ["biomass_healing"] * 2
+            game.take_class_step(st, "bulwark")
+            game.take_class_step(st, "tank")
+            r = game.take_class_step(st, "tank")
+            if r.get("success"):
+                break
+        self.assertEqual(p["steps_taken"], [11, 21, 31])
+        self.assertEqual(p["step_forms"], {"11": "bulwark", "21": "tank", "31": "tank"})
+        self.assertIn("Bulwark Aspect III", [t["name"] for t in p["traits"]])
+        steps = game.class_steps(st)
+        self.assertEqual([s["level"] for s in steps], [11, 21, 31])
+        p["evolutions"] += ["acid_spit"] * 30                         # growing something else later changes nothing
+        self.assertEqual(game.class_steps(st)[2]["form"], "tank")
+        self.assertEqual([f["name"] for f in game.class_steps(st)[2]["forms"]], ["Bulwark Aspect III"])
+
+    def test_no_step_beyond_your_level(self):
+        st = at_level(30)
+        self.assertEqual([s["level"] for s in game.class_steps(st)], [11, 21])
+        st["player"]["steps_taken"] = [11, 21]
+        self.assertIn("level 31", game.take_class_step(st)["error"])
 
 
 class TestRank21(unittest.TestCase):
