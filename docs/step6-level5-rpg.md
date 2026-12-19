@@ -308,6 +308,25 @@ For normal play, leave out `--lore-every` (10 turns).
 
 _(promise remembered after 8+ turns? after a restart? summary true or made up? model JSON or Python? seconds per summary and per turn)_
 
+## The dice report under every story
+
+The model's writing style drifts: some turns it mentions the numbers, some turns it writes pure prose ("it swipes back, chipping off part of your health") and you can't tell what really happened. So Python now adds **its own short report** under the story, the same way every turn. It is built from what the tools actually did, so it is always true:
+
+```
+Your slam thuds into the ant's shell. It reels, then lunges back at you.
+
+⚔ Attack ant
+  You:   d20=17 +1 = 18 vs AC 12 -> HIT for 4 damage
+  Enemy HP left: 3
+  Enemy: d20=10 +1 = 11 vs your AC 12 -> MISS
+```
+
+A kill shows `Result: Giant Ant is defeated; you can absorb it. +100 XP` (and LEVEL UP when it happens). Absorb, skill checks, saving throws and plain dice rolls get a line too. If the model never called the tool, there's no report, which tells you the story was made up.
+
+The report is only for your eyes: it is cut out before the model or the lorebook reads old turns, so the model can't copy the format or be confused by it. The model still writes the story, so it can still describe a hit when the dice say MISS. The report is the truth; the story is flavour. (A check that the story's hit/miss matches the dice is a possible next step.)
+
+Test: `py scripts\test_rpg_report.py` (6 tests, no model). Then play a few fights and compare the story with the report.
+
 ## Next steps for Level 5
 
 1. ✅ **A checker for the story**: done as step 2, above.
