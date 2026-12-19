@@ -360,6 +360,8 @@ def system_prompt(state, lore_text=""):
             "RULES FOR YOU:\n"
             "- The game code owns all numbers. Never invent HP, damage, Bio-Mass, levels or dice.\n"
             "- To make anything happen, call a tool. Use look when unsure where things are.\n"
+            "- Do ONLY what the player's last message asks, then stop and narrate. Never move, attack,\n"
+            "  absorb, evolve or rest on your own to 'help'; wait for the player's next message.\n"
             "- If a tool returns an error, the action did not happen: tell the player why.\n"
             "- Then narrate in 2-5 vivid sentences, second person, using the tool results.\n"
             "- People (like Lisa) are yours to voice. For anything risky or uncertain (sneaking,\n"
