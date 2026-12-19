@@ -218,7 +218,7 @@ How it works ([scripts/rpg_checker.py](../scripts/rpg_checker.py), about 60 line
 3. If a number is wrong, Python sends the model a note: *"[game checker] Your story has numbers that don't match the game: "9 damage": 9 is wrong for damage (game says 3) ... Rewrite the story."*
 4. The model gets **at most 3 rewrites**. If it's still wrong, you get the story with a warning: *"(Checker: some numbers above are still wrong after 3 rewrites. The line below is the truth.)"*
 
-Limits, on purpose: it only reads digits ("two Bio-Mass" in words isn't checked), and only the game words above. Each word only accepts its own kind of number, so the 12 in "vs AC 12" can't excuse a false "HP 12".
+Limits, on purpose: it only reads the game words above. Each word only accepts its own kind of number, so the 12 in "vs AC 12" can't excuse a false "HP 12".
 
 ### Try it (10 minutes)
 
@@ -337,15 +337,38 @@ Your slam thuds into the ant's shell. It reels, then lunges back at you.
 
 A kill shows `Result: Giant Ant is defeated; you can absorb it. +100 XP` (and LEVEL UP when it happens). Absorb, skill checks, saving throws and plain dice rolls get a line too. If the model never called the tool, there's no report, which tells you the story was made up.
 
-The report is only for your eyes: it is cut out before the model or the lorebook reads old turns, so the model can't copy the format or be confused by it. The model still writes the story, so it can still describe a hit when the dice say MISS. The report is the truth; the story is flavour. (A check that the story's hit/miss matches the dice is a possible next step.)
+The report is only for your eyes: it is cut out before the model or the lorebook reads old turns, so the model can't copy the format or be confused by it. The model still writes the story, so it can still describe a hit when the dice say MISS. The report is the truth; the story is flavour. (Step 4 below closes that gap.)
 
 Test: `py scripts\test_rpg_report.py` (6 tests, no model). Then play a few fights and compare the story with the report.
+
+## Step 4: hit or miss, and looser numbers
+
+Two small upgrades to the story checker ([scripts/rpg_checker.py](../scripts/rpg_checker.py)). Still plain Python patterns, no model.
+
+1. **Hit or miss must match the dice.** Each attack gives two dice results: yours (`you_hit_for` or `you_missed`) and the enemy's strike back (`enemy_hit_you_for` or `enemy_missed`). Python reads the story sentence by sentence. If the dice say you MISSED and the story says "you slam the ant", it sends the same rewrite note as for a wrong number: *"the story says your attack hit, but the dice say you MISSED"*. It works the other way round too, and for the enemy ("the ant misses you" when the dice say it hit). It only complains about a clear contradiction: a story that says nothing about it, or mentions both, is left alone. On a turn where the enemy dies there is no strike back, so nothing is checked on that side.
+2. **Looser number wording.** Before it saw "12 HP" or "HP: 12". Now it also sees **number words** ("twelve HP", "twenty-two hit points"; "one" is skipped because it is mostly just the word "one") and phrases like **"XP climbs by 100 to a total of 500"** or **"HP now stands at 7"**. Each number is checked like before.
+
+Tests, no model needed:
+
+```
+py scripts\test_rpg_checker.py
+```
+
+You should see 19 lines ending in `ok`, then `Ran 19 tests` and `OK`. The new tests have names like `test_you_missed_but_story_says_hit` and `test_loose_xp_wording`.
+
+**Short test on Eli** (about 5 minutes): start the game as usual, go to the Mossy Path and attack the ant 5 or 6 times, one action per message. Open "N game steps" under each story. For each fight, compare the story with the `⚔` report line (HIT or MISS). Write down: how many times the checker said `the story says ... but the dice say ...`, whether the rewrite fixed it, and any *false alarm* (it complained although the story was right, send me the story text). Do the same once with a story that has a total, for example rest after a fight and watch the checker lines.
+
+**Tested** in the cloud: the unit tests only. Not run on Eli yet.
+
+### Results (Karl, on Eli)
+
+_(rewrites for hit/miss, did they fix it, false alarms)_
 
 ## Next steps for Level 5
 
 1. ✅ **A checker for the story**: done as step 2, above.
 2. ✅ **Story memory by summaries:** the lorebook, step 3 above.
-3. **More 3.5:** feats, ability increase every 4th level, crit confirmation, an inventory.
+3. **More 3.5**, one small step at a time: crit confirmation, ability increase every 4th level, an inventory, feats.
 4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders.
 5. **Play from the phone:** the page already fits a phone screen, with Chat and Sheet buttons at the top. It only needs Eli to let the phone connect over home Wi-Fi, and that's a separate step with a safety check.
 

@@ -69,6 +69,53 @@ class TestChecker(unittest.TestCase):
         self.ok("You are hurt, 7 of your max HP 10 left.", halon(hp=7))
         self.ok("The wolf snarls, 8 HP left.", halon(), [{"enemy_hp_left": 8}])
 
+    # ---- looser wording and number words (step 4)
+    def test_number_words(self):
+        self.ok("You have ten HP and two Bio-Mass.", halon(biomass=2))
+        self.bad("You have twelve HP left.", halon())
+        self.bad("You feel twenty-two hit points of pure slime.", halon())
+
+    def test_loose_xp_wording(self):
+        self.ok("XP climbs by 100 to a total of 100.", halon(xp=100), [ATTACK])
+        self.bad("XP climbs by 100 to a total of 500.", halon(xp=100), [ATTACK])
+        self.bad("Your XP now stands at 900.", halon(xp=100))
+        self.ok("Your HP now stands at 7.", halon(hp=7))
+
+    def test_loose_wording_has_no_false_alarm(self):
+        self.ok("The level of the danger rises, but you stay calm.", halon())
+        self.ok("You go to the pool of light and rest by the moss.", halon())
+
+    # ---- hit or miss against the dice (step 4)
+    def test_you_missed_but_story_says_hit(self):
+        miss = {"your_attack": "d20=3 +1 = 4 vs AC 12", "you_missed": True, "enemy_hp_left": 4}
+        self.bad("You slam the ant hard and it reels.", halon(), [miss])
+        self.ok("Your swing misses the ant by a hair.", halon(), [miss])
+        self.ok("You swing, but the ant ducks away. You miss.", halon(), [miss])
+        self.ok("You wobble and the ant stays calm.", halon(), [miss])      # says nothing: fine
+
+    def test_you_hit_but_story_says_miss(self):
+        hit = {"your_attack": "d20=15 +1 = 16 vs AC 12", "you_hit_for": 4, "enemy_hp_left": 2}
+        self.bad("Your swing misses the ant entirely.", halon(), [hit])
+        self.ok("Your pseudopod lands a solid blow.", halon(), [hit])
+
+    def test_enemy_hit_and_miss(self):
+        hurt = {"enemy_attack": "d20=14 +1 = 15 vs your AC 12", "enemy_hit_you_for": 3}
+        safe = {"enemy_attack": "d20=2 +1 = 3 vs your AC 12", "enemy_missed": True}
+        self.bad("The ant bites you and you feel the sting.", halon(), [safe])
+        self.ok("The ant snaps, but it misses you.", halon(), [safe])
+        self.ok("You dodge the ant's bite.", halon(), [safe])
+        self.bad("The ant misses you completely.", halon(hp=7), [hurt])
+        self.ok("The ant bites you for 3 damage.", halon(hp=7), [hurt])
+
+    def test_both_sides_same_turn(self):
+        miss = {"your_attack": "d20=3 +1 = 4 vs AC 12", "you_missed": True,
+                "enemy_attack": "d20=14 +1 = 15 vs your AC 12", "enemy_hit_you_for": 3, "enemy_hp_left": 4}
+        self.ok("You miss the ant, and it bites you for 3 damage.", halon(hp=7), [miss])
+        self.bad("You hit the ant, and it bites you for 3 damage.", halon(hp=7), [miss])
+
+    def test_kill_turn_not_flagged(self):                 # no enemy strike on the turn it dies
+        self.ok("You slam the ant and it falls. The moss goes quiet.", halon(xp=100), [ATTACK])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

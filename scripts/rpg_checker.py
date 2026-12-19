@@ -13,7 +13,10 @@ A number is accepted when it is
 Anything else is reported as a problem, and rpg_game.py asks the model to
 rewrite (at most MAX_REWRITES times; the PHOBOS "reviewer" idea).
 
-It only reads digits: "two Bio-Mass" in words isn't checked. Small, on purpose.
+It reads digits and number words ("two Bio-Mass", "twenty-two HP") and looser wording
+("XP climbs by 100 to a total of 500"). It also checks hit or miss: if the dice said you
+MISSED, the story may not say your claw landed (and the other way round), and the same
+for the enemy's strike. Small, on purpose: plain words and patterns, no model.
 """
 
 import json, re
@@ -32,7 +35,32 @@ WORDS = {
     "roll": r"roll(?:ed|s)?(?: an?)?|d20",
 }
 
-NUM = r"(\d+)(?:\s*/\s*(\d+))?"          # "10" or "10/12"
+ONES = "two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen"
+TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
+DASH = "[\\s\u2010-\u2015-]+"                 # "twenty-two", also with the model's odd hyphens
+# "one" is left out on purpose: "one HP" is rarely a number claim, "one" is mostly the pronoun
+TOKEN = rf"\d+|(?:{TENS})(?:{DASH}(?:{ONES}|one))?|{ONES}|hundred|thousand"
+NUM = rf"({TOKEN})(?:\s*/\s*({TOKEN}))?"       # "10", "10/12", "twelve", "ten of twelve" is not matched
+
+WORD_VALUES = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+    "fifteen sixteen seventeen eighteen nineteen".split())}
+WORD_VALUES |= {w: 10 * i for i, w in enumerate("x x twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "x"}
+WORD_VALUES |= {"hundred": 100, "thousand": 1000}
+
+# "XP climbs by 100", "HP now at 7": filler words between the game word and the number
+FILLER = (r"(?:climbs?|rises?|jumps?|grows?|drops?|falls?|sinks?|goes|swells?|reach(?:es)?|sits?|"
+          r"stands?|stays?|totals?|increases?|decreases?|now|up|down|by|to|at|of|is|are|total|in all)")
+# after a number, a total may follow: "... by 100 to a total of 500"
+TAIL = r"(?:\s*,)?(?:\s+(?:up to|bringing you to|for a total of|to a total of|a total of|total of|to|reaching|now))+\s+"
+
+
+def to_int(text):
+    """"12" -> 12, "twenty-two" -> 22, "hundred" -> 100."""
+    text = text.lower()
+    if text.isdigit():
+        return int(text)
+    return sum(WORD_VALUES[w] for w in re.split(DASH, text) if w in WORD_VALUES)
 
 
 def truth(p):
@@ -65,28 +93,107 @@ def turn_facts(results):
     return f
 
 
+def number_claims(story, rx):
+    """Every (text, number, is_second_number) the story states next to this game word."""
+    found = []
+    pats = (rf"{NUM}\s*(?:{rx})\b",                                           # "12 HP", "two Bio-Mass"
+            rf"(?:{rx})\s*(?:is|of|at|to|now|:|=|-|\u2014)*\s*{NUM}",           # "HP: 12"
+            rf"(?:{rx})\b(?:\s+{FILLER})+\s*{NUM}")                            # "XP climbs by 100"
+    tail = re.compile(TAIL + NUM, re.I)
+    for pat in pats:
+        for m in re.finditer(pat, story, re.I):
+            found.append((m.group(0).strip(), m.group(1), False, m.start()))
+            if m.group(2):
+                found.append((m.group(0).strip(), m.group(2), True, m.start()))
+            pos = m.end()
+            while pat is pats[2] or pat is pats[1]:                              # "... to a total of 500"
+                t = tail.match(story, pos)
+                if not t:
+                    break
+                found.append((story[m.start():t.end()].strip(), t.group(1), False, m.start()))
+                pos = t.end()
+    return found
+
+
 def find_problems(story, player, results):
     """Returns a list of short problem texts; an empty list means the story is fine."""
     extra = turn_facts(results)
     true = truth(player)
     problems = []
     for word, rx in WORDS.items():
-        # "12 HP", "10/12 hit points", "HP: 12", "Bio-Mass is now 4", "rolled a 17"
-        before = re.finditer(rf"{NUM}\s*(?:{rx})\b", story, re.I)
-        after = re.finditer(rf"(?:{rx})\s*(?:is|of|at|to|now|:|=|-|—)*\s*{NUM}", story, re.I)
-        for m in list(before) + list(after):
-            says_max = "max" in story[max(0, m.start() - 12):m.end()].lower()
-            for i, n in ((1, m.group(1)), (2, m.group(2))):
-                if n is None:
-                    continue
-                n = int(n)
-                now, top = true[word]
-                good = (top if i == 2 or says_max else now) or now
-                ok = n in good or n in extra[word]
-                if not ok:
-                    want = " or ".join(str(x) for x in sorted(good | extra[word])) or "no such number this turn"
-                    problems.append(f'"{m.group(0).strip()}": {n} is wrong for {word} (game says {want})')
+        for text, n, is_second, start in number_claims(story, rx):
+            says_max = "max" in story[max(0, start - 12):start + len(text)].lower()
+            n = to_int(n)
+            now, top = true[word]
+            good = (top if is_second or says_max else now) or now
+            if n not in good and n not in extra[word]:
+                want = " or ".join(str(x) for x in sorted(good | extra[word])) or "no such number this turn"
+                problems.append(f'"{text}": {n} is wrong for {word} (game says {want})')
+    problems += hit_miss_problems(story, results)
     return sorted(set(problems))
+
+
+# ---------------------------------------------------------------- hit or miss
+# The dice said hit or miss; the story must not say the opposite. Plain word lists,
+# checked sentence by sentence. Only clear contradictions count, so a story that
+# says nothing about it, or mixes both, is left alone.
+HIT_VERBS = (r"hits?|strikes?|struck|slams?|slammed|smash(?:es|ed)?|lands?|landed|connects?|connected|"
+             r"wounds?|wounded|slices?|sliced|crush(?:es|ed)?|splatters?|splattered|pierces?|pierced|"
+             r"tears?|tore|burns?|burned|dissolves?|dissolved|lashes|lashed|whips?|whipped|batters?")
+ENEMY_HIT_VERBS = (r"bites?|bit|stings?|stung|claws?|clawed|rakes?|raked|mauls?|mauled|nips?|nipped|"
+                   r"slashes|slashed|gores?|gored|clamps?|clamped|snaps? at|" + HIT_VERBS)
+MISS_WORDS = r"miss(?:es|ed)?|whiff(?:s|ed)?|swings? wide|swung wide|harmlessly|bounces? off|glances? off|glanced off"
+DODGE_WORDS = r"dodg(?:e|es|ed)|sidestep(?:s|ped)?|duck(?:s|ed)?|evad(?:e|es|ed)|avoid(?:s|ed)?|slips? past|slipped past"
+
+
+def sentences(story):
+    return [x for x in re.split(r"(?<=[.!?])\s+|\n+", story) if x.strip()]
+
+
+def says_you_hit(s):
+    """"You slam the ant", "your pseudopod lands" (not a sentence that also says miss)."""
+    return bool(re.search(rf"\b(?:you|your [\w-]+)\b[^.!?]{{0,30}}?\b(?:{HIT_VERBS})\b", s, re.I)) \
+        and not re.search(rf"\b(?:{MISS_WORDS})\b", s, re.I)
+
+
+def says_you_missed(s):
+    return bool(re.search(rf"\b(?:you|your [\w-]+)\b[^.!?]{{0,30}}?\b(?:{MISS_WORDS})\b", s, re.I)
+                and not re.search(rf"\b(?:{MISS_WORDS})\b[^.!?]{{0,6}}\byou\b", s, re.I))
+
+
+def says_enemy_hit_you(s):
+    """"The ant bites you", "fangs rake your side"; not when the same sentence says dodge or miss."""
+    return bool(re.search(rf"\b(?:{ENEMY_HIT_VERBS})\b[^.!?]{{0,20}}?\b(?:you|your)\b", s, re.I)) \
+        and not re.search(rf"\b(?:{MISS_WORDS}|{DODGE_WORDS})\b", s, re.I) and not says_you_hit(s)
+
+
+def says_enemy_missed(s):
+    """"The ant misses you", "you dodge the bite"."""
+    return bool(re.search(rf"\b(?:{MISS_WORDS})\b[^.!?]{{0,6}}\byou\b", s, re.I)
+                or re.search(rf"\byou\b[^.!?]{{0,12}}?\b(?:{DODGE_WORDS})\b", s, re.I))
+
+
+def hit_miss_problems(story, results):
+    """Compare what the story says about hit/miss with what the dice did this turn."""
+    sents = sentences(story)
+    problems = []
+    mine = {k for r in results for k in ("you_hit_for", "you_missed") if k in r}
+    if len(mine) == 1:                      # both kinds in one turn (two attacks): can't tell which is which
+        hit_claim = any(says_you_hit(s) for s in sents)
+        miss_claim = any(says_you_missed(s) for s in sents)
+        if "you_missed" in mine and hit_claim and not miss_claim:
+            problems.append("the story says your attack hit, but the dice say you MISSED")
+        if "you_hit_for" in mine and miss_claim and not hit_claim:
+            problems.append("the story says your attack missed, but the dice say you HIT")
+    theirs = {k for r in results for k in ("enemy_hit_you_for", "enemy_missed") if k in r}
+    if len(theirs) == 1:
+        hit_claim = any(says_enemy_hit_you(s) for s in sents)
+        miss_claim = any(says_enemy_missed(s) for s in sents)
+        if "enemy_missed" in theirs and hit_claim and not miss_claim:
+            problems.append("the story says the enemy hit you, but the dice say it MISSED")
+        if "enemy_hit_you_for" in theirs and miss_claim and not hit_claim:
+            problems.append("the story says the enemy missed you, but the dice say it HIT")
+    return problems
 
 
 def rewrite_request(problems):
