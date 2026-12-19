@@ -123,5 +123,12 @@ class TestChecker(unittest.TestCase):
         self.bad("You rolled a 20!", halon(), [ATTACK])      # a real claim is still caught
 
 
+    def test_evolve_numbers_are_fine(self):
+        evo = {"evolved": "efficient_digestion", "rank": "3 of 3", "paid_bio_mass": 15,
+               "all_ranks_together": {"absorb_bonus": 6}, "next_rank_costs": "none, max rank"}
+        self.ok("You pay 15 Bio-Mass; each absorb now gives 6 more Bio-Mass.", halon(), [evo])
+        self.bad("You pay 9 Bio-Mass.", halon(), [evo])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

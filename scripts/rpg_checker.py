@@ -82,7 +82,10 @@ def turn_facts(results):
         damage = {int(str(v).split()[0]) for v in damage}       # "8 (natural 20...)" -> 8
         f["damage"] |= damage
         f["HP"] |= damage | {r[k] for k in ("enemy_hp_left", "hp_gained") if k in r}
-        f["Bio-Mass"] |= {r[k] for k in ("biomass_gained",) if k in r}
+        f["Bio-Mass"] |= {r[k] for k in ("biomass_gained", "paid_bio_mass") if k in r}
+        if isinstance(r.get("next_rank_costs"), int):                       # evolve: price of the next rank
+            f["Bio-Mass"].add(r["next_rank_costs"])
+        f["Bio-Mass"] |= {v for k, v in (r.get("all_ranks_together") or {}).items() if k == "absorb_bonus"}
         f["XP"] |= {r[k] for k in ("xp_gained",) if k in r}
         f["level"] |= {r[k] for k in ("level_up",) if k in r}
         text = json.dumps({k: v for k, v in r.items() if k != "you"})
