@@ -86,7 +86,7 @@ const VIEWS = {
       <tr><th>XP</th><td>${p.xp} / ${m.next_level_at}${bar(p.xp, m.next_level_at, "var(--blue)")}</td></tr>
       <tr><th>Bio-Mass</th><td>${p.biomass}</td></tr>
     </table>
-    <h2>Abilities</h2><table class="abil"><tr>${Object.entries(p.abilities).map(([a, v]) => `<td><b>${a}</b><br>${v} <span class="note">(${sg(Math.floor((v - 10) / 2))})</span></td>`).join("")}</tr></table>
+    <h2>Abilities</h2>${p.ability_points > 0 ? `<p class="note">${p.ability_points} ability point${p.ability_points === 1 ? "" : "s"} to spend: press + under an ability.</p>` : ""}${raiseMsg ? `<p class="note">${esc(raiseMsg)}</p>` : ""}<table class="abil"><tr>${Object.entries(p.abilities).map(([a, v]) => `<td><b>${a}</b><br>${v} <span class="note">(${sg(Math.floor((v - 10) / 2))})</span>${p.ability_points > 0 ? `<br><button class="plus" data-ability="${a}">+</button>` : ""}</td>`).join("")}</tr></table>
     <h2>Combat</h2><table>
       <tr><th>Hit points</th><td>${p.hp} / ${p.max_hp}${bar(p.hp, p.max_hp, "var(--red)")}</td></tr>
       <tr><th>Armor Class</th><td>${m.ac} <span class="note">(10 + Dex ${sg(Math.floor((p.abilities.DEX - 10) / 2))} + natural ${p.natural_armor || 0})</span></td></tr>
@@ -123,7 +123,7 @@ const VIEWS = {
   },
   "Log": () => `<h2>Recent events</h2>${S.log.length ? "<table>" + S.log.slice().reverse().map(l => `<tr><td>${esc(l)}</td></tr>`).join("") + "</table>" : '<p class="note">Nothing yet.</p>'}`,
 };
-let trainMsg = "", noteMsg = "";
+let trainMsg = "", noteMsg = "", raiseMsg = "";
 
 function render() {
   document.getElementById("title").textContent = S.title;
@@ -139,6 +139,14 @@ function render() {
 }
 
 document.getElementById("sheet").onclick = async e => {
+  const ability = e.target.dataset && e.target.dataset.ability;
+  if (ability && !busy) {
+    const r = await fetch("/api/raise", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ability})});
+    S = await r.json();
+    raiseMsg = S.raise.error ? "⚠ " + S.raise.error : `${S.raise.raised} is now ${S.raise.now}` + (S.raise.extra_max_hp ? `, max HP +${S.raise.extra_max_hp}.` : ".");
+    render();
+    return;
+  }
   const skill = e.target.dataset && e.target.dataset.skill;
   if (!skill || busy) return;
   const r = await fetch("/api/train", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({skill})});

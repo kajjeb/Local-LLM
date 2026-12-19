@@ -72,7 +72,7 @@ The mechanics come from the D&D 3.5 **System Reference Document (SRD)**, which i
 
 **As in 3.5:** ability modifier = (score − 10) / 2 rounded down. Class skills max level + 3 ranks; cross-class skills cost 1 point per half rank. Trained-only skills can't be tried without ranks. XP for level 2/3/4 is 1,000/3,000/6,000. Each new level adds a hit die roll + Con to HP and new skill points. A natural 1 always misses and a natural 20 always hits (and threatens a critical hit, see Step 6).
 
-**Simplified for now** (marked `SIMPLE` in the code): No feats yet, and no ability increase at level 4. Resting in a safe place heals fully. At 0 HP you dissolve and respawn at the pool, losing half your Bio-Mass: it's a VR game, so no dying at −1 to −10.
+**Simplified for now** (marked `SIMPLE` in the code): No feats yet. Resting in a safe place heals fully. At 0 HP you dissolve and respawn at the pool, losing half your Bio-Mass: it's a VR game, so no dying at −1 to −10.
 
 **Slime extras:** absorbing a defeated creature gives Bio-Mass and its **trait** (Giant Ant: Ant Grip, Climb +2; Grey Wolf: Keen Nose, Survival and Spot +2; Brown Bear: Thick Hide, natural armor +1). Bio-Mass buys **evolutions**, which work like feats you buy:
 
@@ -368,7 +368,7 @@ _(rewrites for hit/miss, did they fix it, false alarms)_
 
 1. ✅ **A checker for the story**: done as step 2, above.
 2. ✅ **Story memory by summaries:** the lorebook, step 3 above.
-3. **More 3.5**, one small step at a time (crit confirmation is done, step 6): ability increase every 4th level, an inventory, feats.
+3. **More 3.5**, one small step at a time (crit confirmation is done, step 6; ability points step 7): an inventory, feats.
 4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders.
 5. **Play from the phone:** the page already fits a phone screen, with Chat and Sheet buttons at the top. It only needs Eli to let the phone connect over home Wi-Fi, and that's a separate step with a safety check.
 
@@ -403,6 +403,20 @@ Tests, no model (the dice are faked so each roll is known): `py scripts\test_rpg
 ### Results (Karl, on Eli)
 
 _(did you see a confirmed and an unconfirmed crit, anything odd)_
+
+## Step 7: ability points every 4th level
+
+As in 3.5, at levels **4, 8 and 12** you get **one ability point**: +1 to STR, DEX, CON, INT, WIS or CHA, **your choice** (like skill points, the player spends it, never the model). On the sheet, small **+** buttons appear under the abilities while you have a point; in the terminal type `/raise STR` (or DEX, CON...). Raising Constitution so that its modifier goes up gives +1 max HP for every level you already have, as in 3.5. Old saves work (no points until the next level 4).
+
+Where: `raise_ability` in [scripts/rpg_rules.py](../scripts/rpg_rules.py), `level_up` in rpg_game.py, `/api/raise` in rpg_web.py. The level-up line in the dice report says `+1 ability point to spend`.
+
+Tests, no model: `py scripts\\test_rpg_ability.py` (8 tests). I also clicked the CON button in the real page in the cloud: the score went from 14 to 15 and the message showed.
+
+**Short test on Eli:** you need 6,000 XP for level 4, so use the terminal with `py scripts\\rpg_game.py --manual --new`; type `/sheet`, then fight ants until level 4 (or ask me for a `--xp` cheat for testing). You should see `Ability points to spend: 1`. Type `/raise CON`, then `/sheet` again.
+
+### Results (Karl, on Eli)
+
+_(did the point appear at level 4, did the + buttons work in the play window)_
 
 ## Fix: one request, one action
 
