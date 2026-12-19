@@ -306,7 +306,18 @@ For normal play, leave out `--lore-every` (10 turns).
 
 ## Results of step 3 on Eli
 
-_(promise remembered after 8+ turns? after a restart? summary true or made up? model JSON or Python? seconds per summary and per turn)_
+Run on Eli 2026-12-19 with gpt-oss-20b, `--lore-every 3`, a long game (82+ turns, 26 summaries, 29 cards):
+
+| Question | Result |
+|---|---|
+| Remembered the promise to Lisa after 8+ other turns (step 6) | yes |
+| Remembered it after a restart (step 7) | yes |
+| Summaries true to what happened | yes, nothing made up |
+| Model's JSON worked | yes (summaries say "by the model") |
+| Seconds per summary | about 5.5 s (one extra model call every 3 turns here; every 10 turns in normal play) |
+| Seconds per normal turn | about 2 s (1.0 s + 0.9 s model calls), same as before the lorebook |
+
+Seen while testing: the model sometimes makes a card for each small event ("Ant Attack", "Defeated Giant Ant", "Absorbed Giant Ant Essence"), so the cards get repetitive. Harmless for now (at most 8 go into a prompt), but tidying event cards is a possible next step.
 
 ## The dice report under every story
 
