@@ -21,7 +21,8 @@ class TestRanks(unittest.TestCase):
         for rank in (1, 2, 3):
             before = st["player"]["biomass"]
             r = game.t_evolve(st, "efficient_digestion")
-            self.assertEqual(r["rank"], rank)
+            self.assertEqual(r["rank"], f"{rank} of 3")
+            self.assertEqual(r["paid_bio_mass"], base * rank)
             self.assertEqual(before - st["player"]["biomass"], base * rank)
 
     def test_gain_stacks(self):
@@ -57,7 +58,18 @@ class TestRanks(unittest.TestCase):
     def test_old_save_counts_as_rank_one(self):                    # old saves list each evolution once
         st = player_with(100)
         st["player"]["evolutions"] = ["acid_spit"]
-        self.assertEqual(game.t_evolve(st, "acid_spit")["rank"], 2)
+        self.assertEqual(game.t_evolve(st, "acid_spit")["rank"], "2 of 3")
+
+
+    def test_result_gives_the_total_for_the_model(self):       # the model said "two extra units" at rank 3
+        st = player_with(100)
+        for _ in range(3):
+            r = game.t_evolve(st, "efficient_digestion")
+        self.assertEqual(r["all_ranks_together"], {"absorb_bonus": 6})
+        self.assertEqual(r["next_rank_costs"], "none, max rank")
+        r = game.t_evolve(player_with(100), "hardened_membrane")
+        self.assertEqual(r["all_ranks_together"], {"natural_armor": 2, "max_hp": 4})
+        self.assertEqual(r["next_rank_costs"], 16)
 
 
 if __name__ == "__main__":

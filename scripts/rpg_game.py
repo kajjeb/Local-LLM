@@ -255,7 +255,12 @@ def t_evolve(state, name):
     p["evolutions"].append(key)
     R.apply_effect(p, evos[key]["effect"])               # every rank adds the whole effect again
     log(state, f"evolved {key} (rank {rank})")
-    return {"evolved": key, "rank": rank, "effect": evos[key]["text"] + (" (stacks)" if rank > 1 else ""),
+    total = {k: v * rank for k, v in evos[key]["effect"].items()} if all(
+        isinstance(v, (int, float)) for v in evos[key]["effect"].values()) else None
+    return {"evolved": key, "rank": f"{rank} of {MAX_RANK}", "paid_bio_mass": cost,
+            "each_rank_adds": evos[key]["text"],
+            "all_ranks_together": total,       # e.g. absorb_bonus 6 at rank 3: tell the player THIS total
+            "next_rank_costs": rank_cost(evos[key], rank + 1) if rank < MAX_RANK else "none, max rank",
             "you": status(state)}
 
 

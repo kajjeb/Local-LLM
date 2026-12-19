@@ -378,13 +378,17 @@ You can now take the **same evolution more than once**, up to **rank 3**. Each r
 
 Where: `t_evolve` in [scripts/rpg_game.py](../scripts/rpg_game.py) (a rank is one entry in your `evolutions` list, so no new save format). `evolve list` now shows the price of your *next* rank, the sheet shows `✓ rank 2`, and the model's tool result carries the rank.
 
-Tests, no model: `py scripts\test_rpg_evolve.py` (6 tests: cost per rank, stacking, max rank, too poor, the list prices, old saves).
+Tests, no model: `py scripts\test_rpg_evolve.py` (7 tests: cost per rank, stacking, max rank, too poor, the list prices, old saves).
 
 **Short test on Eli** (about 5 minutes): `py scripts\rpg_game.py --manual`, then fight and `absorb` ants until you have about 20 Bio-Mass. Type `evolve list`, then `evolve efficient_digestion` twice. You should see the second one cost 10, the list price for rank 3 show 15, and the Evolutions line say `efficient_digestion x2`. Then absorb another ant: it should give 4 more Bio-Mass than before the evolutions (2 per rank).
 
 ### Results (Karl, on Eli)
 
 _(did the prices and stacking match, anything odd on the sheet)_
+
+## Fix: clearer evolve result
+
+On Eli the model told you rank 3 gave "two extra units instead of one". It only had the text "gives 2 more Bio-Mass" and guessed. The evolve result now carries what the story needs: `rank` ("3 of 3"), `paid_bio_mass`, `each_rank_adds`, **`all_ranks_together`** (the total, for example `absorb_bonus: 6`) and `next_rank_costs`. The checker accepts those numbers when the story states them. Test: `py scripts\\test_rpg_evolve.py` and `py scripts\\test_rpg_checker.py`. On Eli: evolve something twice and see whether the story names the total.
 
 ## About the novel and the rules
 
