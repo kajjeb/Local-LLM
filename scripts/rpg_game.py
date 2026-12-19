@@ -63,6 +63,7 @@ def load_game(fresh):
                 state["player"].setdefault("inventory", {})
             fresh_evos = json.loads(WORLD_FILE.read_text(encoding="utf-8"))["evolutions"]
             state["world"]["class_steps"] = json.loads(WORLD_FILE.read_text(encoding="utf-8"))["class_steps"]   # no state in it: always current
+            state["world"]["fusions"] = json.loads(WORLD_FILE.read_text(encoding="utf-8"))["fusions"]   # recipes: no state in them
             for k, v in fresh_evos.items():                         # evolutions added since the save was made
                 state["world"]["evolutions"].setdefault(k, v)
             for k, v in state["world"]["evolutions"].items():      # save from before rank-11 traits: add them
@@ -377,11 +378,13 @@ def t_evolve(state, name):
     p = state["player"]
     have = lambda k: p["evolutions"].count(k)            # a rank is one entry in the list
     menu = {k: f"{rank_cost(v, have(k) + 1)} Bio-Mass for rank {have(k) + 1}: {v['text']}"
-               for k, v in evos.items()}
+               for k, v in evos.items() if not v.get("fused_only") or have(k)}
     if key in ("", "list"):
         return {"available": menu, "you_have": p["biomass"]}
     if key not in evos:
         return {"error": f"no evolution '{name}'", "available": menu}
+    if evos[key].get("fused_only") and not have(key):
+        return {"error": f"{key} can only be had by fusion (see /fuse)"}
     rank = have(key) + 1
     cost = rank_cost(evos[key], rank)
     if p["biomass"] < cost:
@@ -449,6 +452,46 @@ def take_class_step(state):
     log(state, f"took {s['name']} (level {s['level']})")
     return {"step": s["name"], "success": True, "fortitude_save": chk["roll"], "paid_bio_mass": s["cost"],
             "gains": s["text"]}
+
+
+def fusion_options(state):
+    """The fusion recipes of the world file with what you have: both parents at rank 11 (the
+    qualitative rank) and the price. (Book, ch 118: compatible evolutions fuse through a
+    qualitative evolution, Hive Mother + Magical Weaving = Weaver Mother. Our recipes are our own.)"""
+    p = state["player"]
+    out = []
+    for fid, f in state["world"].get("fusions", {}).items():
+        ranks = {k: evo_rank(p, k) for k in f["parents"]}
+        out.append({"id": fid, "text": f["text"], "result": state["world"]["evolutions"][fid]["text"],
+                    "cost": f["cost"], "min_rank": f["min_rank"], "parent_ranks": ranks,
+                    "done": evo_rank(p, fid) > 0,
+                    "ready": evo_rank(p, fid) == 0 and all(r >= f["min_rank"] for r in ranks.values()) and p["biomass"] >= f["cost"]})
+    return out
+
+
+def fuse(state, name):
+    """The PLAYER fuses two evolutions (/fuse <name> or the sheet button), never the model.
+    Both parents must be at rank 11. The parents' entries are replaced by the new evolution at
+    rank 1 (stats they already gave stay, as do their rank traits), which then ranks up on its own."""
+    key = name.lower().strip().replace(" ", "_")
+    p = state["player"]
+    f = state["world"].get("fusions", {}).get(key)
+    if not f:
+        return {"error": f"no fusion '{name}'", "fusions": list(state["world"].get("fusions", {}))}
+    if evo_rank(p, key):
+        return {"error": f"you already fused {key}"}
+    for k in f["parents"]:
+        if evo_rank(p, k) < f["min_rank"]:
+            return {"error": f"{k} must be at rank {f['min_rank']} (it is at {evo_rank(p, k)})"}
+    if p["biomass"] < f["cost"]:
+        return {"error": f"fusing costs {f['cost']} Bio-Mass, you have {p['biomass']}"}
+    p["biomass"] -= f["cost"]
+    p["evolutions"] = [e for e in p["evolutions"] if e not in f["parents"]] + [key]
+    evo = state["world"]["evolutions"][key]
+    R.apply_effect(p, evo["effect"])
+    log(state, f"fused {' and '.join(f['parents'])} into {key}")
+    return {"fused": key, "from": f["parents"], "paid_bio_mass": f["cost"], "now_rank": 1,
+            "each_rank_adds": evo["text"], "next_rank_costs": rank_cost(evo, 2)}
 
 
 def t_inventory(state):
@@ -803,6 +846,7 @@ def after_turn(state, player_text, story, url=None, model=None, report=None, eve
 
 HELP = """Type what Halon does, in your own words. Commands:
   /sheet   character sheet                       /train <skill>  buy a skill rank (Bio-Mass)   /raise <STR..> spend an ability point
+  /fuse    list fusions, /fuse <name> merges two rank-11 evolutions
   /step    take the Mythical Step (levels 11, 21...)
   /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
   /log     recent events                         /help  this text      /quit  save and leave
@@ -909,6 +953,15 @@ def main():
         if line.startswith("/raise"):
             print(R.raise_ability(state["player"], line[6:]))
             save_game(state)
+            continue
+        if line.startswith("/fuse"):
+            if line.strip() == "/fuse":
+                for o in fusion_options(state):
+                    print(f"  {o['id']:<22} {o['text']}: parents at {o['parent_ranks']} (need rank {o['min_rank']}), "
+                          f"{o['cost']} Bio-Mass" + ("  [DONE]" if o["done"] else "  [READY]" if o["ready"] else ""))
+            else:
+                print(json.dumps(fuse(state, line[5:]), indent=1))
+                save_game(state)
             continue
         if line == "/step":
             print(json.dumps(take_class_step(state), indent=1))

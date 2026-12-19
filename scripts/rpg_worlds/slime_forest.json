@@ -210,6 +210,60 @@
           }
         }
       }
+    },
+    "corrosive_digestion": {
+      "cost": 14,
+      "fused_only": true,
+      "effect": {
+        "absorb_bonus": 3,
+        "damage_bonus": 2
+      },
+      "text": "Fusion of Efficient Digestion and Acid Spit. Each rank: absorbing gives 3 more Bio-Mass and slam damage +2.",
+      "qualitative": {
+        "11": {
+          "name": "Acid Stomach",
+          "text": "Slam damage +3 more and absorbing gives 4 more Bio-Mass.",
+          "effect": {
+            "damage_bonus": 3,
+            "absorb_bonus": 4
+          }
+        },
+        "21": {
+          "name": "Universal Solvent",
+          "text": "Slam damage +5 more.",
+          "effect": {
+            "damage_bonus": 5
+          }
+        }
+      }
+    },
+    "armored_core": {
+      "cost": 16,
+      "fused_only": true,
+      "effect": {
+        "natural_armor": 2,
+        "ability:STR": 1,
+        "max_hp": 6
+      },
+      "text": "Fusion of Hardened Membrane and Dense Core. Each rank: AC +2, Strength +1, max HP +6.",
+      "qualitative": {
+        "11": {
+          "name": "Bastion Body",
+          "text": "Natural armor +3 more and max HP +15.",
+          "effect": {
+            "natural_armor": 3,
+            "max_hp": 15
+          }
+        },
+        "21": {
+          "name": "Living Fortress",
+          "text": "Natural armor +4 more and Strength +3.",
+          "effect": {
+            "natural_armor": 4,
+            "ability:STR": 3
+          }
+        }
+      }
     }
   },
   "locations": {
@@ -383,6 +437,26 @@
         "offer_slots": 1,
         "max_hp": 20
       }
+    }
+  },
+  "fusions": {
+    "corrosive_digestion": {
+      "parents": [
+        "efficient_digestion",
+        "acid_spit"
+      ],
+      "min_rank": 11,
+      "cost": 500,
+      "text": "Efficient Digestion + Acid Spit"
+    },
+    "armored_core": {
+      "parents": [
+        "hardened_membrane",
+        "dense_core"
+      ],
+      "min_rank": 11,
+      "cost": 600,
+      "text": "Hardened Membrane + Dense Core"
     }
   }
 }

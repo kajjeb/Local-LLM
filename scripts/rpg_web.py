@@ -83,6 +83,7 @@ def sheet(state):
         "bab": R.bab(p),
         "feat_choices": R.feat_choices(p),
         "class_steps": game.class_steps(state),
+        "fusions": game.fusion_options(state),
         "skill_names": list(R.SKILLS),
         "status_line": game.status_line(state),
         "skills": [{"name": s, "ability": ab, "trained_only": tr, "class_skill": R.is_class_skill(p, s),
@@ -99,7 +100,7 @@ def sheet(state):
         "evolutions": [{"id": k, "rank": p["evolutions"].count(k),
                          "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] for r, q in v.get("qualitative", {}).items()},
                          "owned": p["evolutions"].count(k) > 0}
-                       for k, v in w["evolutions"].items()],
+                       for k, v in w["evolutions"].items() if not v.get("fused_only") or p["evolutions"].count(k)],
         "map": [{"id": k, "name": v["name"], "safe": v["safe"], "here": k == here,
                  "exit": k in w["locations"][here]["exits"],
                  "visited": k == here or any(f"moved to {v['name']}" in l for l in state["log"])}
@@ -174,6 +175,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = R.raise_ability(st["player"], str(body.get("ability", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"raise": result})
+        if self.path == "/api/fuse":                      # YOU fuse evolutions
+            result = game.fuse(st, str(body.get("fusion", "")))
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"fuse": result})
         if self.path == "/api/step":                      # YOU take the Mythical Step
             result = game.take_class_step(st)
             game.save_game(st)
