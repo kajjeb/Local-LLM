@@ -78,7 +78,8 @@ def turn_facts(results):
     The 'you' stat blocks are skipped: they can be stale (HP before the enemy hit)."""
     f = {w: set() for w in WORDS}
     for r in results:
-        damage = {v for k, v in r.items() if k in ("you_hit_for", "enemy_hit_you_for")}
+        damage = {v for k, v in r.items() if k in ("you_hit_for", "enemy_hit_you_for", "ally_hit_for")}
+        damage |= {a["hit_for"] for a in r.get("ally_attacks", []) if "hit_for" in a}
         damage = {int(str(v).split()[0]) for v in damage}       # "8 (natural 20...)" -> 8
         f["damage"] |= damage
         f["HP"] |= damage | {r[k] for k in ("enemy_hp_left", "hp_gained", "healed", "regen_hp") if k in r}

@@ -613,6 +613,83 @@ Tests: `test_rpg_mythical.py` now 22 tests (which themes are offered, numbers gr
 
 On Eli (2026-12-19) you typed `move to path` and the model also attacked and absorbed an ant on its own, because the tools let it. The game master prompt now says: do only what the player's last message asks, never move, attack, absorb, evolve or rest on your own. Test (no model): `py scripts\\test_rpg_prompt.py`. It only checks the rule is in the prompt; the real test is on Eli: type `move to path` a few times and see that nothing else happens. A prompt rule is not a lock, so if it still acts alone, the next step is a code limit on state-changing tools per turn. A "grind mode" (let the model chain moves on purpose, for example "grind ants until level 3") is a good later idea, as you said.
 
+## Step 17: a bigger world (quests, Lisa as an ally, Thalendor, the Beetle Tree)
+
+The starting forest had 5 places. The novel notes ([docs/novel-notes/world-guide.md](novel-notes/world-guide.md)) gave enough to build **23 places, 8 quests, an ally and locked doors**, all as data in the world file plus one small new file, [scripts/rpg_quests.py](../scripts/rpg_quests.py). Same rule as before: **code owns it, the model only voices it.** Names and our own short descriptions, no novel text, and every number is mine.
+
+### The map (roughly in the order of the novel)
+
+| Zone | Places | Danger (character level) |
+|---|---|---|
+| Starting forest (old) | Spawn Pool, Mossy Path, Wolf Hollow, Fox Clearing (Lisa), Bear Ridge | 1-3 |
+| Forest edge | **Goblin Trail**, **Chameleon Grove**, **Meeting Clearing** (Aeliana, safe) | 1-3 |
+| **Serpent's Crevice** | shadow serpents + one elite (acid glands) | locked until level 3 |
+| **Swamp Edge, Kroak Village** | swamp slugs; frogs under chief Gribbit | 3-5 |
+| **Thalendor** (the elf capital, safe hub) | Thalendor Gate (Theodas), Great Horizon Bazaar (Intervar, Edgar, Kora), Yrneha's Tower (level 4) | locked until you carry a **Thalendor Pass** |
+| **Mythlorien Depths, Clover Meadow** | Copper Fang Wolf; explosive rabbits (level 5) | 4-6 |
+| **Beetle Tree** (a dungeon, 4 places) | Glass Beetles, Elite Glass Beetle, the **Glass-Shell Queen** boss | level 5 and Lisa with you |
+| **Astralis Base** | safe guild base (Pip and Elle, Lisa) | opens when "The Beetle Tree" quest is done |
+| **Cave of Whispers, The Web's Heart** | Weaver Spiders, then the **Sovereign of the Corrupted Web** | level 8 and the base first |
+
+The Map tab only shows places you have seen or can reach from where you stand (no spoilers); a place with a closed door says "locked for now".
+
+### What is new in the rules
+
+- **Quests.** A person offers one when you stand next to them, and `look` lists it. You accept by telling the game master ("I accept Lisa's test") and finish by going back ("I report back to Lisa"). The model uses one new tool, `quest` (list, accept, turn_in). *Code* decides if the goals are done and pays the reward (XP, Bio-Mass, items, a trait, an ally). Goals: defeat N of a kind, absorb N, bring an item (it leaves your bag when you turn in), visit a place, reach a level. Kills only count **after** you accepted.
+- **Allies.** When Lisa joins (reward of "Lisa's Test") she **strikes once after each of your blows** while the creature still lives: d20 + 3 + half your level against its AC, 1d6 + 1 + a third of your level. The dice report shows her line. She grows with you and is never hurt (it's a VR game). The checker knows her damage numbers.
+- **Locked places.** A place can need a level, a finished quest, an ally or a carried item. The game says why the door is shut; the model can't open it.
+- **Several creatures with one name** (two Swamp Slugs, three Explosive Rabbits) now work: attacks pick one that is alive, absorb picks a defeated one.
+- **Mana Stone** (item): use it for 12 Bio-Mass. Some elites drop them; quests pay them.
+- **Old saves** keep your character and get the new places, quests and items automatically. For a clean try use `--new`.
+
+### The quests
+
+| Quest | From | Goal | Reward |
+|---|---|---|---|
+| Lisa's Test | Lisa, Fox Clearing | defeat a goblin | 500 XP and **Lisa joins you** |
+| A Stone for the Elf | Aeliana (needs Lisa's Test) | bring a Goblin Mana Stone (the Goblin Tracker drops it) | 600 XP, 15 Bio-Mass, **Thalendor Pass** |
+| The Kroak Plague | Gribbit (level 3) | defeat 2 Swamp Slugs | 800 XP, 10 Bio-Mass, Mana Stone |
+| Acid for the Crucible | Intervar (needs the pass) | bring 2 Serpent Acid Glands | 900 XP, 20 Bio-Mass, 2 Alchemist's Tonics |
+| A Quiet Aura | Yrneha (level 4) | defeat a Copper Fang Wolf | 1200 XP and the trait Energy Contraction (Hide +3, Move Silently +2) |
+| Blasts in the Clover | Edgar (level 5) | bring 3 Rabbit Feet | 1500 XP, 25 Bio-Mass, 2 Mana Stones |
+| The Beetle Tree | Lisa (level 5) | bring the Queen's Silk (drops from the Queen) | 5000 XP, 60 Bio-Mass, Mana Stone; opens the base |
+| The Cave of Whispers | Pip at the base (level 8) | defeat the Sovereign | 15000 XP, 150 Bio-Mass |
+
+Level thresholds in this game: level 2 at 1000 XP, 3 at 3000, 4 at 6000, 5 at 10000, 8 at 28000. The monsters' strength and XP are my first guess and **need your feedback** (see the end of the section).
+
+Tests, no model: `py scripts\\test_rpg_quests.py` (22 tests: the world file is consistent, every place can be reached, quests and rewards, locked doors, Lisa's strikes, same-name creatures, old saves).
+
+### Part A: walk the first chain with no model (10 minutes)
+
+`py scripts\\rpg_game.py --manual --new`, then type these lines one by one (a creature may need several `attack` lines; `rest` in a safe place when low; `/sheet` shows your character):
+
+1. `move mossy_path`, `move fox_clearing`, `look`: Lisa's quest is listed under `quests`.
+2. `quest accept lisa_test`, `move goblin_trail`, `attack goblin scout` (repeat until defeated).
+3. `move fox_clearing`, `quest turn_in lisa_test`: +500 XP, Lisa joins. Now fight the Goblin Tracker (`move goblin_trail`, `attack goblin tracker`): the dice report shows **Lisa's** line under yours.
+4. After the tracker falls, `pickup goblin mana stone`, `move meeting_clearing`, `look`, `quest accept aeliana_stone`, `quest turn_in aeliana_stone`: you get the Thalendor Pass.
+5. `move thalendor_gate`: it opens. Without the pass it should say the guards bar the way (try before step 4 if you like).
+6. `move serpent_crevice` from the Chameleon Grove before level 3 should refuse with a reason.
+
+Fast forward for later parts: `--xp 10000` (level 5), `--xp 28000` (level 8), `--bio 500`.
+
+### Part B: with the model (20 minutes)
+
+`py scripts\\rpg_web.py --model gpt-oss-20b --new`, then in the chat, one action per message: "I look around", "I go to the Fox Clearing", "I talk to Lisa", "I accept Lisa's test", and so on. Check:
+- The Quests tab lists the active quest with its goals, and the ally after she joins.
+- The model **voices** Lisa and Aeliana in character but **doesn't hand out a reward** itself (only the `quest` tool pays; the report shows `Quest turn_in: ... done`).
+- It doesn't walk through a locked door (the game refuses and the model says why).
+
+### Results (Karl, on Eli)
+
+_(which parts worked; were monsters too easy or too hard; did the model use `quest` right; what do you want next: shops in the Bazaar (sell loot for coins), Thalendor ID, Pip and Elle as more allies, bigger quest chains)_
+
+### What this step leaves out on purpose
+
+- No shops or money yet (the novel's coins are real money; loot is for quests for now).
+- Allies other than Lisa are only named; a second ally is one entry in the world file plus a quest.
+- Kroak Village's real twist (the frogs betray travellers) is in the text and the Kroak Warriors who fight you; no scripted event.
+- Chapters 306 and later were not read, so the world stops at the Cave of Whispers fight (the novel is still fighting it at chapter 305).
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.

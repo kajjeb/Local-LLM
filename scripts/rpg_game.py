@@ -28,6 +28,7 @@ import rpg_checker as checker   # checks the numbers in each story
 import rpg_lorebook as lore
 import rpg_adapt as adapt
 import rpg_paths as paths     # long-term memory: summaries + lorebook cards
+import rpg_quests as quests   # quests, allies (Lisa), locked places
 
 HERE = pathlib.Path(__file__).parent
 WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
@@ -45,7 +46,8 @@ def new_game():
     p["max_hp"] = p["cls"]["hit_die"] + R.mod(p["abilities"]["CON"])   # level 1: full hit die
     p["hp"] = p["max_hp"]
     p["feats"], p["feat_points"] = [], R.feat_slots(1)    # feats are retired (hybrid rules): 0 slots
-    state = {"world": world, "player": p, "turn": 0, "log": [], "chat": [],
+    p["allies"] = []
+    state = {"world": world, "player": p, "turn": 0, "log": [], "chat": [], "quests": {},
              "enemies": {}}            # enemies[place][id] = {"hp":.., "absorbed":..}
     for place, loc in world["locations"].items():
         state["enemies"][place] = {e["id"]: {"hp": e["hp"], "absorbed": False}
@@ -71,6 +73,7 @@ def load_game(fresh):
             for k, v in state["world"]["evolutions"].items():      # save from before rank-11 traits: add them
                 for rank, q in fresh_evos.get(k, {}).get("qualitative", {}).items():
                     v.setdefault("qualitative", {}).setdefault(rank, q)
+            add_new_world(state)                          # bigger world: new places, quests, allies, items
             p = state["player"]
             if "feats" not in p:                          # save from before feats: give the slots owed
                 p["feats"], p["feat_points"] = [], R.feat_slots(p["level"])
@@ -82,6 +85,23 @@ def load_game(fresh):
             return state
         print("(old save from before the d20 rules: starting a new game)")
     return new_game()
+
+
+def add_new_world(state):
+    """Places, quests, allies and items have no state in them (creature HP and the things on
+    the ground are kept apart), so a save always takes them fresh from the world file. Places
+    added since the save was made get their creatures and ground items."""
+    fresh = json.loads(WORLD_FILE.read_text(encoding="utf-8"))
+    w = state["world"]
+    for key in ("locations", "items", "quests", "allies"):
+        w[key] = fresh.get(key, {})
+    for place, loc in w["locations"].items():
+        mine = state["enemies"].setdefault(place, {})
+        for e in loc["enemies"]:
+            mine.setdefault(e["id"], {"hp": e["hp"], "absorbed": False})
+        state.setdefault("ground", {}).setdefault(place, list(loc.get("items", [])))
+    state.setdefault("quests", {})
+    state["player"].setdefault("allies", [])
 
 
 def save_game(state):
@@ -109,6 +129,9 @@ def status(state):
     carrying = {items[i]["name"]: n for i, n in p.get("inventory", {}).items()}
     return R.summary(p) | {"place": state["world"]["locations"][p["location"]]["name"],
                            "carrying": carrying or "nothing",
+                           "allies": [state["world"]["allies"][a]["name"] for a in p.get("allies", [])] or "none",
+                           "active_quests": [q["name"] for k, q in state["world"].get("quests", {}).items()
+                                             if state.get("quests", {}).get(k, {}).get("status") == "active"] or "none",
                            "load": f"{load['category']}, {load['weight']:g} of {load['heavy_max']} lb max"}
 
 
@@ -137,13 +160,18 @@ def status_line(state):
             f"| {status(state)['place']}]")
 
 
-def enemy_here(state, target):
-    """Find an enemy at the player's place by id or name. Returns (info, live) or None."""
+def enemy_here(state, target, want="alive"):
+    """Find an enemy at the player's place by id or name. Returns (info, live) or None.
+    Several creatures may share a name (two Swamp Slugs): `want` picks one that fits the action,
+    "alive" for attacks, "corpse" for absorbing, else the first match."""
     place = state["player"]["location"]
-    for e in state["world"]["locations"][place]["enemies"]:
-        if target.lower().strip() in (e["id"], e["name"].lower()):
-            return e, state["enemies"][place][e["id"]]
-    return None
+    found = [(e, state["enemies"][place][e["id"]])
+             for e in state["world"]["locations"][place]["enemies"]
+             if target.lower().strip() in (e["id"], e["name"].lower())]
+    for e, live in found:
+        if (want == "alive" and live["hp"] > 0) or (want == "corpse" and live["hp"] <= 0 and not live["absorbed"]):
+            return e, live
+    return found[0] if found else None
 
 # ---------------------------------------------------------------- the tools
 # Every tool checks the rules, changes the state, and returns a dict that the
@@ -162,6 +190,7 @@ def t_look(state):
     return {"place": loc["name"], "description": loc["text"], "safe": loc["safe"],
             "exits": {x: names[x]["name"] for x in loc["exits"]},
             "creatures": foes, "people": loc.get("npcs", []),
+            "quests": quests.here(state),
             "items_here": [state["world"]["items"][i]["name"] for i in state["ground"][p["location"]]],
             "you": status(state)}
 
@@ -173,7 +202,11 @@ def t_move(state, to):
     dest = next((k for k in loc["exits"] if to.lower().strip() in (k, names[k])), None)
     if not dest:
         return {"error": f"can't go to '{to}' from here", "exits": loc["exits"]}
+    shut = quests.place_locked(state, dest)
+    if shut:
+        return {"error": shut}
     p["location"] = dest
+    quests.record(state, "visit", dest)
     for e in state["world"]["locations"][dest]["enemies"]:   # ants come back, bosses don't
         live = state["enemies"][dest][e["id"]]
         if e.get("respawns") and live["absorbed"]:
@@ -292,8 +325,11 @@ def t_attack(state, target):
         out["you_hit_for"] = f"{dmg}{note}" if note else dmg
     else:
         out["you_missed"] = True
+    if live["hp"] > 0 and p.get("allies"):                   # your allies strike too (Lisa...)
+        quests.ally_strikes(state, e, live, out)
     if live["hp"] <= 0:
         out["enemy"] = f"{e['name']} is defeated; you can absorb it"
+        quests.record(state, "kill", e.get("kind", e["id"]))
         p["xp"] += e["xp"]
         out["xp_gained"] = e["xp"]
         loot = e.get("loot", [])
@@ -342,7 +378,7 @@ def die(state, killer):
 
 
 def t_absorb(state, target):
-    found = enemy_here(state, target)
+    found = enemy_here(state, target, "corpse")
     if not found:
         return {"error": f"no '{target}' here"}
     e, live = found
@@ -352,6 +388,7 @@ def t_absorb(state, target):
         return {"error": f"{e['name']} was already absorbed"}
     p = state["player"]
     live["absorbed"] = True
+    quests.record(state, "absorb", e.get("kind", e["id"]))
     gain = e["biomass"] + p.get("absorb_bonus", 0)
     gain += gain * p.get("absorb_pct", 0) // 100          # Mythical Step: +50% each time
     p["biomass"] += gain
@@ -617,6 +654,14 @@ def t_use_item(state, item):
     use = items[i].get("use")
     if not use:
         return {"error": f"{items[i]['name']} can't be used (it is just something to carry or give away)"}
+    if "biomass" in use:                                  # a Mana Stone: Bio-Mass instead of HP
+        p["biomass"] += use["biomass"]
+        p["inventory"][i] -= 1
+        if p["inventory"][i] <= 0:
+            del p["inventory"][i]
+        refresh_load(state)
+        log(state, f"used {items[i]['name']} (+{use['biomass']} Bio-Mass)")
+        return {"used": items[i]["name"], "biomass_gained": use["biomass"], "healed": 0, "you": status(state)}
     _, amount = roll(use["heal"])
     healed = min(amount, p["max_hp"] - p["hp"])
     p["hp"] += healed
@@ -682,7 +727,11 @@ def t_roll_dice(state, count, sides):
     return {"rolls": rolls, "total": total}
 
 
-TOOL_FUNCS = {"look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
+def t_quest(state, action, quest=""):
+    return quests.t_quest(state, action, quest, log=log, level_up=level_up)
+
+
+TOOL_FUNCS = {"quest": t_quest, "look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
               "evolve": t_evolve, "rest": t_rest, "skill_check": t_skill_check,
               "saving_throw": t_saving_throw, "roll_dice": t_roll_dice,
               "biomass_heal": t_biomass_heal, "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
@@ -700,6 +749,9 @@ TOOLS = [
     tool("pickup", "Pick up an item lying here (loot, moss). Only items that are really here.", item="string"),
     tool("drop", "Drop a carried item on the ground here.", item="string"),
     tool("use_item", "Use a carried item, e.g. healing moss. Items without an effect can't be used.", item="string"),
+    tool("quest", "Quests. action: list (offers here, your active quests), accept (needs the quest giver "
+         "here) or turn_in (goals done, giver here; the game pays the reward). quest = id or name.",
+         action="string", quest="string"),
     tool("look", "See the current place: description, exits, creatures, people, your stats."),
     tool("move", "Move to a neighbouring place (an exit id or name).", to="string"),
     tool("attack", "One round of melee against a creature here: you strike, it strikes back.",
@@ -738,6 +790,9 @@ def system_prompt(state, lore_text=""):
             "- To make anything happen, call a tool. Use look when unsure where things are.\n"
             "- Items: only the tools pickup, drop, use_item and inventory give or take items. Never say the\n"
             "  player has or finds an item unless a tool result says so; loot lies on the ground until picked up.\n"
+            "- Quests and allies: only the quest tool starts or finishes a quest and pays rewards; never\n"
+            "  promise or hand out a reward yourself. A person offers a quest only when look lists it. Allies\n"
+            "  fight beside the player only if CURRENT STATE lists them; their blows come from tool results.\n"
             "- Do ONLY what the player's last message asks, then stop and narrate. Never move, attack,\n"
             "  absorb, evolve or rest on your own to 'help'; wait for the player's next message.\n"
             "- If a tool returns an error, the action did not happen: tell the player why.\n"
@@ -774,6 +829,9 @@ def dice_report(calls):
                          (f"HIT for {hit}" + ("" if "(" in str(hit) else " damage") if hit is not None else "MISS"))
             if "crit_check" in r:
                 lines.append(f"  Crit:  {r['crit_check']}")
+            for ally in r.get("ally_attacks", []):
+                lines.append(f"  {ally['who']}: {ally['attack']} -> " +
+                             (f"HIT for {ally['hit_for']} damage" if "hit_for" in ally else "MISS"))
             if "enemy" in r:
                 lines.append(f"  Result: {r['enemy']}. +{r['xp_gained']} XP" +
                              (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else "") +
@@ -792,6 +850,15 @@ def dice_report(calls):
                 lines.append(f"  Regeneration: +{r['regen_hp']} HP for {r['regen_paid']} Bio-Mass")
             if "you_died" in r:
                 lines.append(f"  {r['you_died']}")
+        elif name == "quest" and args.get("action", "") in ("accept", "turn_in"):
+            lines.append(f"{REPORT_MARK}Quest {args.get('action')}: " + (
+                r["error"] if "error" in r else
+                f"accepted '{r['accepted']}'" if "accepted" in r else
+                f"'{r['quest_done']}' done" + (f", +{r['xp_gained']} XP" if "xp_gained" in r else "") +
+                (f", +{r['biomass_gained']} Bio-Mass" if "biomass_gained" in r else "") +
+                (f", {r['ally_joined']} joins you" if "ally_joined" in r else "") +
+                (f", received {', '.join(r['items_received'])}" if "items_received" in r else "") +
+                (f", LEVEL UP to {r['level_up']}" if "level_up" in r else "")))
         elif name in ("pickup", "drop", "use_item", "inventory"):
             lines.append(f"{REPORT_MARK}{name.replace('_', ' ').title()} {args.get('item', '')}: " + (
                 r["error"] if "error" in r else
@@ -975,14 +1042,14 @@ def manual_call(state, line):
     params = {"move": ["to"], "attack": ["target"], "absorb": ["target"], "evolve": ["name"],
               "roll_dice": ["count", "sides"], "skill_check": ["skill", "difficulty"],
               "saving_throw": ["save", "difficulty"], "pickup": ["item"], "drop": ["item"],
-              "use_item": ["item"], "biomass_heal": ["amount"]}.get(name, [])
+              "use_item": ["item"], "biomass_heal": ["amount"], "quest": ["action", "quest"]}.get(name, [])
     if name in ("skill_check", "saving_throw"):          # last word(s) = difficulty
         words = rest.split()
         n = 2 if " ".join(words[-2:]).lower() == "nearly impossible" or \
                  " ".join(words[-2:]).lower() == "very easy" else 1
         values = [" ".join(words[:-n]), " ".join(words[-n:])]
     else:
-        values = rest.split() if name == "roll_dice" else ([rest] if rest else [])
+        values = rest.split() if name == "roll_dice" else (rest.split(" ", 1) if name == "quest" else [rest] if rest else [])
     return run_tool(state, name, dict(zip(params, values)))[1]
 
 

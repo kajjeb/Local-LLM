@@ -102,10 +102,20 @@ def sheet(state):
                          "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] for r, q in v.get("qualitative", {}).items()},
                          "owned": p["evolutions"].count(k) > 0}
                        for k, v in w["evolutions"].items() if not v.get("fused_only") or p["evolutions"].count(k)],
-        "map": [{"id": k, "name": v["name"], "safe": v["safe"], "here": k == here,
+        "map": [m for m in (
+                {"id": k, "name": v["name"], "safe": v["safe"], "here": k == here,
                  "exit": k in w["locations"][here]["exits"],
+                 "locked": bool(game.quests.place_locked(state, k)),
                  "visited": k == here or any(f"moved to {v['name']}" in l for l in state["log"])}
-                for k, v in w["locations"].items()],
+                for k, v in w["locations"].items())
+                if m["here"] or m["exit"] or m["visited"]],            # no spoilers: only places you know
+        "quest_log": [{"id": k, "name": q["name"], "giver": q["giver"],
+                       "status": state["quests"][k]["status"],
+                       "goals": game.quests.goals_text(state, k) if state["quests"][k]["status"] == "active" else [],
+                       "ready": state["quests"][k]["status"] == "active" and game.quests.complete(state, k),
+                       "text": q["text"]}
+                      for k, q in w["quests"].items() if k in state["quests"]],
+        "allies": [{"name": w["allies"][a]["name"], "text": w["allies"][a]["text"]} for a in p.get("allies", [])],
         "look": game.t_look(state),
         "log": state["log"][-30:],
         "chat": state.get("chat", []),

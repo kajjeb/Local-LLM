@@ -349,7 +349,8 @@
       "safe": true,
       "exits": [
         "mossy_path",
-        "bear_ridge"
+        "bear_ridge",
+        "goblin_trail"
       ],
       "enemies": [],
       "npcs": [
@@ -388,6 +389,601 @@
           ]
         }
       ]
+    },
+    "goblin_trail": {
+      "name": "Goblin Trail",
+      "text": "A muddy trail where the forest grows tall and dark. Goblins sniff along it for anything with mana in its body.",
+      "safe": false,
+      "exits": [
+        "fox_clearing",
+        "meeting_clearing",
+        "chameleon_grove"
+      ],
+      "enemies": [
+        {
+          "id": "goblin_scout",
+          "name": "Goblin Scout",
+          "hp": 9,
+          "attack": 2,
+          "ac": 13,
+          "damage": "1d6",
+          "biomass": 5,
+          "xp": 350,
+          "kind": "goblin",
+          "trait": {
+            "name": "Chemosensory Aptitude",
+            "text": "Survival +2, Search +2",
+            "effect": {
+              "skill:Survival": 2,
+              "skill:Search": 2
+            }
+          }
+        },
+        {
+          "id": "goblin_tracker",
+          "name": "Goblin Tracker",
+          "hp": 11,
+          "attack": 3,
+          "ac": 13,
+          "damage": "1d6+1",
+          "biomass": 7,
+          "xp": 450,
+          "kind": "goblin",
+          "loot": [
+            "goblin_mana_stone"
+          ]
+        }
+      ],
+      "items": [
+        "healing_moss"
+      ]
+    },
+    "meeting_clearing": {
+      "name": "Meeting Clearing",
+      "text": "A round clearing ringed with white-barked trees. The air hums with mana. A tall elf mage often waits here.",
+      "safe": true,
+      "exits": [
+        "goblin_trail",
+        "swamp_edge",
+        "thalendor_gate"
+      ],
+      "enemies": [],
+      "npcs": [
+        "Aeliana (high elf mage, 159 years old, fire and wind staff, proud but curious; feeds mana stones to those she trusts)"
+      ],
+      "items": [
+        "healing_moss"
+      ]
+    },
+    "chameleon_grove": {
+      "name": "Chameleon Grove",
+      "text": "Mossy trunks and hanging vines in every shade of green. Something here changes colour when you look at it.",
+      "safe": false,
+      "exits": [
+        "goblin_trail",
+        "serpent_crevice"
+      ],
+      "enemies": [
+        {
+          "id": "chameleon",
+          "name": "Dog-sized Chameleon",
+          "hp": 10,
+          "attack": 2,
+          "ac": 15,
+          "damage": "1d4+1",
+          "biomass": 6,
+          "xp": 400,
+          "trait": {
+            "name": "Pigmentation Mimicry",
+            "text": "Hide +2",
+            "effect": {
+              "skill:Hide": 2
+            }
+          }
+        }
+      ]
+    },
+    "serpent_crevice": {
+      "name": "Serpent's Crevice",
+      "text": "A narrow ravine where light seems to sink into the black rock. Shadow serpents drink it. Heat shimmers in your slime body.",
+      "safe": false,
+      "exits": [
+        "chameleon_grove"
+      ],
+      "enemies": [
+        {
+          "id": "shadow_serpent_1",
+          "name": "Shadow Serpent",
+          "hp": 22,
+          "attack": 5,
+          "ac": 15,
+          "damage": "1d6+2",
+          "biomass": 12,
+          "xp": 700,
+          "kind": "shadow_serpent",
+          "trait": {
+            "name": "Thermographic Perception",
+            "text": "Spot +2, Listen +2",
+            "effect": {
+              "skill:Spot": 2,
+              "skill:Listen": 2
+            }
+          },
+          "loot": [
+            "serpent_gland"
+          ]
+        },
+        {
+          "id": "shadow_serpent_2",
+          "name": "Shadow Serpent",
+          "hp": 22,
+          "attack": 5,
+          "ac": 15,
+          "damage": "1d6+2",
+          "biomass": 12,
+          "xp": 700,
+          "kind": "shadow_serpent",
+          "trait": {
+            "name": "Thermographic Perception",
+            "text": "Spot +2, Listen +2",
+            "effect": {
+              "skill:Spot": 2,
+              "skill:Listen": 2
+            }
+          },
+          "loot": [
+            "serpent_gland"
+          ]
+        },
+        {
+          "id": "elite_serpent",
+          "name": "Elite Shadow Serpent",
+          "hp": 42,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 28,
+          "xp": 1800,
+          "trait": {
+            "name": "Threshold Mimicry",
+            "text": "Move Silently +3",
+            "effect": {
+              "skill:Move Silently": 3
+            }
+          },
+          "loot": [
+            "serpent_gland",
+            "mana_stone"
+          ]
+        }
+      ],
+      "requires": {
+        "level": 3
+      },
+      "locked_text": "The crevice is too dark and the serpents too fast for a new slime. Come back stronger."
+    },
+    "swamp_edge": {
+      "name": "Swamp Edge",
+      "text": "Reeds and brown water. Where slugs have crawled, the water is stained yellow-orange.",
+      "safe": false,
+      "exits": [
+        "meeting_clearing",
+        "kroak_village"
+      ],
+      "enemies": [
+        {
+          "id": "swamp_slug_1",
+          "name": "Swamp Slug",
+          "hp": 18,
+          "attack": 4,
+          "ac": 11,
+          "damage": "1d6+1",
+          "biomass": 9,
+          "xp": 600,
+          "kind": "swamp_slug",
+          "loot": [
+            "slug_venom_sac"
+          ]
+        },
+        {
+          "id": "swamp_slug_2",
+          "name": "Swamp Slug",
+          "hp": 18,
+          "attack": 4,
+          "ac": 11,
+          "damage": "1d6+1",
+          "biomass": 9,
+          "xp": 600,
+          "kind": "swamp_slug",
+          "loot": [
+            "slug_venom_sac"
+          ]
+        }
+      ]
+    },
+    "kroak_village": {
+      "name": "Kroak Village",
+      "text": "Huts on stilts above the water. Talking frogs watch you with large, friendly eyes. Almost too friendly.",
+      "safe": false,
+      "exits": [
+        "swamp_edge"
+      ],
+      "enemies": [
+        {
+          "id": "kroak_warrior_1",
+          "name": "Kroak Warrior",
+          "hp": 16,
+          "attack": 4,
+          "ac": 13,
+          "damage": "1d6+1",
+          "biomass": 8,
+          "xp": 500,
+          "kind": "kroak_warrior"
+        },
+        {
+          "id": "kroak_warrior_2",
+          "name": "Kroak Warrior",
+          "hp": 16,
+          "attack": 4,
+          "ac": 13,
+          "damage": "1d6+1",
+          "biomass": 8,
+          "xp": 500,
+          "kind": "kroak_warrior"
+        }
+      ],
+      "npcs": [
+        "Gribbit (frog chief, smiling, very hungry for travellers' goods, hides something)"
+      ]
+    },
+    "thalendor_gate": {
+      "name": "Thalendor Gate",
+      "text": "A tall arch of white wood with waterfalls on both sides and rainbows in the spray. Guards check everyone who enters the elf capital.",
+      "safe": true,
+      "exits": [
+        "meeting_clearing",
+        "great_bazaar",
+        "yrneha_tower",
+        "mythlorien_depths"
+      ],
+      "enemies": [],
+      "npcs": [
+        "Theodas (elf gate guard, 400 years old, strict, bored, fair)"
+      ],
+      "requires": {
+        "item": "thalendor_pass"
+      },
+      "locked_text": "Elf guards bar the way. Only people with a signed pass may enter the elf capital."
+    },
+    "great_bazaar": {
+      "name": "Great Horizon Bazaar",
+      "text": "A market built into the roots of one huge tree. Root shelves, glowing lamps (no electricity here, only magic), shopkeepers of every race.",
+      "safe": true,
+      "exits": [
+        "thalendor_gate"
+      ],
+      "enemies": [],
+      "npcs": [
+        "Intervar (alchemist at the Silver Crucible, careful with money, pays for gland and venom)",
+        "Edgar (wolf-eared stone seller, friendly, loud)",
+        "Kora (tiger-eared leatherworker, in a carved oak, blunt)"
+      ],
+      "items": [
+        "healing_moss"
+      ]
+    },
+    "yrneha_tower": {
+      "name": "Yrneha's Tower",
+      "text": "A tower of crystal and white wood where space folds in on itself. An ancient archmage lives at the top.",
+      "safe": true,
+      "exits": [
+        "thalendor_gate"
+      ],
+      "enemies": [],
+      "npcs": [
+        "Yrneha (ancient spatial archmage, calm, teaches by asking questions)"
+      ],
+      "requires": {
+        "level": 4
+      },
+      "locked_text": "The tower door stays shut. The archmage does not meet beginners."
+    },
+    "mythlorien_depths": {
+      "name": "Mythlorien Depths",
+      "text": "Colossal trees, purple-feathered birds, clover meadows full of small craters. The elves do not forgive anyone who burns this forest.",
+      "safe": false,
+      "exits": [
+        "thalendor_gate",
+        "clover_meadow",
+        "beetle_tree_gate"
+      ],
+      "enemies": [
+        {
+          "id": "copper_wolf_1",
+          "name": "Copper Fang Wolf",
+          "hp": 28,
+          "attack": 6,
+          "ac": 15,
+          "damage": "1d8+3",
+          "biomass": 14,
+          "xp": 900,
+          "kind": "copper_wolf",
+          "loot": [
+            "wolf_pelt"
+          ]
+        }
+      ]
+    },
+    "clover_meadow": {
+      "name": "Clover Meadow",
+      "text": "Sweet clover and tiny craters everywhere. Grey rabbits with hard legs watch you. Then the ground blasts apart.",
+      "safe": false,
+      "exits": [
+        "mythlorien_depths"
+      ],
+      "enemies": [
+        {
+          "id": "explosive_rabbit_1",
+          "name": "Explosive Rabbit",
+          "hp": 24,
+          "attack": 7,
+          "ac": 16,
+          "damage": "1d8+3",
+          "biomass": 14,
+          "xp": 900,
+          "kind": "explosive_rabbit",
+          "respawns": true,
+          "loot": [
+            "rabbit_foot"
+          ]
+        },
+        {
+          "id": "explosive_rabbit_2",
+          "name": "Explosive Rabbit",
+          "hp": 24,
+          "attack": 7,
+          "ac": 16,
+          "damage": "1d8+3",
+          "biomass": 14,
+          "xp": 900,
+          "kind": "explosive_rabbit",
+          "respawns": true,
+          "loot": [
+            "rabbit_foot"
+          ]
+        },
+        {
+          "id": "explosive_rabbit_3",
+          "name": "Explosive Rabbit",
+          "hp": 24,
+          "attack": 7,
+          "ac": 16,
+          "damage": "1d8+3",
+          "biomass": 14,
+          "xp": 900,
+          "kind": "explosive_rabbit",
+          "respawns": true,
+          "loot": [
+            "rabbit_foot"
+          ]
+        }
+      ],
+      "requires": {
+        "level": 5
+      },
+      "locked_text": "The meadow is full of blasts. Wait until you can take a hit."
+    },
+    "beetle_tree_gate": {
+      "name": "Beetle Tree",
+      "text": "A fossil tree the size of a hill, veined with amber. Tunnels open in the bark. Glass-bright shells clatter inside.",
+      "safe": false,
+      "exits": [
+        "mythlorien_depths",
+        "beetle_floor_1",
+        "guild_base"
+      ],
+      "enemies": [],
+      "requires": {
+        "level": 5,
+        "ally": "lisa"
+      },
+      "locked_text": "The tree is a dungeon. Lisa says never to go in alone."
+    },
+    "beetle_floor_1": {
+      "name": "Beetle Tree, Floor 1",
+      "text": "Ant-nest tunnels, polished by many shells. Holes in the ceiling lead up. Mirror-shelled beetles hunt by smell.",
+      "safe": false,
+      "exits": [
+        "beetle_tree_gate",
+        "beetle_floor_2"
+      ],
+      "enemies": [
+        {
+          "id": "glass_beetle_1",
+          "name": "Glass Beetle",
+          "hp": 38,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 20,
+          "xp": 1500,
+          "kind": "glass_beetle",
+          "loot": [
+            "beetle_shell"
+          ]
+        },
+        {
+          "id": "glass_beetle_2",
+          "name": "Glass Beetle",
+          "hp": 38,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 20,
+          "xp": 1500,
+          "kind": "glass_beetle",
+          "loot": [
+            "beetle_shell"
+          ]
+        }
+      ]
+    },
+    "beetle_floor_2": {
+      "name": "Beetle Tree, Floor 2",
+      "text": "Wider tunnels. The air smells sweet. White silk cocoons hang in the dark, some of them still moving.",
+      "safe": false,
+      "exits": [
+        "beetle_floor_1",
+        "queen_chamber"
+      ],
+      "enemies": [
+        {
+          "id": "elite_glass_beetle",
+          "name": "Elite Glass Beetle",
+          "hp": 60,
+          "attack": 11,
+          "ac": 19,
+          "damage": "2d6+5",
+          "biomass": 36,
+          "xp": 2500,
+          "kind": "elite_glass_beetle",
+          "loot": [
+            "beetle_shell",
+            "mana_stone"
+          ]
+        }
+      ]
+    },
+    "queen_chamber": {
+      "name": "Queen's Chamber",
+      "text": "A round hall with silk walls. The Glass-Shell Queen waits on a throne of shells. She was a player once, and she still thinks like one.",
+      "safe": false,
+      "exits": [
+        "beetle_floor_2"
+      ],
+      "enemies": [
+        {
+          "id": "glass_queen",
+          "name": "Glass-Shell Queen",
+          "hp": 110,
+          "attack": 14,
+          "ac": 21,
+          "damage": "2d8+7",
+          "biomass": 80,
+          "xp": 8000,
+          "kind": "glass_queen",
+          "loot": [
+            "queen_silk"
+          ]
+        }
+      ]
+    },
+    "guild_base": {
+      "name": "Astralis Base",
+      "text": "The cleared Beetle Tree: warm, dry, safe. A shared chest stands in the middle. A new guild starts here.",
+      "safe": true,
+      "exits": [
+        "beetle_tree_gate",
+        "cave_of_whispers"
+      ],
+      "enemies": [],
+      "npcs": [
+        "Pip (fairy sentinel, wind and a glass-blade wing, proud)",
+        "Elle (fairy sentinel, paints flowers, shy, revives plants)",
+        "Lisa (guild master, white spirit fox, ally)"
+      ],
+      "items": [
+        "healing_moss"
+      ],
+      "requires": {
+        "quest": "beetle_tree"
+      },
+      "locked_text": "There is no base yet. The tree is still a dungeon."
+    },
+    "cave_of_whispers": {
+      "name": "Cave of Whispers",
+      "text": "A damp cave of stalactites and mould. Whispers come from the walls. Webs hang in the dark, almost invisible, and they drink mana.",
+      "safe": false,
+      "exits": [
+        "guild_base",
+        "web_heart"
+      ],
+      "enemies": [
+        {
+          "id": "weaver_spider_1",
+          "name": "Weaver Spider",
+          "hp": 70,
+          "attack": 13,
+          "ac": 20,
+          "damage": "2d6+6",
+          "biomass": 40,
+          "xp": 3500,
+          "kind": "weaver_spider",
+          "trait": {
+            "name": "Magic Weaving",
+            "text": "Climb +2, Hide +2",
+            "effect": {
+              "skill:Climb": 2,
+              "skill:Hide": 2
+            }
+          },
+          "loot": [
+            "spider_fang"
+          ]
+        },
+        {
+          "id": "weaver_spider_2",
+          "name": "Weaver Spider",
+          "hp": 70,
+          "attack": 13,
+          "ac": 20,
+          "damage": "2d6+6",
+          "biomass": 40,
+          "xp": 3500,
+          "kind": "weaver_spider",
+          "trait": {
+            "name": "Magic Weaving",
+            "text": "Climb +2, Hide +2",
+            "effect": {
+              "skill:Climb": 2,
+              "skill:Hide": 2
+            }
+          },
+          "loot": [
+            "spider_fang"
+          ]
+        }
+      ],
+      "requires": {
+        "level": 8,
+        "quest": "beetle_tree"
+      },
+      "locked_text": "The cave is the guild's next raid. You need level 8 and the base first."
+    },
+    "web_heart": {
+      "name": "The Web's Heart",
+      "text": "A hall of black silk. The air tastes of rot. The Sovereign of the Corrupted Web hangs in the middle.",
+      "safe": false,
+      "exits": [
+        "cave_of_whispers"
+      ],
+      "enemies": [
+        {
+          "id": "sovereign",
+          "name": "Sovereign of the Corrupted Web",
+          "hp": 200,
+          "attack": 17,
+          "ac": 23,
+          "damage": "3d6+8",
+          "biomass": 150,
+          "xp": 15000,
+          "kind": "sovereign",
+          "loot": [
+            "mana_stone",
+            "spider_fang"
+          ]
+        }
+      ]
     }
   },
   "items": {
@@ -413,6 +1009,62 @@
       "use": {
         "heal": "1d6+1"
       }
+    },
+    "goblin_mana_stone": {
+      "name": "Goblin Mana Stone",
+      "weight": 0.5,
+      "text": "A small cloudy stone from a goblin's chest. Faintly warm. Aeliana wants one."
+    },
+    "mana_stone": {
+      "name": "Mana Stone",
+      "weight": 0.5,
+      "text": "A clear stone full of mana. Eat it for a burst of Bio-Mass.",
+      "use": {
+        "biomass": 12
+      }
+    },
+    "serpent_gland": {
+      "name": "Serpent Acid Gland",
+      "weight": 1,
+      "text": "A slick gland that still drips pale acid. Alchemists pay well for it."
+    },
+    "slug_venom_sac": {
+      "name": "Slug Venom Sac",
+      "weight": 0.5,
+      "text": "A swollen sac of yellow-orange venom. Handle with care."
+    },
+    "rabbit_foot": {
+      "name": "Rabbit Foot",
+      "weight": 0.5,
+      "text": "A grey, hard-muscled rabbit foot. It still twitches."
+    },
+    "alchemist_tonic": {
+      "name": "Alchemist's Tonic",
+      "weight": 0.5,
+      "text": "A green tonic from the Silver Crucible. Drink it to heal about 2d6+4 HP.",
+      "use": {
+        "heal": "2d6+4"
+      }
+    },
+    "thalendor_pass": {
+      "name": "Thalendor Pass",
+      "weight": 0,
+      "text": "A leaf-shaped token signed by an elf mage. The gate guards of Thalendor let its owner in."
+    },
+    "beetle_shell": {
+      "name": "Glass Beetle Shell",
+      "weight": 4,
+      "text": "A mirror-bright plate of shell. It shows your slime face back to you."
+    },
+    "queen_silk": {
+      "name": "Queen's Silk",
+      "weight": 1,
+      "text": "A coil of pale silk, strong as rope. Proof that the Glass-Shell Queen is gone."
+    },
+    "spider_fang": {
+      "name": "Weaver Fang",
+      "weight": 1,
+      "text": "A black fang as long as a finger, with a thread of silk still on it."
     }
   },
   "class_steps": {
@@ -486,6 +1138,192 @@
       "min_rank": 11,
       "cost": 600,
       "text": "Hardened Membrane + Dense Core"
+    }
+  },
+  "allies": {
+    "lisa": {
+      "name": "Lisa",
+      "attack": 3,
+      "damage": "1d6",
+      "damage_bonus": 1,
+      "text": "A white spirit fox. Spirit Fire, a quick dash and quiet stealth. She fights beside you once you've proven yourself."
+    }
+  },
+  "quests": {
+    "lisa_test": {
+      "name": "Lisa's Test",
+      "giver": "Lisa",
+      "at": "fox_clearing",
+      "text": "Lisa wants to see if the slime can really fight. She asks you to defeat a goblin scout on the Goblin Trail and come back.",
+      "goals": [
+        {
+          "kill": "goblin",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 500,
+        "ally": "lisa"
+      }
+    },
+    "aeliana_stone": {
+      "name": "A Stone for the Elf",
+      "giver": "Aeliana",
+      "at": "meeting_clearing",
+      "text": "Aeliana studies mana. Bring her a goblin mana stone from a goblin tracker and she will write you a pass for Thalendor.",
+      "requires": {
+        "quest": "lisa_test"
+      },
+      "goals": [
+        {
+          "bring": "goblin_mana_stone",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 600,
+        "biomass": 15,
+        "items": [
+          "thalendor_pass"
+        ]
+      }
+    },
+    "kroak_slugs": {
+      "name": "The Kroak Plague",
+      "giver": "Gribbit",
+      "at": "kroak_village",
+      "text": "The chief says slugs poison the water and starve the tadpoles. He begs you to kill two. (He is not telling you everything.)",
+      "requires": {
+        "level": 3
+      },
+      "goals": [
+        {
+          "kill": "swamp_slug",
+          "count": 2
+        }
+      ],
+      "reward": {
+        "xp": 800,
+        "biomass": 10,
+        "items": [
+          "mana_stone"
+        ]
+      }
+    },
+    "serpent_glands": {
+      "name": "Acid for the Crucible",
+      "giver": "Intervar",
+      "at": "great_bazaar",
+      "text": "Intervar pays for two serpent acid glands from Serpent's Crevice, for her alchemy.",
+      "requires": {
+        "item": "thalendor_pass"
+      },
+      "goals": [
+        {
+          "bring": "serpent_gland",
+          "count": 2
+        }
+      ],
+      "reward": {
+        "xp": 900,
+        "biomass": 20,
+        "items": [
+          "alchemist_tonic",
+          "alchemist_tonic"
+        ]
+      }
+    },
+    "yrneha_lesson": {
+      "name": "A Quiet Aura",
+      "giver": "Yrneha",
+      "at": "yrneha_tower",
+      "text": "The archmage says your slime glows with mana like a lamp. Prove you can hunt in the deep forest, then she will teach you to hide it.",
+      "requires": {
+        "level": 4
+      },
+      "goals": [
+        {
+          "kill": "copper_wolf",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 1200,
+        "trait": {
+          "name": "Energy Contraction",
+          "text": "Hide +3, Move Silently +2",
+          "effect": {
+            "skill:Hide": 3,
+            "skill:Move Silently": 2
+          }
+        }
+      }
+    },
+    "rabbit_hunt": {
+      "name": "Blasts in the Clover",
+      "giver": "Edgar",
+      "at": "great_bazaar",
+      "text": "Edgar's stone traders lose cart after cart to explosive rabbits. Bring him three rabbit feet as proof.",
+      "requires": {
+        "level": 5
+      },
+      "goals": [
+        {
+          "bring": "rabbit_foot",
+          "count": 3
+        }
+      ],
+      "reward": {
+        "xp": 1500,
+        "biomass": 25,
+        "items": [
+          "mana_stone",
+          "mana_stone"
+        ]
+      }
+    },
+    "beetle_tree": {
+      "name": "The Beetle Tree",
+      "giver": "Lisa",
+      "at": "fox_clearing",
+      "text": "Lisa wants to found a guild, and a dungeon core would give it a home. She asks you to clear the Beetle Tree with her and bring back the Queen's silk.",
+      "requires": {
+        "level": 5,
+        "quest": "lisa_test"
+      },
+      "goals": [
+        {
+          "bring": "queen_silk",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 5000,
+        "biomass": 60,
+        "items": [
+          "mana_stone"
+        ]
+      }
+    },
+    "web_sovereign": {
+      "name": "The Cave of Whispers",
+      "giver": "Pip",
+      "at": "guild_base",
+      "text": "Pip's cocoon-sick friends came from the Cave of Whispers. The Sovereign of the Corrupted Web must fall. Bring back one of its fangs.",
+      "requires": {
+        "level": 8,
+        "quest": "beetle_tree"
+      },
+      "goals": [
+        {
+          "kill": "sovereign",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 15000,
+        "biomass": 150
+      }
     }
   }
 }
