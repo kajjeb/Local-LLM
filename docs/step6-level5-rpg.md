@@ -369,7 +369,7 @@ _(rewrites for hit/miss, did they fix it, false alarms)_
 1. ✅ **A checker for the story**: done as step 2, above.
 2. ✅ **Story memory by summaries:** the lorebook, step 3 above.
 3. **More 3.5**, one small step at a time (crit confirmation step 6, ability points step 7, inventory step 8, feats step 9): more feats, then equipment-like things for later forms.
-4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders.
+4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders. Notes on chapters 1-305 are in [novel-notes/](novel-notes/README.md); start with [world-guide.md](novel-notes/world-guide.md).
 5. **Play from the phone:** the page already fits a phone screen, with Chat and Sheet buttons at the top. It only needs Eli to let the phone connect over home Wi-Fi, and that's a separate step with a safety check.
 
 ## Step 5: evolution ranks (stacking)
