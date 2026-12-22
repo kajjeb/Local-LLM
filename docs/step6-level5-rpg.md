@@ -749,7 +749,7 @@ To stop ants from levelling you forever, **XP shrinks when a creature is far bel
 
 **What the game does now:**
 
-1. **Price x1.5 per rank** (your choice, 2026-12-22: 8, 12, 18, 27, 41, 61, 91, 137 ...), steeper than the novel's about 1.25. Weaver Mother is x1.5 too. Total to reach rank 5 / 10 / 11 / 21 for a base-8 evolution: **106 / 908 / 1,369 / 79,791** Bio-Mass (x1.3 was 73 / 342 / 452 / 6,561, x1.25 the novel's).
+1. **Price per evolution, like the novel** (default x1.5, your choice): the notes show Magic Weaving 100 then 140 (x1.4), Weaver Mother 500 then 750 (x1.5), Natural Energy Core 200 per level, basics under 10 to about 40 per level, and Sharpened Instinct *linear* because its source was a weak common monster. So now: **basics x1.25** (Efficient Digestion, Hardened Membrane, the movement and senses ones), **strong or magic x1.4** (Acid Spit, Dense Core, Magic Core, Pack Instinct, Magical Weaving, Partial Division...), **rare or boss-sourced x1.5** (Hive Mother, Weaver Mother, Natural Energy Core, fusions, Vacuum Detonation), and Sharpened Instinct +20 per rank. A basic base-8 evolution needs 343 Bio-Mass in total for rank 11, a x1.5 one 1,369. Every evolution's totals are in [evolution-list.md](evolution-list.md).
 2. **Soft cap on effects:** ranks 1-3 full effect, 4-10 half, 11-20 a quarter, 21+ a tenth (rank 10 is worth 6.5 full ranks, rank 20 is 9). Later ranks are mostly about the **new traits at 11 and 21**, like the book. Healing and Regeneration use the same cap.
 3. **Hardened Membrane and Armored Core: +1 AC per rank** (was +2), and natural armor is **capped at +10** in total (3.5 has a similar cap).
 4. **Creatures give twice the Bio-Mass** (the step 17 doubling stays).
@@ -767,6 +767,10 @@ So at x1.5 **rank 11 is a long mid-to-late game goal, and rank 21 is effectively
 Not changed: Mythical Step prices (1,000 at level 11, 10,000 at 21), skill prices, quest rewards.
 
 Tests: `py scripts\\test_rpg_respawn.py` (9 tests: respawn timing, old saves, bosses wait longer, XP falloff) and `test_rpg_evolve.py` (16: prices, soft cap, totals match the weights up to rank 30, armor cap). **Test on Eli:** `py scripts\\rpg_game.py --manual --new`, kill and absorb the ant, wait 5 turns (`look` a few times), the ant is back. `evolve` shows `this_rank_adds` shrinking after rank 3.
+
+### Novel check of the evolution list (after reading all the notes)
+
+I first built from `world-guide.md` only. After going through every chapter file for evolutions, prices and Lisa, I fixed: **per-evolution prices** (above); **rank-21 traits marked "our design"** (the book says there is no second qualitative jump at skill level 20; the Level 21 Mythical Step is your own rule); **Lisa's kit** (Spirit Fire, Spectral Step, Translucent Stealth, a Telepathic Link, a Spirit Fire Barrier at level 6, Plasma Claws at level 10, the second tail at 11); and **10 new evolutions**: Natural Energy Core (the book's ally-feeding core, from a Basic Life Seed, now a reward of "The Beetle Tree": it raises your allies' ability chance and damage), Obsidian Scales and the **Obsidian Exoskeleton** fusion, Poison Production (swamp slugs), Selective Viscosity, Biological Elasticity (chameleon), the Artificial Magic Core Harmonizer (Aeliana's gift), Sharpened Instinct (a new Ambush Ocelot), Vacuum Detonation (a new Elite Explosive Rabbit), and **Mark of Rupture** (a new Elite Kobold: Halon marks, Lisa strikes, so it raises allies' damage). Mass Expansion's rank-11 trait is now called Super Mass Expansion, as in the book. Full list: [evolution-list.md](evolution-list.md) (regenerate with `py scripts\\make_evolution_list.py`).
 
 ### What this step leaves out on purpose
 

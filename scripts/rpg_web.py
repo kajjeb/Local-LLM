@@ -99,7 +99,7 @@ def sheet(state):
                       "ground": [state["world"]["items"][i]["name"] for i in state["ground"][here]],
                       "load": R.load_info(p, state["world"]["items"])},
         "evolutions": [{"id": k, "rank": p["evolutions"].count(k),
-                         "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] for r, q in v.get("qualitative", {}).items()},
+                         "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] + (" (our design, not in the book)" if q.get("ours") else "") for r, q in v.get("qualitative", {}).items()},
                          "owned": p["evolutions"].count(k) > 0}
                        for k, v in w["evolutions"].items() if not game.hidden(v) or p["evolutions"].count(k)],
         "map": [m for m in (

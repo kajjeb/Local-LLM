@@ -147,7 +147,7 @@ def find(state, text):
     return next((qid for qid, q in quests.items() if t and (t in qid or t in q["name"].lower().replace(" ", "_"))), None)
 
 
-def t_quest(state, action, quest="", *, log, level_up):
+def t_quest(state, action, quest="", *, log, level_up, give_evolution=None):
     """action: list | accept | turn_in. `log` and `level_up` come from rpg_game (no import loop)."""
     action = action.lower().strip().replace(" ", "_")
     state.setdefault("quests", {})
@@ -200,6 +200,8 @@ def t_quest(state, action, quest="", *, log, level_up):
     if r.get("ally") and r["ally"] not in p.setdefault("allies", []):
         p["allies"].append(r["ally"])
         out["ally_joined"] = state["world"]["allies"][r["ally"]]["name"]
+    if r.get("evolution") and give_evolution:                  # e.g. Aeliana's gift (the Harmonizer)
+        give_evolution(r["evolution"], out)
     if r.get("trait"):
         from rpg_rules import apply_effect
         p["traits"].append({"name": r["trait"]["name"], "text": r["trait"]["text"]})

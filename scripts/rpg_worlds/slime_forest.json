@@ -71,9 +71,11 @@
           "text": "Absorbing gives 8 more Bio-Mass.",
           "effect": {
             "absorb_bonus": 8
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "hardened_membrane": {
       "cost": 8,
@@ -95,9 +97,11 @@
           "text": "Natural armor +3 more.",
           "effect": {
             "natural_armor": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "acid_spit": {
       "cost": 10,
@@ -118,9 +122,11 @@
           "text": "Slam damage +4 more (acid).",
           "effect": {
             "damage_bonus": 4
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "dense_core": {
       "cost": 12,
@@ -142,9 +148,11 @@
           "effect": {
             "ability:STR": 2,
             "max_hp": 10
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "pigment_mimicry": {
       "cost": 8,
@@ -165,9 +173,11 @@
           "text": "Hide +8 more.",
           "effect": {
             "skill:Hide": 8
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "biomass_healing": {
       "cost": 6,
@@ -186,9 +196,11 @@
           "text": "Healing restores 3 more HP per Bio-Mass.",
           "effect": {
             "heal_bonus": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "biomass_regen": {
       "cost": 8,
@@ -207,9 +219,11 @@
           "text": "Regeneration restores 3 more HP per round.",
           "effect": {
             "regen_bonus": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "corrosive_digestion": {
       "cost": 14,
@@ -233,9 +247,11 @@
           "text": "Slam damage +5 more.",
           "effect": {
             "damage_bonus": 5
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.5
     },
     "armored_core": {
       "cost": 16,
@@ -261,9 +277,11 @@
           "effect": {
             "natural_armor": 4,
             "ability:STR": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.5
     },
     "structural_stability": {
       "cost": 8,
@@ -287,9 +305,11 @@
           "effect": {
             "skill:Balance": 6,
             "skill:Escape Artist": 6
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "viscous_flow": {
       "cost": 6,
@@ -312,9 +332,11 @@
           "text": "Dexterity +2.",
           "effect": {
             "ability:DEX": 2
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "instinctive_perception": {
       "cost": 6,
@@ -339,9 +361,11 @@
           "effect": {
             "skill:Spot": 6,
             "skill:Listen": 6
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "mass_expansion": {
       "cost": 10,
@@ -351,8 +375,8 @@
       "text": "Max HP +6: a bigger body with more room for Bio-Mass.",
       "qualitative": {
         "11": {
-          "name": "Massive Frame",
-          "text": "Strength +2 and max HP +10.",
+          "name": "Super Mass Expansion",
+          "text": "Strength +2 and max HP +10: you grow beyond your normal limit.",
           "effect": {
             "ability:STR": 2,
             "max_hp": 10
@@ -363,9 +387,11 @@
           "text": "Max HP +25.",
           "effect": {
             "max_hp": 25
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "passive_digestion": {
       "cost": 8,
@@ -386,9 +412,11 @@
           "text": "Absorbing gives 6 more Bio-Mass.",
           "effect": {
             "absorb_bonus": 6
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "partial_division": {
       "cost": 12,
@@ -411,9 +439,11 @@
           "text": "Attack +3.",
           "effect": {
             "attack_bonus": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "reinforced_exoskeleton": {
       "cost": 8,
@@ -434,10 +464,12 @@
           "text": "Natural armor +3 more.",
           "effect": {
             "natural_armor": 3
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a giant ant"
+      "from_prey": "Absorb a giant ant",
+      "growth": 1.25
     },
     "body_density": {
       "cost": 10,
@@ -460,10 +492,12 @@
           "text": "Slam damage +4.",
           "effect": {
             "damage_bonus": 4
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a brown bear"
+      "from_prey": "Absorb a brown bear",
+      "growth": 1.25
     },
     "hemolymphatic_tissue": {
       "cost": 8,
@@ -486,10 +520,12 @@
           "text": "Max HP +15.",
           "effect": {
             "max_hp": 15
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a goblin"
+      "from_prey": "Absorb a goblin",
+      "growth": 1.25
     },
     "pack_instinct": {
       "cost": 10,
@@ -512,10 +548,12 @@
           "text": "Attack +3.",
           "effect": {
             "attack_bonus": 3
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a grey wolf"
+      "from_prey": "Absorb a grey wolf",
+      "growth": 1.4
     },
     "magic_core": {
       "cost": 12,
@@ -538,10 +576,12 @@
           "text": "Slam damage +4.",
           "effect": {
             "damage_bonus": 4
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Eat a Mana Stone"
+      "from_prey": "Eat a Mana Stone",
+      "growth": 1.4
     },
     "explosive_steps": {
       "cost": 14,
@@ -562,10 +602,12 @@
           "text": "Slam damage +6 more.",
           "effect": {
             "damage_bonus": 6
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb an explosive rabbit"
+      "from_prey": "Absorb an explosive rabbit",
+      "growth": 1.4
     },
     "hive_mother": {
       "cost": 14,
@@ -586,10 +628,12 @@
           "text": "Max HP +20.",
           "effect": {
             "max_hp": 20
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb the Glass-Shell Queen"
+      "from_prey": "Absorb the Glass-Shell Queen",
+      "growth": 1.5
     },
     "magical_weaving": {
       "cost": 12,
@@ -613,10 +657,12 @@
           "effect": {
             "skill:Climb": 6,
             "skill:Hide": 6
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a weaver spider"
+      "from_prey": "Absorb a weaver spider",
+      "growth": 1.4
     },
     "weaver_mother": {
       "cost": 24,
@@ -642,11 +688,282 @@
           "effect": {
             "ally_attack": 3,
             "ally_damage": 3
-          }
+          },
+          "ours": true
         }
       },
       "fused_only": true,
       "growth": 1.5
+    },
+    "natural_energy_core": {
+      "cost": 16,
+      "effect": {
+        "ally_chance": 3,
+        "ally_damage": 1
+      },
+      "text": "Allies' abilities +3% chance and allies' damage +1: your life energy feeds them (Lisa's flames turn gold). From the Basic Life Seed (ch 104).",
+      "qualitative": {
+        "11": {
+          "name": "Nourishing Aura",
+          "text": "Allies' abilities +5% chance and damage +2.",
+          "effect": {
+            "ally_chance": 5,
+            "ally_damage": 2
+          }
+        },
+        "21": {
+          "name": "Wellspring",
+          "text": "Allies' abilities +8% chance and damage +3.",
+          "effect": {
+            "ally_chance": 8,
+            "ally_damage": 3
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Eat a Basic Life Seed (the Beetle Tree quest reward)",
+      "growth": 1.5
+    },
+    "obsidian_scales": {
+      "cost": 10,
+      "effect": {
+        "natural_armor": 1,
+        "damage_bonus": 1
+      },
+      "text": "Natural armor +1, slam damage +1: black hexagonal scales. From an elite kobold's head (ch 40, 223).",
+      "qualitative": {
+        "11": {
+          "name": "Scatter Damage",
+          "text": "Natural armor +2 more (blows scatter over the scales).",
+          "effect": {
+            "natural_armor": 2
+          }
+        },
+        "21": {
+          "name": "Volcanic Plate",
+          "text": "Natural armor +2 more.",
+          "effect": {
+            "natural_armor": 2
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb an Elite Kobold",
+      "growth": 1.4
+    },
+    "obsidian_exoskeleton": {
+      "cost": 24,
+      "effect": {
+        "natural_armor": 2,
+        "max_hp": 4
+      },
+      "text": "Fusion of Reinforced Exoskeleton and Obsidian Scales (book ch 40). Each rank: natural armor +2, max HP +4. Costly.",
+      "qualitative": {
+        "11": {
+          "name": "Scatter Damage",
+          "text": "Natural armor +2 more (blows scatter, like the book's trait at rank 11).",
+          "effect": {
+            "natural_armor": 2
+          }
+        },
+        "21": {
+          "name": "Basalt Shell",
+          "text": "Natural armor +3 more.",
+          "effect": {
+            "natural_armor": 3
+          },
+          "ours": true
+        }
+      },
+      "fused_only": true,
+      "growth": 1.5
+    },
+    "poison_production": {
+      "cost": 8,
+      "effect": {
+        "damage_bonus": 1
+      },
+      "text": "Slam damage +1: you spend Bio-Mass to make a little poison. From swamp slugs (ch 81-88).",
+      "qualitative": {
+        "11": {
+          "name": "Neuro-Paralyzing Toxin",
+          "text": "Slam damage +3 more: the poison numbs the creature's nerves.",
+          "effect": {
+            "damage_bonus": 3
+          }
+        },
+        "21": {
+          "name": "Venom Gland",
+          "text": "Slam damage +4 more.",
+          "effect": {
+            "damage_bonus": 4
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb a swamp slug",
+      "growth": 1.4
+    },
+    "selective_viscosity": {
+      "cost": 8,
+      "effect": {
+        "skill:Climb": 3
+      },
+      "text": "Climb +3: you stick where you choose (Halon rides on Lisa's back this way).",
+      "qualitative": {
+        "11": {
+          "name": "Living Glue",
+          "text": "Climb +4 and Escape Artist +4.",
+          "effect": {
+            "skill:Climb": 4,
+            "skill:Escape Artist": 4
+          }
+        },
+        "21": {
+          "name": "Perfect Grip",
+          "text": "Climb +6.",
+          "effect": {
+            "skill:Climb": 6
+          },
+          "ours": true
+        }
+      },
+      "growth": 1.25
+    },
+    "biological_elasticity": {
+      "cost": 8,
+      "effect": {
+        "max_hp": 3,
+        "skill:Escape Artist": 2
+      },
+      "text": "Max HP +3, Escape Artist +2: your body stretches and absorbs impacts. From common monsters (ch 87).",
+      "qualitative": {
+        "11": {
+          "name": "Rubber Core",
+          "text": "Max HP +8.",
+          "effect": {
+            "max_hp": 8
+          }
+        },
+        "21": {
+          "name": "Elastic Mass",
+          "text": "Max HP +15.",
+          "effect": {
+            "max_hp": 15
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb a dog-sized chameleon",
+      "growth": 1.25
+    },
+    "harmonizer": {
+      "cost": 12,
+      "effect": {
+        "attack_bonus": 1
+      },
+      "text": "Attack +1: an artificial organ links your mana control to your body (Artificial Magic Core Harmonizer). A gift from Aeliana (ch 66).",
+      "qualitative": {
+        "11": {
+          "name": "Seamless Casting",
+          "text": "Attack +2 and damage +2.",
+          "effect": {
+            "attack_bonus": 2,
+            "damage_bonus": 2
+          }
+        },
+        "21": {
+          "name": "Instant Thought",
+          "text": "Attack +3.",
+          "effect": {
+            "attack_bonus": 3
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Finish 'A Stone for the Elf' (Aeliana's gift)",
+      "growth": 1.4
+    },
+    "sharpened_instinct": {
+      "cost": 14,
+      "effect": {
+        "attack_bonus": 1,
+        "skill:Listen": 1
+      },
+      "text": "Attack +1, Listen +1: cat reflexes. From a tamer's ocelot (ch 135). The book says a weak common source gives a LINEAR price.",
+      "qualitative": {
+        "11": {
+          "name": "Feline Reflexes",
+          "text": "Attack +2 and Spot +4.",
+          "effect": {
+            "attack_bonus": 2,
+            "skill:Spot": 4
+          }
+        },
+        "21": {
+          "name": "Perfect Reflexes",
+          "text": "Attack +3.",
+          "effect": {
+            "attack_bonus": 3
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb an ambush ocelot",
+      "linear": 20
+    },
+    "vacuum_detonation": {
+      "cost": 24,
+      "effect": {
+        "damage_bonus": 2,
+        "attack_bonus": 1
+      },
+      "text": "Slam damage +2, attack +1: you strike air so hard it makes a vacuum that pulls prey in. From an elite explosive rabbit (ch 156).",
+      "qualitative": {
+        "11": {
+          "name": "Implosion",
+          "text": "Slam damage +5 more.",
+          "effect": {
+            "damage_bonus": 5
+          }
+        },
+        "21": {
+          "name": "Event Horizon",
+          "text": "Slam damage +8 more.",
+          "effect": {
+            "damage_bonus": 8
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb an elite explosive rabbit",
+      "growth": 1.5
+    },
+    "mark_of_rupture": {
+      "cost": 16,
+      "effect": {
+        "ally_damage": 2
+      },
+      "text": "Allies' damage +2: you mark a creature with a crimson sigil and the next hit on it deals double piercing damage; Halon marks, Lisa strikes (ch 40, 223, 247).",
+      "qualitative": {
+        "11": {
+          "name": "Stigma of Rupture",
+          "text": "Allies' damage +4 more.",
+          "effect": {
+            "ally_damage": 4
+          }
+        },
+        "21": {
+          "name": "Sigil of Ruin",
+          "text": "Allies' damage +6 more.",
+          "effect": {
+            "ally_damage": 6
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb an Elite Kobold's Mana Stone",
+      "growth": 1.4
     }
   },
   "locations": {
@@ -878,7 +1195,8 @@
             }
           },
           "level": 3,
-          "respawn_turns": 5
+          "respawn_turns": 5,
+          "evolution": "biological_elasticity"
         }
       ]
     },
@@ -990,7 +1308,8 @@
             "slug_venom_sac"
           ],
           "level": 4,
-          "respawn_turns": 5
+          "respawn_turns": 5,
+          "evolution": "poison_production"
         },
         {
           "id": "swamp_slug_2",
@@ -1006,7 +1325,8 @@
             "slug_venom_sac"
           ],
           "level": 4,
-          "respawn_turns": 5
+          "respawn_turns": 5,
+          "evolution": "poison_production"
         }
       ]
     },
@@ -1126,6 +1446,38 @@
           ],
           "level": 5,
           "respawn_turns": 5
+        },
+        {
+          "id": "elite_kobold",
+          "name": "Elite Kobold",
+          "hp": 40,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 60,
+          "xp": 1800,
+          "level": 6,
+          "respawn_turns": 20,
+          "evolution": [
+            "mark_of_rupture",
+            "obsidian_scales"
+          ],
+          "loot": [
+            "mana_stone"
+          ]
+        },
+        {
+          "id": "ocelot",
+          "name": "Ambush Ocelot",
+          "hp": 26,
+          "attack": 7,
+          "ac": 16,
+          "damage": "1d6+3",
+          "biomass": 56,
+          "xp": 1100,
+          "level": 6,
+          "respawn_turns": 10,
+          "evolution": "sharpened_instinct"
         }
       ]
     },
@@ -1187,6 +1539,19 @@
           "evolution": "explosive_steps",
           "level": 6,
           "respawn_turns": 5
+        },
+        {
+          "id": "elite_rabbit",
+          "name": "Elite Explosive Rabbit",
+          "hp": 44,
+          "attack": 10,
+          "ac": 18,
+          "damage": "1d8+5",
+          "biomass": 100,
+          "xp": 2600,
+          "level": 8,
+          "respawn_turns": 20,
+          "evolution": "vacuum_detonation"
         }
       ],
       "requires": {
@@ -1504,6 +1869,15 @@
       "name": "Weaver Fang",
       "weight": 1,
       "text": "A black fang as long as a finger, with a thread of silk still on it."
+    },
+    "basic_life_seed": {
+      "name": "Basic Life Seed",
+      "weight": 0.5,
+      "text": "A pale seed humming with life. Eat it and your body learns to feed others (book ch 104).",
+      "use": {
+        "biomass": 5,
+        "evolution": "natural_energy_core"
+      }
     }
   },
   "class_steps": {
@@ -1586,6 +1960,15 @@
       "min_rank": 3,
       "cost": 300,
       "text": "Hive Mother + Magical Weaving"
+    },
+    "obsidian_exoskeleton": {
+      "parents": [
+        "reinforced_exoskeleton",
+        "obsidian_scales"
+      ],
+      "min_rank": 3,
+      "cost": 250,
+      "text": "Reinforced Exoskeleton + Obsidian Scales"
     }
   },
   "allies": {
@@ -1600,7 +1983,7 @@
           "name": "Spirit Fire",
           "chance": 25,
           "effect": "damage",
-          "text": "White spirit flames, shaped by Lisa, burn the creature.",
+          "text": "White spirit flames burn the creature's spirit, not just its flesh.",
           "min_level": 1,
           "dice": "1d6",
           "bonus": 2
@@ -1619,24 +2002,41 @@
           "name": "Spectral Step",
           "chance": 15,
           "effect": "daze",
-          "text": "Lisa dashes through an illusion double and the creature strikes at the wrong fox.",
+          "text": "Lisa blurs into a teleport-dash and the creature loses her.",
           "min_level": 1
         },
         {
-          "name": "Illusion Weaver",
+          "name": "Translucent Stealth",
           "chance": 15,
           "effect": "guard",
-          "text": "A mirage of Halon hangs in the air; the creature's strike goes wide.",
+          "text": "Lisa turns translucent; the creature cannot find a target to hit.",
           "min_level": 1,
           "amount": 3
         },
         {
-          "name": "Telepathic Warning",
+          "name": "Telepathic Link",
           "chance": 15,
           "effect": "focus",
-          "text": "Lisa's thoughts flash into your mind: strike there.",
+          "text": "Lisa's thoughts flash into your mind and show you the weak spot.",
           "min_level": 1,
           "amount": 2
+        },
+        {
+          "name": "Spirit Fire Barrier",
+          "chance": 10,
+          "effect": "guard",
+          "text": "A wall of white fire holds the creature back.",
+          "min_level": 6,
+          "amount": 4
+        },
+        {
+          "name": "Plasma Claws",
+          "chance": 20,
+          "effect": "damage",
+          "text": "Lisa shapes her fire into plasma claws and slashes.",
+          "min_level": 10,
+          "dice": "1d8",
+          "bonus": 4
         }
       ]
     },
@@ -1755,7 +2155,8 @@
         "biomass": 15,
         "items": [
           "thalendor_pass"
-        ]
+        ],
+        "evolution": "harmonizer"
       }
     },
     "kroak_slugs": {
@@ -1871,7 +2272,8 @@
         "xp": 5000,
         "biomass": 60,
         "items": [
-          "mana_stone"
+          "mana_stone",
+          "basic_life_seed"
         ]
       }
     },

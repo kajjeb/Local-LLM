@@ -46,10 +46,11 @@ class TestData(unittest.TestCase):
         st = fight()
         lisa = st["world"]["allies"]["lisa"]
         low = {x["name"] for x in Q.active_abilities(st, lisa)}
-        self.assertIn("Spirit Fire", low); self.assertNotIn("Two-Tail Spirit Fire", low)
+        self.assertIn("Spirit Fire", low); self.assertNotIn("Two-Tail Spirit Fire", low); self.assertNotIn("Plasma Claws", low)
         st["player"]["level"] = 11                                  # her second tail (novel ch 195-197)
         high = {x["name"] for x in Q.active_abilities(st, lisa)}
         self.assertIn("Two-Tail Spirit Fire", high); self.assertNotIn("Spirit Fire", high)   # the upgrade replaces it
+        self.assertTrue({"Spectral Step", "Translucent Stealth", "Telepathic Link", "Spirit Fire Barrier", "Plasma Claws"} <= high)
 
 
 class TestEffects(unittest.TestCase):
@@ -74,7 +75,7 @@ class TestEffects(unittest.TestCase):
     def test_guard_raises_ac_against_the_strike(self):
         st = fight(allies=("lisa",))
         lisa = st["world"]["allies"]["lisa"]
-        lisa["abilities"] = [x for x in lisa["abilities"] if x["effect"] == "guard"]
+        lisa["abilities"] = [x for x in lisa["abilities"] if x["name"] == "Translucent Stealth"]
         r = attack(st, rnd=0.0)
         self.assertIn("vs your AC 15", r["enemy_attack"])           # AC 12 + 3
 

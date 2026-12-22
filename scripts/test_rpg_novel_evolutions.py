@@ -47,9 +47,10 @@ class TestWorldEvolutions(unittest.TestCase):
     def test_prey_and_fusion_references_exist(self):
         for loc in self.w["locations"].values():
             for e in loc["enemies"]:
-                if "evolution" in e:
-                    self.assertIn(e["evolution"], self.w["evolutions"])
-                    self.assertTrue(self.w["evolutions"][e["evolution"]].get("from_prey"), e["id"])
+                gifts = e.get("evolution", [])
+                for g in ([gifts] if isinstance(gifts, str) else gifts):
+                    self.assertIn(g, self.w["evolutions"])
+                    self.assertTrue(self.w["evolutions"][g].get("from_prey"), e["id"])
         for f in self.w["fusions"].values():
             for parent in f["parents"]:
                 self.assertIn(parent, self.w["evolutions"])
@@ -98,6 +99,51 @@ class TestPreyGivesEvolutions(unittest.TestCase):
             st["enemies"][place][eid]["hp"] = 0
             self.assertIn("new_evolution", game.t_absorb(st, eid), eid)
             self.assertIn(evo, st["player"]["evolutions"])
+
+
+class TestMoreFromTheNotes(unittest.TestCase):
+    def test_the_elite_kobold_gives_two_evolutions(self):
+        st = at("mythlorien_depths")
+        st["enemies"]["mythlorien_depths"]["elite_kobold"]["hp"] = 0
+        r = game.t_absorb(st, "elite kobold")
+        self.assertIn("Mark Of Rupture", r["new_evolution"]); self.assertIn("Obsidian Scales", r["new_evolution"])
+        self.assertEqual(st["player"]["evolutions"], ["mark_of_rupture", "obsidian_scales"])
+
+    def test_obsidian_exoskeleton_is_a_fusion_at_rank_3(self):
+        st = at("fox_clearing")
+        p = st["player"]
+        p["evolutions"] += ["reinforced_exoskeleton"] * 3 + ["obsidian_scales"] * 3
+        p["biomass"] = 1000
+        self.assertTrue(next(x for x in game.fusion_options(st) if x["id"] == "obsidian_exoskeleton")["ready"])
+        game.fuse(st, "obsidian_exoskeleton")
+        self.assertEqual(p["evolutions"].count("obsidian_exoskeleton"), 1)
+
+    def test_the_life_seed_gives_natural_energy_core_and_it_helps_allies(self):
+        st = at("fox_clearing")
+        st["player"]["inventory"]["basic_life_seed"] = 1
+        r = game.t_use_item(st, "basic life seed")
+        self.assertIn("Natural Energy Core", r["new_evolution"])
+        self.assertEqual((st["player"]["ally_chance"], st["player"]["ally_damage"]), (3, 1))
+
+    def test_aelianas_gift_is_the_harmonizer(self):
+        st = at("meeting_clearing")
+        st["quests"]["lisa_test"] = {"status": "done", "progress": {}}
+        game.t_quest(st, "accept", "aeliana_stone")
+        st["player"]["inventory"]["goblin_mana_stone"] = 1
+        r = game.t_quest(st, "turn_in", "aeliana_stone")
+        self.assertIn("Harmonizer", r["new_evolution"])
+
+    def test_the_beetle_quest_pays_a_life_seed(self):
+        w = game.new_game()["world"]
+        self.assertIn("basic_life_seed", w["quests"]["beetle_tree"]["reward"]["items"])
+
+    def test_swamp_slugs_give_poison_and_the_new_creatures_exist(self):
+        st = at("swamp_edge")
+        st["enemies"]["swamp_edge"]["swamp_slug_1"]["hp"] = 0
+        self.assertIn("Poison Production", game.t_absorb(st, "swamp_slug_1")["new_evolution"])
+        w = game.new_game()["world"]
+        ids = {e["id"] for l in w["locations"].values() for e in l["enemies"]}
+        self.assertTrue({"elite_kobold", "ocelot", "elite_rabbit"} <= ids)
 
 
 class TestWeaverMother(unittest.TestCase):

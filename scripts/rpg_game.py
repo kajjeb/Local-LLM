@@ -427,8 +427,9 @@ def t_absorb(state, target):
         p["traits"].append({"name": trait["name"], "text": trait["text"]})
         R.apply_effect(p, trait["effect"])
         out["new_trait"] = f"{trait['name']} ({trait['text']})"
-    if e.get("evolution"):
-        give_evolution(state, e["evolution"], out)
+    gifts = e.get("evolution", [])
+    for key in ([gifts] if isinstance(gifts, str) else gifts):        # one creature may give several
+        give_evolution(state, key, out)
     log(state, f"absorbed {e['name']} (+{gain} Bio-Mass)")
     return out | {"you": status(state)}
 
@@ -448,6 +449,8 @@ SOFT_STEPS = [(3, 1.0), (10, 0.5), (20, 0.25), (10 ** 9, 0.1)]
 def rank_cost(evo, rank):
     """Rank 1 costs the base price; every rank after that costs 1.5x the one before,
     rounded half up: base 8 gives 8, 12, 18, 27, 41, 61, 91, 137..."""
+    if evo.get("linear"):                       # a weak common source: a fixed step per rank, not a multiple (book ch 135)
+        return evo["cost"] + evo["linear"] * (rank - 1)
     return int(evo["cost"] * evo.get("growth", PRICE_GROWTH) ** (rank - 1) + 0.5)
 
 
@@ -491,7 +494,7 @@ def give_evolution(state, key, out):
         return
     p["evolutions"].append(key)
     R.apply_effect(p, evo["effect"])
-    out["new_evolution"] = f"{key.replace('_', ' ').title()} (rank 1, free): {evo['text']}"
+    out["new_evolution"] = (out["new_evolution"] + "; " if "new_evolution" in out else "") + f"{key.replace('_', ' ').title()} (rank 1, free): {evo['text']}"
     log(state, f"gained the evolution {key} (rank 1, free)")
 
 
@@ -814,7 +817,8 @@ def t_roll_dice(state, count, sides):
 
 
 def t_quest(state, action, quest=""):
-    return quests.t_quest(state, action, quest, log=log, level_up=level_up)
+    return quests.t_quest(state, action, quest, log=log, level_up=level_up,
+                          give_evolution=lambda key, out: give_evolution(state, key, out))
 
 
 TOOL_FUNCS = {"quest": t_quest, "look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
