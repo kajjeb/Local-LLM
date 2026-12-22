@@ -126,7 +126,7 @@ const VIEWS = {
   },
   "Inventory": () => {
     const I = S.inventory, ld = I.load;
-    return `<h2>Inventory</h2><p class="note">Load: <b>${ld.category}</b>, ${ld.weight} of ${ld.heavy_max} lb max (light up to ${ld.light_max}, medium up to ${ld.medium_max}). Medium load: -3 and heavy load: -6 on Strength and Dexterity skills. Ask the game master: "I pick up the pelt", "I use healing moss".</p>
+    return `<h2>Inventory</h2><p class="note">Coins: <b>${S.coins}</b> copper (100 copper = 1 silver). Load: <b>${ld.category}</b>, ${ld.weight} of ${ld.heavy_max} lb max (light up to ${ld.light_max}, medium up to ${ld.medium_max}). Medium load: -3 and heavy load: -6 on Strength and Dexterity skills. Ask the game master: "I pick up the pelt", "I use healing moss".</p>
     ${I.items.length ? "<table>" + I.items.map(i => `<tr><td><b>${esc(i.name)}</b>${i.count > 1 ? " x" + i.count : ""}${i.usable ? " ⚕" : ""}<br><span class="note">${esc(i.text)}</span></td><td>${i.weight} lb</td></tr>`).join("") + "</table>" : '<p class="note">You carry nothing.</p>'}
     <h2>Lying here</h2>${I.ground.length ? I.ground.map(x => `<span class="tag">${esc(x)}</span>`).join("") : '<p class="note">Nothing.</p>'}`;
   },
@@ -172,6 +172,8 @@ function quickButtons() {
     if (c.state === "alive") add("Fight", "Attack " + c.name, "I attack the " + c.name + ".", "attack " + c.id);
     else add("Fight", "Absorb " + c.name, "I absorb the defeated " + c.name + ".", "absorb " + c.id);
   });
+  if (L.shop) { add("Shop", "Shop list", "I look at what the shop sells.", "shop list");
+    L.shop.buys.forEach(x => add("Shop", "Sell " + x.name + " (" + x.price + ")", "I sell my " + x.name + " to the shop.", "shop sell " + x.name + " all")); }
   L.items_here.forEach(i => add("Items", "Pick up " + i, "I pick up the " + i + ".", "pickup " + i));
   Object.entries(L.exits).forEach(([id, name]) => add("Go", name, "I go to " + name + ".", "move " + id));
   L.quests.offered_here.forEach(q => add("Quests", "Accept: " + q.name, "I accept the quest " + q.name + ".", "quest accept " + q.id));

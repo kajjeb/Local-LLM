@@ -28,7 +28,8 @@ import rpg_checker as checker   # checks the numbers in each story
 import rpg_lorebook as lore
 import rpg_adapt as adapt
 import rpg_paths as paths     # long-term memory: summaries + lorebook cards
-import rpg_quests as quests   # quests, allies (Lisa), locked places
+import rpg_quests as quests
+import rpg_shop as shop   # quests, allies (Lisa), locked places
 
 HERE = pathlib.Path(__file__).parent
 WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
@@ -128,7 +129,7 @@ def status(state):
     load = R.load_info(p, items)
     carrying = {items[i]["name"]: n for i, n in p.get("inventory", {}).items()}
     return R.summary(p) | {"place": state["world"]["locations"][p["location"]]["name"],
-                           "carrying": carrying or "nothing",
+                           "carrying": carrying or "nothing", "coins": shop.money(p.get("coins", 0)),
                            "allies": [state["world"]["allies"][a]["name"] for a in p.get("allies", [])] or "none",
                            "active_quests": [q["name"] for k, q in state["world"].get("quests", {}).items()
                                              if state.get("quests", {}).get(k, {}).get("status") == "active"] or "none",
@@ -187,11 +188,13 @@ def t_look(state):
         live = state["enemies"][p["location"]][e["id"]]
         if not live["absorbed"]:
             foes.append({"id": e["id"], "name": e["name"],
-                         "state": "alive" if live["hp"] > 0 else "defeated, can be absorbed"})
+                         "state": "alive" if live["hp"] > 0 else "defeated, can be absorbed"}
+                        | ({"rarity": e["rarity"]} if e.get("rarity", "common") != "common" else {})
+                        | ({"player": True} if e.get("player") else {}))
     return {"place": loc["name"], "description": loc["text"], "safe": loc["safe"],
             "exits": {x: names[x]["name"] for x in loc["exits"]},
             "creatures": foes, "people": loc.get("npcs", []),
-            "quests": quests.here(state),
+            "quests": quests.here(state), "shop": shop.look(state),
             "items_here": [state["world"]["items"][i]["name"] for i in state["ground"][p["location"]]],
             "you": status(state)}
 
@@ -214,6 +217,8 @@ def refresh_respawns(state, place):
 def xp_for_kill(p, e):
     """XP shrinks when the creature is far below you (3.5 does the same), so ants can't level you forever:
     up to 2 levels below you: full, 3-4 below: half, 5-6: a quarter, 7+: a tenth. Bio-Mass is not reduced."""
+    if e.get("player"):                                        # killing a player gives no EXP (book ch 110)
+        return 0
     gap = p["level"] - e.get("level", p["level"])
     return e["xp"] if gap <= 2 else e["xp"] // 2 if gap <= 4 else e["xp"] // 4 if gap <= 6 else e["xp"] // 10
 
@@ -354,8 +359,13 @@ def t_attack(state, target):
         gained = xp_for_kill(p, e)
         p["xp"] += gained
         out["xp_gained"] = gained
-        if gained < e["xp"]:
+        if e.get("player"):
+            out["xp_note"] = "killing a player gives no EXP (book ch 110); absorb the body for Bio-Mass and the Predator title"
+        elif gained < e["xp"]:
             out["xp_note"] = "reduced: this creature is far below your level"
+        if e.get("coins"):                                        # people carry coins, beasts don't (book ch 55)
+            p["coins"] = p.get("coins", 0) + e["coins"]
+            out["coins_found"] = shop.money(e["coins"])
         live["down_turn"] = state["turn"]                       # the respawn clock
         loot = e.get("loot", [])
         if loot:                                              # it drops where it fell: pick it up
@@ -431,7 +441,17 @@ def t_absorb(state, target):
     before = set(p["evolutions"])
     for key in ([gifts] if isinstance(gifts, str) else gifts):        # one creature may give several
         give_evolution(state, key, out)
+    for old, new in e.get("upgrades", {}).items():             # High Elf essence transmutes your core (book ch 200)
+        if old in p["evolutions"] and new not in p["evolutions"]:
+            give_evolution(state, new, out)
+            out["core_upgrade"] = f"The essence transmutes your {old.replace('_', ' ').title()} into a {new.replace('_', ' ').title()}"
     free_rank_try(state, e, set(p["evolutions"]) - before, out)
+    if p.get("absorb_xp_pct") and e.get("xp"):                 # Memory Resonance: you relive its memories
+        mem = xp_for_kill(p, e) * p["absorb_xp_pct"] // 100
+        if mem:
+            p["xp"] += mem
+            out["memory_xp"] = mem
+            out |= level_up(state)
     log(state, f"absorbed {e['name']} (+{gain} Bio-Mass)")
     return out | {"you": status(state)}
 
@@ -516,6 +536,10 @@ def add_rank(state, key):
     return None
 
 
+RARITY_BONUS = {"common": 0, "uncommon": 5, "rare": 10, "epic": 20, "legendary": 30}   # prey quality sets the prize (book ch 213)
+RARITY_RANKS = {"common": 1, "uncommon": 1, "rare": 2, "epic": 3, "legendary": 4}     # Predator: sure ranks by the player's rarity
+PREDATOR = {"name": "Predator", "text": "Digesting a player you hunted always extracts an evolution (more for a rarer player). "
+            "Traits Extraction +20%.", "effect": {"free_rank_chance": 20}}
 FREE_RANK_BASE = 10      # percent: absorbing prey that gave you an evolution can raise it for free (book ch 15, 83)
 FREE_RANK_LIMIT = 15     # ... but only for the first 15 of one species (the book: "stops after about 15 kills")
 
@@ -530,13 +554,24 @@ def free_rank_try(state, e, new_keys, out):
     counts[kind] = counts.get(kind, 0) + 1
     if counts[kind] > FREE_RANK_LIMIT:
         return
+    rarity = e.get("rarity", "common")
+    if e.get("player") and "Predator" not in [t["name"] for t in p["traits"]]:     # first hunted player: the title (book ch 110)
+        p["traits"].append({"name": PREDATOR["name"], "text": PREDATOR["text"]})
+        R.apply_effect(p, PREDATOR["effect"])
+        out["new_title"] = "Predator: " + PREDATOR["text"]
+        log(state, "earned the Predator title")
+    chance = min(90, FREE_RANK_BASE + p.get("free_rank_chance", 0) + RARITY_BONUS.get(rarity, 0))
     gifts = e.get("evolution", [])
     for key in ([gifts] if isinstance(gifts, str) else gifts):
         if key in new_keys or key not in p["evolutions"]:
             continue
-        if random.random() * 100 < FREE_RANK_BASE + p.get("free_rank_chance", 0):
+        if e.get("player"):                                    # Predator: 100%, ranks by the player's rarity
+            ranks = RARITY_RANKS.get(rarity, 1)
+        else:
+            ranks = 1 if random.random() * 100 < chance else 0
+        for _ in range(ranks):
             trait = add_rank(state, key)
-            log(state, f"Traits Extraction: free rank of {key}")
+            log(state, f"free rank of {key} ({'Predator' if e.get('player') else 'Traits Extraction'})")
             out.setdefault("free_ranks", []).append({"evolution": key, "rank": p["evolutions"].count(key), "new_trait": trait})
 
 
@@ -863,12 +898,18 @@ def t_roll_dice(state, count, sides):
     return {"rolls": rolls, "total": total}
 
 
+def t_shop(state, action="list", item="", count="1"):
+    p = state["player"]
+    return shop.t_shop(state, action, item, count, find_item=find_item, refresh_load=refresh_load, log=log,
+                       carry_ok=lambda w: R.carried_weight(p, state["world"]["items"]) + w <= R.carry_limits(p["abilities"]["STR"])[2])
+
+
 def t_quest(state, action, quest=""):
     return quests.t_quest(state, action, quest, log=log, level_up=level_up,
                           give_evolution=lambda key, out: give_evolution(state, key, out))
 
 
-TOOL_FUNCS = {"quest": t_quest, "look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
+TOOL_FUNCS = {"shop": t_shop, "quest": t_quest, "look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
               "evolve": t_evolve, "rest": t_rest, "skill_check": t_skill_check,
               "saving_throw": t_saving_throw, "roll_dice": t_roll_dice,
               "biomass_heal": t_biomass_heal, "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
@@ -889,6 +930,9 @@ TOOLS = [
     tool("quest", "Quests. action: list (offers here, your active quests), accept (needs the quest giver "
          "here) or turn_in (goals done, giver here; the game pays the reward). quest = id or name.",
          action="string", quest="string"),
+    tool("shop", "Buy or sell at a market (look shows a shop). action: list, buy or sell; item = item name; "
+         "count = a number or 'all'. Only this tool moves coins; never invent prices.",
+         action="string", item="string", count="string"),
     tool("look", "See the current place: description, exits, creatures, people, your stats."),
     tool("move", "Move to a neighbouring place (an exit id or name).", to="string"),
     tool("attack", "One round of melee against a creature here: you strike, it strikes back.",
@@ -927,6 +971,7 @@ def system_prompt(state, lore_text=""):
             "- To make anything happen, call a tool. Use look when unsure where things are.\n"
             "- Items: only the tools pickup, drop, use_item and inventory give or take items. Never say the\n"
             "  player has or finds an item unless a tool result says so; loot lies on the ground until picked up.\n"
+            "- Money: only the shop tool buys or sells; coins come from tool results, never invent a price.\n"
             "- Quests and allies: only the quest tool starts or finishes a quest and pays rewards; never\n"
             "  promise or hand out a reward yourself. A person offers a quest only when look lists it. Allies\n"
             "  fight beside the player only if CURRENT STATE lists them; their blows come from tool results.\n"
@@ -978,6 +1023,8 @@ def dice_report(calls):
                              (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else "") +
                              (", +1 ability point to spend" if "new_ability_point" in r else "") +
                              (", +1 feat to choose" if "new_feat" in r else ""))
+                if "coins_found" in r:
+                    lines.append(f"  Coins: +{r['coins_found']}")
                 if "loot_dropped" in r:
                     lines.append(f"  Loot dropped: {', '.join(r['loot_dropped'])} (pick it up)")
                 continue
@@ -1000,6 +1047,7 @@ def dice_report(calls):
                 f"accepted '{r['accepted']}'" if "accepted" in r else
                 f"'{r['quest_done']}' done" + (f", +{r['xp_gained']} XP" if "xp_gained" in r else "") +
                 (f", +{r['biomass_gained']} Bio-Mass" if "biomass_gained" in r else "") +
+                (f", +{r['coins_gained']}" if "coins_gained" in r else "") +
                 (f", {r['ally_joined']} joins you" if "ally_joined" in r else "") +
                 (f", received {', '.join(r['items_received'])}" if "items_received" in r else "") +
                 (f", LEVEL UP to {r['level_up']}" if "level_up" in r else "")))
@@ -1009,6 +1057,20 @@ def dice_report(calls):
                 f"{r['picked_up']}" + f" (load {r['load']})" if "picked_up" in r else
                 f"dropped {r['dropped']}" if "dropped" in r else
                 f"used {r['used']}, healed {r['healed']} HP" if "used" in r else f"carrying {r['carrying']}, {r['load']}"))
+        elif name == "shop" and args.get("action", "list") in ("buy", "sell"):
+            lines.append(f"{REPORT_MARK}Shop {args.get('action')} {args.get('item', '')}: " + (
+                r["error"] if "error" in r else
+                f"bought {r['count']} x {r['bought']} for {r['paid']} ({r['coins_left']} left)" if "bought" in r else
+                f"sold {r['count']} x {r['sold']} for {r['received']} ({r['coins']} now)"))
+        elif name == "absorb" and any(k in r for k in ("new_title", "core_upgrade", "free_ranks", "memory_xp")):
+            if "new_title" in r:
+                lines.append(f"{REPORT_MARK}Title earned: {r['new_title']}")
+            if "core_upgrade" in r:
+                lines.append(f"{REPORT_MARK}{r['core_upgrade']}")
+            for f in r.get("free_ranks", []):
+                lines.append(f"{REPORT_MARK}Free rank: {f['evolution'].replace('_', ' ')} is now rank {f['rank']}" + (f" (new trait {f['new_trait']})" if f.get("new_trait") else ""))
+            if "memory_xp" in r:
+                lines.append(f"{REPORT_MARK}Memory Resonance: +{r['memory_xp']} XP")
         elif name == "biomass_heal":
             lines.append(f"{REPORT_MARK}Biomass heal: " + (r["error"] if "error" in r else
                          f"{r['paid_bio_mass']} Bio-Mass -> +{r['healed']} HP" + (f"\n  Enemy: {r['enemy_attack']} -> " + (f"HIT you for {r['enemy_hit_you_for']} damage" if "enemy_hit_you_for" in r else "MISS") if "enemy_attack" in r else "")))
@@ -1186,14 +1248,20 @@ def manual_call(state, line):
     params = {"move": ["to"], "attack": ["target"], "absorb": ["target"], "evolve": ["name"],
               "roll_dice": ["count", "sides"], "skill_check": ["skill", "difficulty"],
               "saving_throw": ["save", "difficulty"], "pickup": ["item"], "drop": ["item"],
-              "use_item": ["item"], "biomass_heal": ["amount"], "quest": ["action", "quest"]}.get(name, [])
+              "use_item": ["item"], "biomass_heal": ["amount"], "quest": ["action", "quest"],
+              "shop": ["action", "item", "count"]}.get(name, [])
     if name in ("skill_check", "saving_throw"):          # last word(s) = difficulty
         words = rest.split()
         n = 2 if " ".join(words[-2:]).lower() == "nearly impossible" or \
                  " ".join(words[-2:]).lower() == "very easy" else 1
         values = [" ".join(words[:-n]), " ".join(words[-n:])]
     else:
-        values = rest.split() if name == "roll_dice" else (rest.split(" ", 1) if name == "quest" else [rest] if rest else [])
+        if name == "shop":                                   # shop sell rabbit foot 2 / shop buy mana stone
+            w = rest.split()
+            cnt = w.pop() if len(w) > 2 and (w[-1].isdigit() or w[-1].lower() == "all") else "1"
+            values = [w[0] if w else "list", " ".join(w[1:]), cnt]
+        else:
+            values = rest.split() if name == "roll_dice" else (rest.split(" ", 1) if name == "quest" else [rest] if rest else [])
     return run_tool(state, name, dict(zip(params, values)))[1]
 
 

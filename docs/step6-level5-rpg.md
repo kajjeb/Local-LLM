@@ -792,6 +792,20 @@ The book (ch 195-204) shows what level 11 really is: the line between ordinary p
 
 Tests: `python scripts/test_rpg_step_novel.py` (5 tests, no model).
 
+### Predator, prey quality, the core upgrade, three more evolutions, coins and shops
+
+Karl asked for items 1-4 and 6 from the notes. All of it is data in the world file plus a little code.
+
+- **Predator title (ch 110, 118, 155).** New place **Eagle-Cloak Camp** (level 7, off Mythlorien Depths) with three *players*: Silas (common), Rick (uncommon), Gideon (rare). Players give **no XP** (book), but they carry coins and drop loot. The first one you absorb gives the **Predator** title (Traits Extraction +20%). Absorbing a player is then a **sure** extraction: a free rank of each evolution you already hold from their list, 1 rank for common/uncommon, 2 for rare, 3 epic, 4 legendary. They come back only after 200 turns.
+- **Prey quality (ch 213).** Every creature has a `rarity` (default common). The free-rank chance when you absorb known prey is now 10% + Traits Extraction + a bonus: uncommon +5, rare +10, epic +20, legendary +30 (at most 90%). Still only for the first 15 of one kind.
+- **Core upgrade (ch 200).** Gideon's High Elf essence turns a **Magic Core** into a **Superior Magic Core** (new evolution: attack +1, natural armor +1, rank-11 trait "Mana Highways"). No Magic Core, no upgrade. It also finishes the new quest **The Eagle Cloaks** (Edgar, level 7: kill and absorb Gideon, pays 2,500 XP and 400 copper because players give no EXP).
+- **Memory Resonance (ch 25, 101, 213).** From the first Kroak warrior you absorb. Every absorb now also gives 10% of the creature's XP (soft-capped like all ranks). Rank 11: "Memory Absorption" (+25% and +5% free-rank chance). Rank 21 is our design.
+- **Hydrophobic Coating (ch 88).** From swamp slugs: Swim +2 and max HP +2 per rank, traits at 11 and 21 (21 ours).
+- **Coins and shops (ch 55, 78, 89, 145).** Money is copper (100 copper = 1 silver). New tool `shop` (`list`, `buy`, `sell`, with a count or `all`; manual line `shop sell rabbit foot 2`). Only the Great Horizon Bazaar has a shop (buys anything with a price, sells healing moss 15, Alchemist's Tonic 120, Mana Stone 400). Prices follow the book where it gives them (rabbit tendon 50, pure serpent acid 1 silver, bear hide 3 silver). Coins come from selling loot, from people (players) and from quest rewards. Sheet: coins on the Inventory tab, Shop buttons in the quick bar.
+- **Not copied:** the dollar exchange of coins (the System converts at 1:1 or 2.5:1), guild banking, shop stock limits.
+
+Tests: `python scripts/test_rpg_predator_shop.py` (15 tests, no model).
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.

@@ -11,7 +11,7 @@ import rpg_paths as paths
 import rpg_quests as Q
 
 KEYS = {"natural_armor", "max_hp", "damage_bonus", "attack_bonus", "absorb_bonus", "heal_bonus",
-        "regen_bonus", "ally_attack", "ally_damage", "ally_chance", "step_save", "free_rank_chance"}
+        "regen_bonus", "ally_attack", "ally_damage", "ally_chance", "step_save", "free_rank_chance", "absorb_xp_pct"}
 
 
 def good_effect(e):
@@ -50,7 +50,8 @@ class TestWorldEvolutions(unittest.TestCase):
                 gifts = e.get("evolution", [])
                 for g in ([gifts] if isinstance(gifts, str) else gifts):
                     self.assertIn(g, self.w["evolutions"])
-                    self.assertTrue(self.w["evolutions"][g].get("from_prey"), e["id"])
+                    if not e.get("player"):          # players only give ranks of what you already hold (Predator)
+                        self.assertTrue(self.w["evolutions"][g].get("from_prey"), e["id"])
         for f in self.w["fusions"].values():
             for parent in f["parents"]:
                 self.assertIn(parent, self.w["evolutions"])

@@ -11,7 +11,7 @@ The world file has three new parts:
                  {"bring": item_id, "count": n}  (taken from your bag when you turn in),
                  {"visit": place_id}, {"level": n}]
       requires: {"level": n, "quest": id, "ally": id, "item": id}   (all optional)
-      reward:   {"xp": n, "biomass": n, "items": [ids], "ally": id, "trait": {...}}
+      reward:   {"xp": n, "biomass": n, "coins": n (copper), "items": [ids], "ally": id, "trait": {...}}
   "allies": {id: {name, attack, damage, damage_bonus, text}}
   a place may have "requires" (same keys) and "locked_text": it stays shut until you meet it.
 
@@ -193,6 +193,9 @@ def t_quest(state, action, quest="", *, log, level_up, give_evolution=None):
     if r.get("biomass"):
         p["biomass"] += r["biomass"]
         out["biomass_gained"] = r["biomass"]
+    if r.get("coins"):
+        p["coins"] = p.get("coins", 0) + r["coins"]
+        out["coins_gained"] = f"{r['coins']} copper"
     for i in r.get("items", []):
         p["inventory"][i] = p["inventory"].get(i, 0) + 1
     if r.get("items"):

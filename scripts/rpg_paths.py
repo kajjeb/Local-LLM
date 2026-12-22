@@ -20,7 +20,7 @@ THEME_OF = {
     "passive_digestion": "devourer", "magical_weaving": "devourer",
     "obsidian_scales": "tank", "obsidian_exoskeleton": "tank", "biological_elasticity": "tank",
     "selective_viscosity": "hunter", "harmonizer": "hunter", "sharpened_instinct": "hunter", "vacuum_detonation": "hunter",
-    "poison_production": "hunter", "mark_of_rupture": "hunter", "natural_energy_core": "healer",
+    "poison_production": "hunter", "superior_magic_core": "hunter", "memory_resonance": "devourer", "hydrophobic_coating": "tank", "mark_of_rupture": "hunter", "natural_energy_core": "healer",
 }
 ORDER = ["tank", "hunter", "healer", "devourer"]      # also the tie-break and the padding
 ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X"}

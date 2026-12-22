@@ -965,6 +965,89 @@
       },
       "from_prey": "Absorb an Elite Kobold's Mana Stone",
       "growth": 1.4
+    },
+    "superior_magic_core": {
+      "cost": 40,
+      "growth": 1.5,
+      "effect": {
+        "attack_bonus": 1,
+        "natural_armor": 1
+      },
+      "text": "Attack +1 and natural armor +1: wider mana channels, a tougher membrane (book ch 200). Starts when you digest a High Elf player while you hold a Magic Core.",
+      "from_prey": "Absorb Gideon (a High Elf player) while holding a Magic Core",
+      "qualitative": {
+        "11": {
+          "name": "Mana Highways",
+          "text": "Attack +2 and max HP +10.",
+          "effect": {
+            "attack_bonus": 2,
+            "max_hp": 10
+          }
+        },
+        "21": {
+          "name": "Heart of the Forest",
+          "text": "Slam damage +4.",
+          "effect": {
+            "damage_bonus": 4
+          },
+          "ours": true
+        }
+      }
+    },
+    "memory_resonance": {
+      "cost": 8,
+      "growth": 1.25,
+      "effect": {
+        "absorb_xp_pct": 10
+      },
+      "text": "Absorbing a creature also gives you 10% of the XP it was worth: you relive its memories (book ch 25). Comes from eating a Kroak warrior's brain.",
+      "from_prey": "Absorb a Kroak warrior",
+      "qualitative": {
+        "11": {
+          "name": "Memory Absorption",
+          "text": "Absorbing gives 25% more of its XP, and +5% chance of a free rank (book ch 213: keep one chosen memory forever).",
+          "effect": {
+            "absorb_xp_pct": 25,
+            "free_rank_chance": 5
+          }
+        },
+        "21": {
+          "name": "Library of Lives",
+          "text": "Absorbing gives 25% more of its XP.",
+          "effect": {
+            "absorb_xp_pct": 25
+          },
+          "ours": true
+        }
+      }
+    },
+    "hydrophobic_coating": {
+      "cost": 6,
+      "growth": 1.25,
+      "effect": {
+        "skill:Swim": 2,
+        "max_hp": 2
+      },
+      "text": "Swim +2, max HP +2: water can no longer dilute your mass (book ch 88-90). From swamp slugs.",
+      "from_prey": "Absorb a swamp slug",
+      "qualitative": {
+        "11": {
+          "name": "Water Shedding",
+          "text": "Swim +4 and max HP +8.",
+          "effect": {
+            "skill:Swim": 4,
+            "max_hp": 8
+          }
+        },
+        "21": {
+          "name": "Dry as Dust",
+          "text": "Max HP +12.",
+          "effect": {
+            "max_hp": 12
+          },
+          "ours": true
+        }
+      }
     }
   },
   "locations": {
@@ -1095,7 +1178,8 @@
           ],
           "evolution": "body_density",
           "level": 4,
-          "respawn_turns": 12
+          "respawn_turns": 12,
+          "rarity": "uncommon"
         }
       ]
     },
@@ -1197,7 +1281,8 @@
           },
           "level": 3,
           "respawn_turns": 5,
-          "evolution": "biological_elasticity"
+          "evolution": "biological_elasticity",
+          "rarity": "uncommon"
         }
       ]
     },
@@ -1231,7 +1316,8 @@
             "serpent_gland"
           ],
           "level": 3,
-          "respawn_turns": 5
+          "respawn_turns": 5,
+          "rarity": "uncommon"
         },
         {
           "id": "shadow_serpent_2",
@@ -1255,7 +1341,8 @@
             "serpent_gland"
           ],
           "level": 3,
-          "respawn_turns": 5
+          "respawn_turns": 5,
+          "rarity": "uncommon"
         },
         {
           "id": "elite_serpent",
@@ -1278,7 +1365,8 @@
             "mana_stone"
           ],
           "level": 5,
-          "respawn_turns": 20
+          "respawn_turns": 20,
+          "rarity": "rare"
         }
       ],
       "requires": {
@@ -1310,7 +1398,10 @@
           ],
           "level": 4,
           "respawn_turns": 5,
-          "evolution": "poison_production"
+          "evolution": [
+            "poison_production",
+            "hydrophobic_coating"
+          ]
         },
         {
           "id": "swamp_slug_2",
@@ -1327,7 +1418,10 @@
           ],
           "level": 4,
           "respawn_turns": 5,
-          "evolution": "poison_production"
+          "evolution": [
+            "poison_production",
+            "hydrophobic_coating"
+          ]
         }
       ]
     },
@@ -1350,7 +1444,8 @@
           "xp": 500,
           "kind": "kroak_warrior",
           "level": 4,
-          "respawn_turns": 5
+          "respawn_turns": 5,
+          "evolution": "memory_resonance"
         },
         {
           "id": "kroak_warrior_2",
@@ -1363,7 +1458,8 @@
           "xp": 500,
           "kind": "kroak_warrior",
           "level": 4,
-          "respawn_turns": 5
+          "respawn_turns": 5,
+          "evolution": "memory_resonance"
         }
       ],
       "npcs": [
@@ -1404,7 +1500,16 @@
       ],
       "items": [
         "healing_moss"
-      ]
+      ],
+      "shop": {
+        "name": "The Horizon Bazaar stalls (Intervar, Edgar, Kora)",
+        "sells": {
+          "healing_moss": 15,
+          "alchemist_tonic": 120,
+          "mana_stone": 400
+        },
+        "note": "Stall keepers buy anything with a price and sell what is listed. 100 copper = 1 silver."
+      }
     },
     "yrneha_tower": {
       "name": "Yrneha's Tower",
@@ -1429,7 +1534,8 @@
       "exits": [
         "thalendor_gate",
         "clover_meadow",
-        "beetle_tree_gate"
+        "beetle_tree_gate",
+        "eagle_camp"
       ],
       "enemies": [
         {
@@ -1465,7 +1571,8 @@
           ],
           "loot": [
             "mana_stone"
-          ]
+          ],
+          "rarity": "rare"
         },
         {
           "id": "ocelot",
@@ -1478,7 +1585,8 @@
           "xp": 1100,
           "level": 6,
           "respawn_turns": 10,
-          "evolution": "sharpened_instinct"
+          "evolution": "sharpened_instinct",
+          "rarity": "rare"
         }
       ]
     },
@@ -1552,7 +1660,8 @@
           "xp": 2600,
           "level": 8,
           "respawn_turns": 20,
-          "evolution": "vacuum_detonation"
+          "evolution": "vacuum_detonation",
+          "rarity": "rare"
         }
       ],
       "requires": {
@@ -1643,7 +1752,8 @@
             "mana_stone"
           ],
           "level": 8,
-          "respawn_turns": 20
+          "respawn_turns": 20,
+          "rarity": "rare"
         }
       ]
     },
@@ -1670,7 +1780,8 @@
           ],
           "evolution": "hive_mother",
           "level": 10,
-          "respawn_turns": 60
+          "respawn_turns": 60,
+          "rarity": "epic"
         }
       ]
     },
@@ -1728,7 +1839,8 @@
           ],
           "evolution": "magical_weaving",
           "level": 11,
-          "respawn_turns": 15
+          "respawn_turns": 15,
+          "rarity": "uncommon"
         },
         {
           "id": "weaver_spider_2",
@@ -1753,7 +1865,8 @@
           ],
           "evolution": "magical_weaving",
           "level": 11,
-          "respawn_turns": 15
+          "respawn_turns": 15,
+          "rarity": "uncommon"
         }
       ],
       "requires": {
@@ -1785,7 +1898,93 @@
             "spider_fang"
           ],
           "level": 13,
-          "respawn_turns": 60
+          "respawn_turns": 60,
+          "rarity": "epic"
+        }
+      ]
+    },
+    "eagle_camp": {
+      "name": "Eagle-Cloak Camp",
+      "text": "A trampled clearing with half-skinned hides on racks. Three players in grey eagle cloaks treat Elysium like a cash machine: Gideon, a Rare elf with an emerald sword, Rick, a tired fire mage, and Silas, a scout with a skinning knife. They are people, not beasts: killing them gives no EXP, but a slime that digests a hunted player takes something real from them (the Predator title, book ch 110).",
+      "safe": false,
+      "exits": [
+        "mythlorien_depths"
+      ],
+      "requires": {
+        "level": 7
+      },
+      "locked_text": "The path to the grey-cloak camp is full of players. Come back at level 7.",
+      "enemies": [
+        {
+          "id": "silas",
+          "name": "Silas",
+          "hp": 34,
+          "attack": 6,
+          "ac": 15,
+          "damage": "1d6+3",
+          "biomass": 50,
+          "xp": 0,
+          "level": 7,
+          "kind": "silas",
+          "rarity": "common",
+          "player": true,
+          "respawn_turns": 200,
+          "coins": 40,
+          "loot": [
+            "bear_hide"
+          ],
+          "evolution": [
+            "sharpened_instinct"
+          ]
+        },
+        {
+          "id": "rick",
+          "name": "Rick",
+          "hp": 38,
+          "attack": 7,
+          "ac": 14,
+          "damage": "2d6+1",
+          "biomass": 70,
+          "xp": 0,
+          "level": 8,
+          "kind": "rick",
+          "rarity": "uncommon",
+          "player": true,
+          "respawn_turns": 200,
+          "coins": 55,
+          "loot": [
+            "alchemist_tonic",
+            "eagle_cloak"
+          ],
+          "evolution": [
+            "harmonizer"
+          ]
+        },
+        {
+          "id": "gideon",
+          "name": "Gideon",
+          "hp": 62,
+          "attack": 9,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 120,
+          "xp": 0,
+          "level": 9,
+          "kind": "gideon",
+          "rarity": "rare",
+          "player": true,
+          "respawn_turns": 200,
+          "coins": 130,
+          "loot": [
+            "elf_signet"
+          ],
+          "evolution": [
+            "sharpened_instinct",
+            "selective_viscosity"
+          ],
+          "upgrades": {
+            "magic_core": "superior_magic_core"
+          }
         }
       ]
     }
@@ -1794,17 +1993,20 @@
     "ant_mandible": {
       "name": "Ant Mandible",
       "weight": 1,
-      "text": "A sharp curved jaw from a giant ant. A trophy."
+      "text": "A sharp curved jaw from a giant ant. A trophy.",
+      "value": 5
     },
     "wolf_pelt": {
       "name": "Wolf Pelt",
       "weight": 5,
-      "text": "A thick grey pelt. A fine gift for someone who asked for one."
+      "text": "A thick grey pelt. A fine gift for someone who asked for one.",
+      "value": 60
     },
     "bear_claw": {
       "name": "Bear Claw",
       "weight": 3,
-      "text": "A huge curved claw. Proof of a hard fight."
+      "text": "A huge curved claw. Proof of a hard fight.",
+      "value": 40
     },
     "healing_moss": {
       "name": "Healing Moss",
@@ -1812,12 +2014,14 @@
       "text": "Soft glowing moss. Use it to heal about 1d6+1 HP.",
       "use": {
         "heal": "1d6+1"
-      }
+      },
+      "value": 8
     },
     "goblin_mana_stone": {
       "name": "Goblin Mana Stone",
       "weight": 0.5,
-      "text": "A small cloudy stone from a goblin's chest. Faintly warm. Aeliana wants one."
+      "text": "A small cloudy stone from a goblin's chest. Faintly warm. Aeliana wants one.",
+      "value": 150
     },
     "mana_stone": {
       "name": "Mana Stone",
@@ -1826,22 +2030,26 @@
       "use": {
         "biomass": 12,
         "evolution": "magic_core"
-      }
+      },
+      "value": 200
     },
     "serpent_gland": {
       "name": "Serpent Acid Gland",
       "weight": 1,
-      "text": "A slick gland that still drips pale acid. Alchemists pay well for it."
+      "text": "A slick gland that still drips pale acid. Alchemists pay well for it.",
+      "value": 100
     },
     "slug_venom_sac": {
       "name": "Slug Venom Sac",
       "weight": 0.5,
-      "text": "A swollen sac of yellow-orange venom. Handle with care."
+      "text": "A swollen sac of yellow-orange venom. Handle with care.",
+      "value": 30
     },
     "rabbit_foot": {
       "name": "Rabbit Foot",
       "weight": 0.5,
-      "text": "A grey, hard-muscled rabbit foot. It still twitches."
+      "text": "A grey, hard-muscled rabbit foot. It still twitches.",
+      "value": 50
     },
     "alchemist_tonic": {
       "name": "Alchemist's Tonic",
@@ -1849,7 +2057,8 @@
       "text": "A green tonic from the Silver Crucible. Drink it to heal about 2d6+4 HP.",
       "use": {
         "heal": "2d6+4"
-      }
+      },
+      "value": 80
     },
     "thalendor_pass": {
       "name": "Thalendor Pass",
@@ -1859,17 +2068,20 @@
     "beetle_shell": {
       "name": "Glass Beetle Shell",
       "weight": 4,
-      "text": "A mirror-bright plate of shell. It shows your slime face back to you."
+      "text": "A mirror-bright plate of shell. It shows your slime face back to you.",
+      "value": 70
     },
     "queen_silk": {
       "name": "Queen's Silk",
       "weight": 1,
-      "text": "A coil of pale silk, strong as rope. Proof that the Glass-Shell Queen is gone."
+      "text": "A coil of pale silk, strong as rope. Proof that the Glass-Shell Queen is gone.",
+      "value": 150
     },
     "spider_fang": {
       "name": "Weaver Fang",
       "weight": 1,
-      "text": "A black fang as long as a finger, with a thread of silk still on it."
+      "text": "A black fang as long as a finger, with a thread of silk still on it.",
+      "value": 90
     },
     "basic_life_seed": {
       "name": "Basic Life Seed",
@@ -1879,6 +2091,24 @@
         "biomass": 5,
         "evolution": "natural_energy_core"
       }
+    },
+    "bear_hide": {
+      "name": "Brown Bear Hide",
+      "weight": 6,
+      "value": 300,
+      "text": "A thick, clean hide. A Thalendor blacksmith pays 3 silver for one (book ch 198)."
+    },
+    "eagle_cloak": {
+      "name": "Eagle Cloak",
+      "weight": 2,
+      "value": 80,
+      "text": "A grey cloak with an eagle sewn on the back, the sign of the hunters who skin the forest."
+    },
+    "elf_signet": {
+      "name": "Elf Noble Signet",
+      "weight": 0,
+      "value": 250,
+      "text": "A fake noble's ring. Gideon waved it at elven guards to avoid trouble."
     }
   },
   "class_steps": {
@@ -2372,6 +2602,29 @@
       "reward": {
         "xp": 1000,
         "ally": "elle"
+      }
+    },
+    "eagle_cloaks": {
+      "name": "The Eagle Cloaks",
+      "giver": "Edgar",
+      "at": "great_bazaar",
+      "text": "Edgar's suppliers keep being robbed by players in grey eagle cloaks. Deal with Gideon's party (kill and absorb Gideon). Players give no EXP, so he pays you.",
+      "requires": {
+        "level": 7
+      },
+      "goals": [
+        {
+          "kill": "gideon",
+          "count": 1
+        },
+        {
+          "absorb": "gideon",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 2500,
+        "coins": 400
       }
     }
   }
