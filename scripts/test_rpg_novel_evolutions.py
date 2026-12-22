@@ -11,7 +11,7 @@ import rpg_paths as paths
 import rpg_quests as Q
 
 KEYS = {"natural_armor", "max_hp", "damage_bonus", "attack_bonus", "absorb_bonus", "heal_bonus",
-        "regen_bonus", "ally_attack", "ally_damage"}
+        "regen_bonus", "ally_attack", "ally_damage", "ally_chance"}
 
 
 def good_effect(e):

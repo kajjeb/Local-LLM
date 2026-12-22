@@ -115,7 +115,10 @@ def sheet(state):
                        "ready": state["quests"][k]["status"] == "active" and game.quests.complete(state, k),
                        "text": q["text"]}
                       for k, q in w["quests"].items() if k in state["quests"]],
-        "allies": [{"name": w["allies"][a]["name"], "text": w["allies"][a]["text"]} for a in p.get("allies", [])],
+        "allies": [{"name": w["allies"][a]["name"], "text": w["allies"][a]["text"],
+                    "abilities": [game.quests.ability_text(x) for x in game.quests.active_abilities(state, w["allies"][a])],
+                    "later": [f"{x['name']} (level {x['min_level']})" for x in w["allies"][a].get("abilities", []) if x.get("min_level", 1) > p["level"]]}
+                   for a in p.get("allies", [])],
         "look": game.t_look(state),
         "manual": bool(getattr(getattr(Handler, "args", None), "manual", False)),
         "log": state["log"][-30:],

@@ -228,7 +228,7 @@ def enemy_strikes(state, e, out):
     Bio-Mass Regeneration (if you evolved it) pays its upkeep. Fills `out`, may kill you."""
     p = state["player"]
     d = random.randint(1, 20)                                 # the enemy strikes back
-    ac = R.ac(p) + p.get("vs_ac", {}).get(e["id"], 0)          # an adaptation can add AC against this kind
+    ac = R.ac(p) + p.get("vs_ac", {}).get(e["id"], 0) + out.get("ally_guard", 0)   # adaptation, ally ability
     out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {ac}"
     if d != 1 and (d == 20 or d + e["attack"] >= ac):
         _, dmg = roll(e["damage"])
@@ -312,7 +312,7 @@ def t_attack(state, target):
         return {"error": f"{e['name']} is already defeated"}
     p = state["player"]
     out = {}
-    d, atk = random.randint(1, 20), R.attack_bonus(p)
+    d, atk = random.randint(1, 20), R.attack_bonus(p) + p.pop("next_attack_bonus", 0)   # an ally's "focus" is used up here
     out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {e['ac']}"
     if d != 1 and (d == 20 or d + atk >= e["ac"]):
         _, dmg = roll("1d6")
@@ -340,7 +340,11 @@ def t_attack(state, target):
         out |= level_up(state)
         return out | {"you": status(state)}
     out["enemy_hp_left"] = live["hp"]
-    enemy_strikes(state, e, out)
+    if out.get("enemy_dazed"):                                # an ally's ability: it loses this strike
+        out["enemy_lost_its_strike"] = True
+        log(state, f"fought {e['name']}, it lost its strike")
+    else:
+        enemy_strikes(state, e, out)
     return out | {"you": status(state)}
 
 
@@ -856,6 +860,10 @@ def dice_report(calls):
             for ally in r.get("ally_attacks", []):
                 lines.append(f"  {ally['who']}: {ally['attack']} -> " +
                              (f"HIT for {ally['hit_for']} damage" if "hit_for" in ally else "MISS"))
+            for ab in r.get("ally_abilities", []):
+                got = (f"{ab['damage']} extra damage" if "damage" in ab else f"heals you {ab['healed']} HP" if "healed" in ab else
+                       f"+{ab['biomass_gained']} Bio-Mass" if "biomass_gained" in ab else ab["effect"])
+                lines.append(f"  {ab['who']}'s {ab['ability']}: {got}")
             if "enemy" in r:
                 lines.append(f"  Result: {r['enemy']}. +{r['xp_gained']} XP" +
                              (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else "") +
@@ -865,6 +873,9 @@ def dice_report(calls):
                     lines.append(f"  Loot dropped: {', '.join(r['loot_dropped'])} (pick it up)")
                 continue
             lines.append(f"  Enemy HP left: {r['enemy_hp_left']}")
+            if r.get("enemy_lost_its_strike"):
+                lines.append("  Enemy: loses its strike (ally ability)")
+                continue
             hit = r.get("enemy_hit_you_for")
             lines.append(f"  Enemy: {r['enemy_attack']} -> " +
                          (f"HIT you for {hit} damage" if hit is not None else "MISS"))

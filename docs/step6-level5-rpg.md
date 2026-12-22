@@ -712,6 +712,33 @@ Under the chat there is now a row of **buttons for the things you can do right n
 
 **New game** (top right) asks first: it turns into "Delete this game and start over? **Yes, new game** / Cancel". Only the second click deletes the save and starts fresh. Tested in the cloud in a real browser: buttons, move, cancel, confirm.
 
+### Ally abilities (random chance, unlocked by level)
+
+Allies now do more than swing. After each of your blows, every ally rolls its normal attack and then **a percent chance for each of its abilities** (Python rolls, the model only tells it). The dice report shows each one, for example `Lisa's Spirit Fire: 5 extra damage`.
+
+| Effect | What happens |
+|---|---|
+| damage | extra damage to the creature |
+| daze | the creature loses its next strike this round |
+| guard | your AC rises against its strike |
+| focus | your next attack gets a bonus (used up once) |
+| heal | the ally heals you |
+| bio | the ally gives you Bio-Mass |
+
+**Abilities unlock with your level, following the novel** (the Level 11 jump is the book's big one; an upgrade replaces the older version):
+
+| Ally | Abilities (chance) | Level 11 |
+|---|---|---|
+| **Lisa** (spirit fox, from the start) | Spirit Fire (25%, 1d6+2 fire), Spectral Step (15%, daze), Illusion Weaver (15%, guard +3), Telepathic Warning (15%, focus +2) | **Two-Tail Spirit Fire** (30%, 2d6+4) replaces Spirit Fire: her second tail |
+| **Pip** (fairy sentinel; quest "Pip's Pride" at the base: defeat 2 Glass Beetles) | Glass-Blade Wing (25%, 1d8+2), Wind Gust (15%, daze) | Gale Surge (25%, 2d8+4) |
+| **Elle** (fairy sentinel; quest "Elle's Blooms" at the base: bring 3 Healing Moss) | Flower Mend (30%, heals 1d6+3), Thorn Vines (15%, daze), Petal Spores (10%, +4 Bio-Mass) | Revival Bloom (25%, heals 2d6+6) |
+
+**Weaver Mother** (the fusion) now also adds **+5% chance** to every ally ability, per rank. The Quests tab lists each ally's abilities and the ones still locked ("Later: ..."). Numbers are mine; the abilities come from the novel notes (Lisa's Spirit Fire, dash and illusions, Pip's glass-blade wings, Elle's flowers). More allies (Alice, Dylan...) are one world-file entry each.
+
+Tests, no model: `py scripts\\test_rpg_ally_abilities.py` (13 tests, chances set by the test so they never flake).
+
+**Quick check on Eli:** `py scripts\\rpg_game.py --manual --new --xp 1000`, finish Lisa's Test, then fight a few rounds in Wolf Hollow (`attack grey wolf`). Roughly every other round Lisa should add a line like `Lisa's Spirit Fire` or `loses its strike (ally ability)`.
+
 ### What this step leaves out on purpose
 
 - No shops or money yet (the novel's coins are real money; loot is for quests for now).

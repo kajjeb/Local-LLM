@@ -623,9 +623,10 @@
       "effect": {
         "ally_attack": 1,
         "ally_damage": 1,
-        "max_hp": 4
+        "max_hp": 4,
+        "ally_chance": 5
       },
-      "text": "Fusion of Hive Mother and Magical Weaving (book ch 118). Each rank: allies' attack +1 and damage +1 (Bio-Mass and mana flow into them), max HP +4.",
+      "text": "Fusion of Hive Mother and Magical Weaving (book ch 118). Each rank: allies' attack +1 and damage +1 (Bio-Mass and mana flow into them), ally abilities +5% chance, max HP +4.",
       "qualitative": {
         "11": {
           "name": "Emergency Drip",
@@ -1548,7 +1549,129 @@
       "attack": 3,
       "damage": "1d6",
       "damage_bonus": 1,
-      "text": "A white spirit fox. Spirit Fire, a quick dash and quiet stealth. She fights beside you once you've proven yourself."
+      "text": "A white spirit fox. Spirit Fire, a quick dash and quiet stealth. She fights beside you once you've proven yourself.",
+      "abilities": [
+        {
+          "name": "Spirit Fire",
+          "chance": 25,
+          "effect": "damage",
+          "text": "White spirit flames, shaped by Lisa, burn the creature.",
+          "min_level": 1,
+          "dice": "1d6",
+          "bonus": 2
+        },
+        {
+          "name": "Two-Tail Spirit Fire",
+          "chance": 30,
+          "effect": "damage",
+          "text": "With her second tail, Lisa's flames roar.",
+          "min_level": 11,
+          "replaces": "Spirit Fire",
+          "dice": "2d6",
+          "bonus": 4
+        },
+        {
+          "name": "Spectral Step",
+          "chance": 15,
+          "effect": "daze",
+          "text": "Lisa dashes through an illusion double and the creature strikes at the wrong fox.",
+          "min_level": 1
+        },
+        {
+          "name": "Illusion Weaver",
+          "chance": 15,
+          "effect": "guard",
+          "text": "A mirage of Halon hangs in the air; the creature's strike goes wide.",
+          "min_level": 1,
+          "amount": 3
+        },
+        {
+          "name": "Telepathic Warning",
+          "chance": 15,
+          "effect": "focus",
+          "text": "Lisa's thoughts flash into your mind: strike there.",
+          "min_level": 1,
+          "amount": 2
+        }
+      ]
+    },
+    "pip": {
+      "name": "Pip",
+      "attack": 5,
+      "damage": "1d8",
+      "damage_bonus": 1,
+      "text": "A fairy sentinel with ringing glass-blade wings. He was drained by the Queen and came out stronger.",
+      "abilities": [
+        {
+          "name": "Glass-Blade Wing",
+          "chance": 25,
+          "effect": "damage",
+          "text": "A ringing wing slash cuts across the creature.",
+          "min_level": 1,
+          "dice": "1d8",
+          "bonus": 2
+        },
+        {
+          "name": "Wind Gust",
+          "chance": 15,
+          "effect": "daze",
+          "text": "A hard gust throws the creature off balance.",
+          "min_level": 1
+        },
+        {
+          "name": "Gale Surge",
+          "chance": 25,
+          "effect": "damage",
+          "text": "Pip dives in with a screaming gale and blade.",
+          "min_level": 11,
+          "replaces": "Glass-Blade Wing",
+          "dice": "2d8",
+          "bonus": 4
+        }
+      ]
+    },
+    "elle": {
+      "name": "Elle",
+      "attack": 2,
+      "damage": "1d4",
+      "damage_bonus": 0,
+      "text": "A fairy sentinel who paints flowers and revives plants with mana. She patches wounds and tangles enemies.",
+      "abilities": [
+        {
+          "name": "Flower Mend",
+          "chance": 30,
+          "effect": "heal",
+          "text": "Petals open over your wounds and close them.",
+          "min_level": 1,
+          "dice": "1d6",
+          "bonus": 3
+        },
+        {
+          "name": "Thorn Vines",
+          "chance": 15,
+          "effect": "daze",
+          "text": "Vines curl around the creature's legs.",
+          "min_level": 1
+        },
+        {
+          "name": "Petal Spores",
+          "chance": 10,
+          "effect": "bio",
+          "text": "A cloud of petal spores feeds your slime body.",
+          "min_level": 1,
+          "amount": 4
+        },
+        {
+          "name": "Revival Bloom",
+          "chance": 25,
+          "effect": "heal",
+          "text": "A great blossom unfolds and pours its mana into you.",
+          "min_level": 11,
+          "replaces": "Flower Mend",
+          "dice": "2d6",
+          "bonus": 6
+        }
+      ]
     }
   },
   "quests": {
@@ -1725,6 +1848,44 @@
       "reward": {
         "xp": 15000,
         "biomass": 150
+      }
+    },
+    "pip_pride": {
+      "name": "Pip's Pride",
+      "giver": "Pip",
+      "at": "guild_base",
+      "text": "Pip wants to prove he is no abomination: help him defeat two Glass Beetles with your own hands and he will join you.",
+      "requires": {
+        "quest": "beetle_tree"
+      },
+      "goals": [
+        {
+          "kill": "glass_beetle",
+          "count": 2
+        }
+      ],
+      "reward": {
+        "xp": 1500,
+        "ally": "pip"
+      }
+    },
+    "elle_blooms": {
+      "name": "Elle's Blooms",
+      "giver": "Elle",
+      "at": "guild_base",
+      "text": "Elle wants to green the base. Bring her three bundles of healing moss and she will join you.",
+      "requires": {
+        "quest": "beetle_tree"
+      },
+      "goals": [
+        {
+          "bring": "healing_moss",
+          "count": 3
+        }
+      ],
+      "reward": {
+        "xp": 1000,
+        "ally": "elle"
       }
     }
   }
