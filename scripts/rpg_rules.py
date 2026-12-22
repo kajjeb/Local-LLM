@@ -59,8 +59,11 @@ def base_save(p, save):
     return 2 + p["level"] // 2 if good else p["level"] // 3
 
 
+NATURAL_ARMOR_CAP = 10     # like 3.5's natural armor enhancement bonus: a cap, so AC can't run away
+
+
 def ac(p):
-    return 10 + mod(p["abilities"]["DEX"]) + p.get("natural_armor", 0) + (1 if has_feat(p, "Dodge") else 0)
+    return 10 + mod(p["abilities"]["DEX"]) + min(p.get("natural_armor", 0), NATURAL_ARMOR_CAP) + (1 if has_feat(p, "Dodge") else 0)
 
 
 def attack_bonus(p):

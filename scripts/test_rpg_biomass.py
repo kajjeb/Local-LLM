@@ -69,7 +69,7 @@ class TestHealing(unittest.TestCase):
         st = state_with(10 ** 7)
         for _ in range(11):
             game.t_evolve(st, "biomass_healing")
-        self.assertEqual(game.heal_per_bio(st["player"]), 2 * 11 + 2)
+        self.assertEqual(game.heal_per_bio(st["player"]), 2 * 7 + 2)       # rank 11 counts as 7 full ranks (soft cap)
 
 
 class TestRegen(unittest.TestCase):

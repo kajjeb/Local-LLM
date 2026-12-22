@@ -256,14 +256,14 @@ def evo_rank(p, key):
 
 def heal_per_bio(p):
     """HP restored per Bio-Mass spent on Biomass Healing: 2 per rank, plus trait bonuses."""
-    return 2 * evo_rank(p, "biomass_healing") + p.get("heal_bonus", 0)
+    return 2 * eff_rank(p, "biomass_healing") + p.get("heal_bonus", 0)
 
 
 def regen_round(state):
     """Biomass Regeneration: each fight round it burns 1 Bio-Mass to restore HP equal to its
     rank (plus trait bonus). Stops by itself when you have no Bio-Mass or are at full HP."""
     p = state["player"]
-    rank = evo_rank(p, "biomass_regen")
+    rank = eff_rank(p, "biomass_regen")
     if not rank or p["biomass"] < 1 or p["hp"] >= p["max_hp"]:
         return {}
     gain = min(rank + p.get("regen_bonus", 0), p["max_hp"] - p["hp"])
@@ -408,7 +408,12 @@ def t_absorb(state, target):
     return out | {"you": status(state)}
 
 
-PRICE_GROWTH = 1.5   # each rank costs 1.5x the one before (an evolution may set its own "growth" in the world file)
+PRICE_GROWTH = 1.25  # each rank costs 1.25x the one before, like the novel (ch 3, 9). An evolution may set its own
+                     # "growth": Weaver Mother uses 1.5 (ch 118). Was 1.5 for all until step 17.
+# Each rank gives LESS than the one before (soft cap, so no single evolution runs away):
+# ranks 1-3 full effect, ranks 4-10 half, ranks 11-20 a quarter, ranks 21+ a tenth.
+# The novel does the same in spirit: after rank 10 the growth is a new trait (rank 11), not just bigger numbers.
+SOFT_STEPS = [(3, 1.0), (10, 0.5), (20, 0.25), (10 ** 9, 0.1)]
 # Ranks have no upper limit: you can always spend Bio-Mass, the price just climbs fast.
 # Rank 11 is the "qualitative evolution" of the novel (ch 80): after 10 normal ranks of ONE
 # evolution, the next rank also gives a new trait. The world file lists it under "qualitative"
@@ -419,6 +424,33 @@ def rank_cost(evo, rank):
     """Rank 1 costs the base price; every rank after that costs 1.5x the one before,
     rounded half up: base 8 gives 8, 12, 18, 27, 41, 61, 91, 137..."""
     return int(evo["cost"] * evo.get("growth", PRICE_GROWTH) ** (rank - 1) + 0.5)
+
+
+def rank_weight(rank):
+    """How many 'full ranks' of effect you have at this rank: 1, 2, 3, 3.5, 4, ... 6.5 (rank 10), 9 (rank 20)."""
+    total, low = 0.0, 0
+    for top, factor in SOFT_STEPS:
+        total += max(0, min(rank, top) - low) * factor
+        low = top
+    return total
+
+
+def half_up(x):
+    return int(x + 0.5)
+
+
+def effect_delta(effect, rank):
+    """What rank number `rank` adds: the difference between the totals at rank and rank - 1."""
+    return {k: half_up(v * rank_weight(rank)) - half_up(v * rank_weight(rank - 1)) for k, v in effect.items()}
+
+
+def effect_total(effect, rank):
+    return {k: half_up(v * rank_weight(rank)) for k, v in effect.items()}
+
+
+def eff_rank(p, key):
+    """The rank that counts for healing and regeneration (same soft cap)."""
+    return half_up(rank_weight(evo_rank(p, key)))
 
 
 def hidden(evo):
@@ -459,7 +491,7 @@ def t_evolve(state, name):
         return {"error": f"{key} rank {rank} costs {cost} Bio-Mass, you have {p['biomass']}"}
     p["biomass"] -= cost
     p["evolutions"].append(key)
-    R.apply_effect(p, evos[key]["effect"])               # every rank adds the whole effect again
+    R.apply_effect(p, effect_delta(evos[key]["effect"], rank))     # ranks 1-3 add it all, later ranks add less
     log(state, f"evolved {key} (rank {rank})")
     qual = evos[key].get("qualitative", {}).get(str(rank))
     new_trait = None
@@ -468,10 +500,11 @@ def t_evolve(state, name):
         R.apply_effect(p, qual["effect"])
         new_trait = f"{qual['name']} ({qual['text']})"
         log(state, f"qualitative evolution: {key} rank {rank} gave the trait {qual['name']}")
-    total = {k: v * rank for k, v in evos[key]["effect"].items()} if all(
-        isinstance(v, (int, float)) for v in evos[key]["effect"].values()) else None
+    total = effect_total(evos[key]["effect"], rank)
     return {"evolved": key, "rank": rank, "paid_bio_mass": cost,
             "each_rank_adds": evos[key]["text"],
+            "this_rank_adds": effect_delta(evos[key]["effect"], rank),   # smaller than rank 1's effect from rank 4 on
+            "rank_scaling": "full effect" if rank <= 3 else "half effect" if rank <= 10 else "quarter effect" if rank <= 20 else "tenth effect",
             "all_ranks_together": total,       # e.g. absorb_bonus 6 at rank 3: tell the player THIS total
             "next_rank_costs": rank_cost(evos[key], rank + 1),
             "qualitative_trait": new_trait,

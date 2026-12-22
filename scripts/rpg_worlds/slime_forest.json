@@ -78,10 +78,10 @@
     "hardened_membrane": {
       "cost": 8,
       "effect": {
-        "natural_armor": 2,
+        "natural_armor": 1,
         "max_hp": 4
       },
-      "text": "Natural armor +2 (AC +2), max HP +4.",
+      "text": "Natural armor +1 (AC +1), max HP +4.",
       "qualitative": {
         "11": {
           "name": "Non-Newtonian Resilience",
@@ -241,11 +241,11 @@
       "cost": 16,
       "fused_only": true,
       "effect": {
-        "natural_armor": 2,
+        "natural_armor": 1,
         "ability:STR": 1,
         "max_hp": 6
       },
-      "text": "Fusion of Hardened Membrane and Dense Core. Each rank: AC +2, Strength +1, max HP +6.",
+      "text": "Fusion of Hardened Membrane and Dense Core. Each rank: AC +1, Strength +1, max HP +6.",
       "qualitative": {
         "11": {
           "name": "Bastion Body",
@@ -645,7 +645,8 @@
           }
         }
       },
-      "fused_only": true
+      "fused_only": true,
+      "growth": 1.5
     }
   },
   "locations": {
@@ -678,7 +679,7 @@
           "attack": 1,
           "ac": 12,
           "damage": "1d4",
-          "biomass": 2,
+          "biomass": 4,
           "xp": 100,
           "respawns": true,
           "trait": {
@@ -710,7 +711,7 @@
           "attack": 3,
           "ac": 14,
           "damage": "1d6+1",
-          "biomass": 6,
+          "biomass": 12,
           "xp": 300,
           "trait": {
             "name": "Keen Nose",
@@ -759,7 +760,7 @@
           "attack": 6,
           "ac": 15,
           "damage": "1d8+4",
-          "biomass": 20,
+          "biomass": 40,
           "xp": 1200,
           "trait": {
             "name": "Thick Hide",
@@ -792,7 +793,7 @@
           "attack": 2,
           "ac": 13,
           "damage": "1d6",
-          "biomass": 5,
+          "biomass": 10,
           "xp": 350,
           "kind": "goblin",
           "trait": {
@@ -812,7 +813,7 @@
           "attack": 3,
           "ac": 13,
           "damage": "1d6+1",
-          "biomass": 7,
+          "biomass": 14,
           "xp": 450,
           "kind": "goblin",
           "loot": [
@@ -858,7 +859,7 @@
           "attack": 2,
           "ac": 15,
           "damage": "1d4+1",
-          "biomass": 6,
+          "biomass": 12,
           "xp": 400,
           "trait": {
             "name": "Pigmentation Mimicry",
@@ -885,7 +886,7 @@
           "attack": 5,
           "ac": 15,
           "damage": "1d6+2",
-          "biomass": 12,
+          "biomass": 24,
           "xp": 700,
           "kind": "shadow_serpent",
           "trait": {
@@ -907,7 +908,7 @@
           "attack": 5,
           "ac": 15,
           "damage": "1d6+2",
-          "biomass": 12,
+          "biomass": 24,
           "xp": 700,
           "kind": "shadow_serpent",
           "trait": {
@@ -929,7 +930,7 @@
           "attack": 8,
           "ac": 17,
           "damage": "1d8+4",
-          "biomass": 28,
+          "biomass": 56,
           "xp": 1800,
           "trait": {
             "name": "Threshold Mimicry",
@@ -965,7 +966,7 @@
           "attack": 4,
           "ac": 11,
           "damage": "1d6+1",
-          "biomass": 9,
+          "biomass": 18,
           "xp": 600,
           "kind": "swamp_slug",
           "loot": [
@@ -979,7 +980,7 @@
           "attack": 4,
           "ac": 11,
           "damage": "1d6+1",
-          "biomass": 9,
+          "biomass": 18,
           "xp": 600,
           "kind": "swamp_slug",
           "loot": [
@@ -1003,7 +1004,7 @@
           "attack": 4,
           "ac": 13,
           "damage": "1d6+1",
-          "biomass": 8,
+          "biomass": 16,
           "xp": 500,
           "kind": "kroak_warrior"
         },
@@ -1014,7 +1015,7 @@
           "attack": 4,
           "ac": 13,
           "damage": "1d6+1",
-          "biomass": 8,
+          "biomass": 16,
           "xp": 500,
           "kind": "kroak_warrior"
         }
@@ -1092,7 +1093,7 @@
           "attack": 6,
           "ac": 15,
           "damage": "1d8+3",
-          "biomass": 14,
+          "biomass": 28,
           "xp": 900,
           "kind": "copper_wolf",
           "loot": [
@@ -1116,7 +1117,7 @@
           "attack": 7,
           "ac": 16,
           "damage": "1d8+3",
-          "biomass": 14,
+          "biomass": 28,
           "xp": 900,
           "kind": "explosive_rabbit",
           "respawns": true,
@@ -1132,7 +1133,7 @@
           "attack": 7,
           "ac": 16,
           "damage": "1d8+3",
-          "biomass": 14,
+          "biomass": 28,
           "xp": 900,
           "kind": "explosive_rabbit",
           "respawns": true,
@@ -1148,7 +1149,7 @@
           "attack": 7,
           "ac": 16,
           "damage": "1d8+3",
-          "biomass": 14,
+          "biomass": 28,
           "xp": 900,
           "kind": "explosive_rabbit",
           "respawns": true,
@@ -1195,7 +1196,7 @@
           "attack": 8,
           "ac": 17,
           "damage": "1d8+4",
-          "biomass": 20,
+          "biomass": 40,
           "xp": 1500,
           "kind": "glass_beetle",
           "loot": [
@@ -1209,7 +1210,7 @@
           "attack": 8,
           "ac": 17,
           "damage": "1d8+4",
-          "biomass": 20,
+          "biomass": 40,
           "xp": 1500,
           "kind": "glass_beetle",
           "loot": [
@@ -1234,7 +1235,7 @@
           "attack": 11,
           "ac": 19,
           "damage": "2d6+5",
-          "biomass": 36,
+          "biomass": 72,
           "xp": 2500,
           "kind": "elite_glass_beetle",
           "loot": [
@@ -1259,7 +1260,7 @@
           "attack": 14,
           "ac": 21,
           "damage": "2d8+7",
-          "biomass": 80,
+          "biomass": 160,
           "xp": 8000,
           "kind": "glass_queen",
           "loot": [
@@ -1307,7 +1308,7 @@
           "attack": 13,
           "ac": 20,
           "damage": "2d6+6",
-          "biomass": 40,
+          "biomass": 80,
           "xp": 3500,
           "kind": "weaver_spider",
           "trait": {
@@ -1330,7 +1331,7 @@
           "attack": 13,
           "ac": 20,
           "damage": "2d6+6",
-          "biomass": 40,
+          "biomass": 80,
           "xp": 3500,
           "kind": "weaver_spider",
           "trait": {
@@ -1368,7 +1369,7 @@
           "attack": 17,
           "ac": 23,
           "damage": "3d6+8",
-          "biomass": 150,
+          "biomass": 300,
           "xp": 15000,
           "kind": "sovereign",
           "loot": [
