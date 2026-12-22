@@ -15,7 +15,7 @@ An evolution has **ranks, with no upper limit**. Rank 1 costs the base price, **
 At **rank 11, 21, 31...** of one evolution you get a **new trait**, not just bigger numbers (novel ch 80). Each evolution has its own (Hardened Membrane: Non-Newtonian Resilience, then Adamant Membrane...).
 
 ## Fusion
-Two evolutions both at rank 11 can **fuse** into a new one that restarts at rank 1 with its own traits (the book's Hive Mother + Magical Weaving = Weaver Mother). You keep the stats the parents gave you. Recipes: Corrosive Digestion, Armored Core.
+Two evolutions both at rank 11 can **fuse** into a new one that restarts at rank 1 with its own traits (the book's Hive Mother + Magical Weaving = Weaver Mother). You keep the stats the parents gave you. Recipes: Corrosive Digestion, Armored Core, and the book's Weaver Mother (Hive Mother + Magical Weaving at rank 3, strengthens allies).
 
 ## Healing and regeneration
 **Biomass Healing** is an action: spend Bio-Mass for 2 HP per rank each; a living foe strikes back. **Biomass Regeneration** is automatic: each fight round it burns 1 Bio-Mass for HP equal to its rank. Both have traits at ranks 11 and 21. Healing an ally (the book's Weaver Mother transfer) waits for an ally in the game.
@@ -37,3 +37,5 @@ Items drop as loot and lie on the ground until you pick them up; your load comes
 Retired from 3.5: skill points and feat slots (feats can be switched back on with one line). Kept from 3.5: abilities, d20 checks, AC, saves, crits, HP, ability points, load.
 
 Guide with every test: [step6-level5-rpg.md](step6-level5-rpg.md).
+
+**From the novel (step 17):** 15 more evolutions. Six are in the shop; the rest come **free at rank 1 the first time you absorb the right prey** (ant, wolf, bear, goblin, explosive rabbit, Glass-Shell Queen, weaver spider) or eat your first Mana Stone, then rank up like any other. Details: [step6-level5-rpg.md](step6-level5-rpg.md), Step 17.

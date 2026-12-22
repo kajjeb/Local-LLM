@@ -13,6 +13,11 @@ THEME_OF = {
     "acid_spit": "hunter", "pigment_mimicry": "hunter", "corrosive_digestion": "hunter",
     "biomass_healing": "healer", "biomass_regen": "healer",
     "efficient_digestion": "devourer",
+    "reinforced_exoskeleton": "tank", "body_density": "tank", "mass_expansion": "tank", "structural_stability": "tank",
+    "viscous_flow": "hunter", "instinctive_perception": "hunter", "pack_instinct": "hunter", "magic_core": "hunter",
+    "explosive_steps": "hunter", "partial_division": "hunter",
+    "hemolymphatic_tissue": "healer", "hive_mother": "healer", "weaver_mother": "healer",
+    "passive_digestion": "devourer", "magical_weaving": "devourer",
 }
 ORDER = ["tank", "hunter", "healer", "devourer"]      # also the tie-break and the padding
 ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X"}

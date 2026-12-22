@@ -37,7 +37,7 @@ class TestFusion(unittest.TestCase):
         self.assertEqual(p["evolutions"], ["corrosive_digestion"])
         self.assertEqual(R.damage_bonus(p), dmg + 2)             # the parents' gains stay, rank 1 adds its own
         self.assertEqual(p["absorb_bonus"], absorb + 3)
-        self.assertEqual([t["name"] for t in p["traits"]], ["Gut Furnace", "Corrosive Film"])   # rank traits stay
+        self.assertEqual([t["name"] for t in p["traits"]], ["Digestive Filter", "Corrosive Film"])   # rank traits stay
         self.assertIn("error", game.fuse(st, "corrosive_digestion"))          # once
 
     def test_result_ranks_up_with_its_own_traits(self):

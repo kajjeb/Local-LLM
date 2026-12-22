@@ -71,7 +71,7 @@
 </main>
 <script>
 let S = null, tab = "Character", busy = false;
-const TABS = ["Character", "Skills", "Traits & Evolutions", "Inventory", "Map", "Lorebook", "Log"];
+const TABS = ["Character", "Skills", "Traits & Evolutions", "Inventory", "Map", "Quests", "Lorebook", "Log"];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nice = s => String(s).replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 const sg = n => (n >= 0 ? "+" : "") + n;
@@ -123,7 +123,9 @@ const VIEWS = {
     ${I.items.length ? "<table>" + I.items.map(i => `<tr><td><b>${esc(i.name)}</b>${i.count > 1 ? " x" + i.count : ""}${i.usable ? " ⚕" : ""}<br><span class="note">${esc(i.text)}</span></td><td>${i.weight} lb</td></tr>`).join("") + "</table>" : '<p class="note">You carry nothing.</p>'}
     <h2>Lying here</h2>${I.ground.length ? I.ground.map(x => `<span class="tag">${esc(x)}</span>`).join("") : '<p class="note">Nothing.</p>'}`;
   },
-  "Map": () => `<h2>Places</h2><table>${S.map.map(m => `<tr><td class="${m.here ? "here" : ""}">${m.here ? "▶ " : ""}${esc(m.name)}</td><td>${m.safe ? "safe" : "danger"}</td><td>${m.here ? "you are here" : m.exit ? "path from here" : m.visited ? "visited" : ""}</td></tr>`).join("")}</table>`,
+  "Map": () => `<h2>Places</h2><p class="note">Only places you have seen or can reach from here.</p><table>${S.map.map(m => `<tr><td class="${m.here ? "here" : ""}">${m.here ? "▶ " : ""}${esc(m.name)}</td><td>${m.safe ? "safe" : "danger"}</td><td>${m.here ? "you are here" : m.locked ? "locked for now" : m.exit ? "path from here" : m.visited ? "visited" : ""}</td></tr>`).join("")}</table>`,
+  "Quests": () => `<h2>Allies</h2>${S.allies.length ? "<table>" + S.allies.map(a => `<tr><td><b>${esc(a.name)}</b><br><span class="note">${esc(a.text)}</span></td></tr>`).join("") + "</table>" : '<p class="note">No allies yet. Talk to people and ask what they need.</p>'}
+    <h2>Quests</h2>${S.quest_log.length ? "<table>" + S.quest_log.map(q => `<tr><td><b>${esc(q.name)}</b>${q.status === "done" ? " ✓" : q.ready ? " (ready: go back to " + esc(q.giver) + ")" : ""}<br><span class="note">${esc(q.giver)}: ${esc(q.text)}</span>${q.goals.map(g => `<br><span class="note">• ${esc(g)}</span>`).join("")}</td></tr>`).join("") + "</table>" : '<p class="note">None yet. When someone asks you for something, tell the game master you accept.</p>'}`,
   "Lorebook": () => {
     const L = S.lorebook, wait = L.journal.length;
     const kinds = ["promise", "note", "person", "place", "event", "thing"];
