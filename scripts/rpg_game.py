@@ -398,6 +398,8 @@ def t_absorb(state, target):
         p["traits"].append({"name": trait["name"], "text": trait["text"]})
         R.apply_effect(p, trait["effect"])
         out["new_trait"] = f"{trait['name']} ({trait['text']})"
+    if e.get("evolution"):
+        give_evolution(state, e["evolution"], out)
     log(state, f"absorbed {e['name']} (+{gain} Bio-Mass)")
     return out | {"you": status(state)}
 
@@ -415,19 +417,38 @@ def rank_cost(evo, rank):
     return int(evo["cost"] * evo.get("growth", PRICE_GROWTH) ** (rank - 1) + 0.5)
 
 
+def hidden(evo):
+    """Fusions and evolutions that come from prey stay off the menu until you hold them."""
+    return evo.get("fused_only") or evo.get("from_prey")
+
+
+def give_evolution(state, key, out):
+    """The book's rule: a new kind of prey (or a first Mana Stone) gives a new evolution, free, rank 1.
+    Only once: if you already hold it, nothing happens."""
+    p, evo = state["player"], state["world"]["evolutions"].get(key)
+    if not evo or key in p["evolutions"]:
+        return
+    p["evolutions"].append(key)
+    R.apply_effect(p, evo["effect"])
+    out["new_evolution"] = f"{key.replace('_', ' ').title()} (rank 1, free): {evo['text']}"
+    log(state, f"gained the evolution {key} (rank 1, free)")
+
+
 def t_evolve(state, name):
     evos = state["world"]["evolutions"]
     key = name.lower().strip().replace(" ", "_")
     p = state["player"]
     have = lambda k: p["evolutions"].count(k)            # a rank is one entry in the list
     menu = {k: f"{rank_cost(v, have(k) + 1)} Bio-Mass for rank {have(k) + 1}: {v['text']}"
-               for k, v in evos.items() if not v.get("fused_only") or have(k)}
+               for k, v in evos.items() if not hidden(v) or have(k)}
     if key in ("", "list"):
         return {"available": menu, "you_have": p["biomass"]}
     if key not in evos:
         return {"error": f"no evolution '{name}'", "available": menu}
     if evos[key].get("fused_only") and not have(key):
         return {"error": f"{key} can only be had by fusion (see /fuse)"}
+    if evos[key].get("from_prey") and not have(key):
+        return {"error": f"you can't buy {key} yet: it comes from prey ({evos[key]['from_prey']})"}
     rank = have(key) + 1
     cost = rank_cost(evos[key], rank)
     if p["biomass"] < cost:
@@ -661,7 +682,10 @@ def t_use_item(state, item):
             del p["inventory"][i]
         refresh_load(state)
         log(state, f"used {items[i]['name']} (+{use['biomass']} Bio-Mass)")
-        return {"used": items[i]["name"], "biomass_gained": use["biomass"], "healed": 0, "you": status(state)}
+        out = {"used": items[i]["name"], "biomass_gained": use["biomass"], "healed": 0}
+        if use.get("evolution"):
+            give_evolution(state, use["evolution"], out)
+        return out | {"you": status(state)}
     _, amount = roll(use["heal"])
     healed = min(amount, p["max_hp"] - p["hp"])
     p["hp"] += healed

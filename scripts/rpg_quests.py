@@ -220,12 +220,12 @@ def ally_strikes(state, enemy, live, out):
         if live["hp"] <= 0:
             break
         a = state["world"]["allies"][aid]
-        atk = a["attack"] + p["level"] // 2                    # allies grow with you
+        atk = a["attack"] + p["level"] // 2 + p.get("ally_attack", 0)       # Weaver Mother adds to it                    # allies grow with you
         d = random.randint(1, 20)
         row = {"who": a["name"], "attack": f"d20={d} {atk:+d} = {d + atk} vs AC {enemy['ac']}"}
         if d != 1 and (d == 20 or d + atk >= enemy["ac"]):
             n, sides = a["damage"].lower().split("d")
-            dmg = max(1, sum(random.randint(1, int(sides)) for _ in range(int(n))) + a.get("damage_bonus", 0) + p["level"] // 3)
+            dmg = max(1, sum(random.randint(1, int(sides)) for _ in range(int(n))) + a.get("damage_bonus", 0) + p["level"] // 3 + p.get("ally_damage", 0))
             live["hp"] = max(0, live["hp"] - dmg)
             row["hit_for"] = dmg
         swings.append(row)

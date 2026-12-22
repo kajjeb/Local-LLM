@@ -101,7 +101,7 @@ def sheet(state):
         "evolutions": [{"id": k, "rank": p["evolutions"].count(k),
                          "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] for r, q in v.get("qualitative", {}).items()},
                          "owned": p["evolutions"].count(k) > 0}
-                       for k, v in w["evolutions"].items() if not v.get("fused_only") or p["evolutions"].count(k)],
+                       for k, v in w["evolutions"].items() if not game.hidden(v) or p["evolutions"].count(k)],
         "map": [m for m in (
                 {"id": k, "name": v["name"], "safe": v["safe"], "here": k == here,
                  "exit": k in w["locations"][here]["exits"],

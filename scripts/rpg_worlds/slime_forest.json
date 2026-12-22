@@ -60,8 +60,8 @@
       "text": "Absorbing gives 2 more Bio-Mass.",
       "qualitative": {
         "11": {
-          "name": "Gut Furnace",
-          "text": "Absorbing gives 4 more Bio-Mass.",
+          "name": "Digestive Filter",
+          "text": "Absorbing gives 4 more Bio-Mass: you sort what you digest and keep only the good parts.",
           "effect": {
             "absorb_bonus": 4
           }
@@ -264,6 +264,387 @@
           }
         }
       }
+    },
+    "structural_stability": {
+      "cost": 8,
+      "effect": {
+        "skill:Balance": 3,
+        "skill:Escape Artist": 1
+      },
+      "text": "Balance +3, Escape Artist +1: you hold your shape under strain.",
+      "qualitative": {
+        "11": {
+          "name": "Morphological Memory",
+          "text": "Escape Artist +4 and max HP +6: the body remembers shapes.",
+          "effect": {
+            "skill:Escape Artist": 4,
+            "max_hp": 6
+          }
+        },
+        "21": {
+          "name": "Perfect Shape",
+          "text": "Balance +6, Escape Artist +6.",
+          "effect": {
+            "skill:Balance": 6,
+            "skill:Escape Artist": 6
+          }
+        }
+      }
+    },
+    "viscous_flow": {
+      "cost": 6,
+      "effect": {
+        "ability:DEX": 1,
+        "skill:Escape Artist": 2
+      },
+      "text": "Dexterity +1, Escape Artist +2: you flow faster.",
+      "qualitative": {
+        "11": {
+          "name": "Selective Adherence",
+          "text": "Climb +4 and Escape Artist +4: stick where you choose.",
+          "effect": {
+            "skill:Climb": 4,
+            "skill:Escape Artist": 4
+          }
+        },
+        "21": {
+          "name": "Frictionless Body",
+          "text": "Dexterity +2.",
+          "effect": {
+            "ability:DEX": 2
+          }
+        }
+      }
+    },
+    "instinctive_perception": {
+      "cost": 6,
+      "effect": {
+        "skill:Spot": 2,
+        "skill:Listen": 2
+      },
+      "text": "Spot +2, Listen +2: you feel vibrations and movement.",
+      "qualitative": {
+        "11": {
+          "name": "Spatial Echo Location",
+          "text": "Search +4, Spot +4 and Listen +4: you map a room by its echoes.",
+          "effect": {
+            "skill:Search": 4,
+            "skill:Spot": 4,
+            "skill:Listen": 4
+          }
+        },
+        "21": {
+          "name": "Living Sonar",
+          "text": "Spot +6, Listen +6.",
+          "effect": {
+            "skill:Spot": 6,
+            "skill:Listen": 6
+          }
+        }
+      }
+    },
+    "mass_expansion": {
+      "cost": 10,
+      "effect": {
+        "max_hp": 6
+      },
+      "text": "Max HP +6: a bigger body with more room for Bio-Mass.",
+      "qualitative": {
+        "11": {
+          "name": "Massive Frame",
+          "text": "Strength +2 and max HP +10.",
+          "effect": {
+            "ability:STR": 2,
+            "max_hp": 10
+          }
+        },
+        "21": {
+          "name": "Giant Slime",
+          "text": "Max HP +25.",
+          "effect": {
+            "max_hp": 25
+          }
+        }
+      }
+    },
+    "passive_digestion": {
+      "cost": 8,
+      "effect": {
+        "absorb_bonus": 1
+      },
+      "text": "Absorbing gives 1 more Bio-Mass: you digest even when you stand still.",
+      "qualitative": {
+        "11": {
+          "name": "Passive Digestion Engine",
+          "text": "Absorbing gives 3 more Bio-Mass.",
+          "effect": {
+            "absorb_bonus": 3
+          }
+        },
+        "21": {
+          "name": "Endless Appetite",
+          "text": "Absorbing gives 6 more Bio-Mass.",
+          "effect": {
+            "absorb_bonus": 6
+          }
+        }
+      }
+    },
+    "partial_division": {
+      "cost": 12,
+      "effect": {
+        "attack_bonus": 1,
+        "skill:Search": 2
+      },
+      "text": "Attack +1, Search +2: a small clone of you flanks and scouts.",
+      "qualitative": {
+        "11": {
+          "name": "Mental Connection",
+          "text": "Attack +2 and Wisdom +2: the clone shares what it sees.",
+          "effect": {
+            "attack_bonus": 2,
+            "ability:WIS": 2
+          }
+        },
+        "21": {
+          "name": "Hive of One",
+          "text": "Attack +3.",
+          "effect": {
+            "attack_bonus": 3
+          }
+        }
+      }
+    },
+    "reinforced_exoskeleton": {
+      "cost": 8,
+      "effect": {
+        "natural_armor": 1
+      },
+      "text": "Natural armor +1: a hard outer shell. From ants.",
+      "qualitative": {
+        "11": {
+          "name": "Layered Shell",
+          "text": "Natural armor +2 more.",
+          "effect": {
+            "natural_armor": 2
+          }
+        },
+        "21": {
+          "name": "Plated Carapace",
+          "text": "Natural armor +3 more.",
+          "effect": {
+            "natural_armor": 3
+          }
+        }
+      },
+      "from_prey": "Absorb a giant ant"
+    },
+    "body_density": {
+      "cost": 10,
+      "effect": {
+        "natural_armor": 1,
+        "damage_bonus": 1
+      },
+      "text": "Natural armor +1 and slam damage +1: a denser body. From a big, dense creature (the bear).",
+      "qualitative": {
+        "11": {
+          "name": "Gravitational Anchoring",
+          "text": "Natural armor +2 and Balance +4.",
+          "effect": {
+            "natural_armor": 2,
+            "skill:Balance": 4
+          }
+        },
+        "21": {
+          "name": "Neutron Core",
+          "text": "Slam damage +4.",
+          "effect": {
+            "damage_bonus": 4
+          }
+        }
+      },
+      "from_prey": "Absorb a brown bear"
+    },
+    "hemolymphatic_tissue": {
+      "cost": 8,
+      "effect": {
+        "max_hp": 3,
+        "absorb_bonus": 1
+      },
+      "text": "Max HP +3, absorbing +1 Bio-Mass: tissue that turns food into energy while you fight. From goblins' blood.",
+      "qualitative": {
+        "11": {
+          "name": "Bio-Synthetic Mana Circulation",
+          "text": "Max HP +8 and absorbing gives 2 more Bio-Mass.",
+          "effect": {
+            "max_hp": 8,
+            "absorb_bonus": 2
+          }
+        },
+        "21": {
+          "name": "Living Furnace",
+          "text": "Max HP +15.",
+          "effect": {
+            "max_hp": 15
+          }
+        }
+      },
+      "from_prey": "Absorb a goblin"
+    },
+    "pack_instinct": {
+      "cost": 10,
+      "effect": {
+        "attack_bonus": 1,
+        "skill:Survival": 2
+      },
+      "text": "Attack +1, Survival +2: you fight like a pack. From wolves.",
+      "qualitative": {
+        "11": {
+          "name": "Collective Synaptic Synchrony",
+          "text": "Attack +2 and Listen +4.",
+          "effect": {
+            "attack_bonus": 2,
+            "skill:Listen": 4
+          }
+        },
+        "21": {
+          "name": "One Mind, Many Bodies",
+          "text": "Attack +3.",
+          "effect": {
+            "attack_bonus": 3
+          }
+        }
+      },
+      "from_prey": "Absorb a grey wolf"
+    },
+    "magic_core": {
+      "cost": 12,
+      "effect": {
+        "attack_bonus": 1,
+        "damage_bonus": 1
+      },
+      "text": "Attack +1, slam damage +1: a core that makes mana. Starts when you eat your first Mana Stone.",
+      "qualitative": {
+        "11": {
+          "name": "Parallel Processing Core",
+          "text": "Attack +2 and Intelligence +2.",
+          "effect": {
+            "attack_bonus": 2,
+            "ability:INT": 2
+          }
+        },
+        "21": {
+          "name": "Mana Heart",
+          "text": "Slam damage +4.",
+          "effect": {
+            "damage_bonus": 4
+          }
+        }
+      },
+      "from_prey": "Eat a Mana Stone"
+    },
+    "explosive_steps": {
+      "cost": 14,
+      "effect": {
+        "damage_bonus": 2
+      },
+      "text": "Slam damage +2: your body bursts on impact. From explosive rabbits.",
+      "qualitative": {
+        "11": {
+          "name": "Shockwave",
+          "text": "Slam damage +4 more.",
+          "effect": {
+            "damage_bonus": 4
+          }
+        },
+        "21": {
+          "name": "Quake Step",
+          "text": "Slam damage +6 more.",
+          "effect": {
+            "damage_bonus": 6
+          }
+        }
+      },
+      "from_prey": "Absorb an explosive rabbit"
+    },
+    "hive_mother": {
+      "cost": 14,
+      "effect": {
+        "max_hp": 4
+      },
+      "text": "Max HP +4: a channel that feeds allies. From the Glass-Shell Queen.",
+      "qualitative": {
+        "11": {
+          "name": "Brood Channel",
+          "text": "Max HP +10.",
+          "effect": {
+            "max_hp": 10
+          }
+        },
+        "21": {
+          "name": "Mother of Many",
+          "text": "Max HP +20.",
+          "effect": {
+            "max_hp": 20
+          }
+        }
+      },
+      "from_prey": "Absorb the Glass-Shell Queen"
+    },
+    "magical_weaving": {
+      "cost": 12,
+      "effect": {
+        "skill:Climb": 2,
+        "skill:Hide": 2
+      },
+      "text": "Climb +2, Hide +2: mana threads and invisible webs. From weaver spiders.",
+      "qualitative": {
+        "11": {
+          "name": "Silk of Mana",
+          "text": "Climb +4 and Hide +4.",
+          "effect": {
+            "skill:Climb": 4,
+            "skill:Hide": 4
+          }
+        },
+        "21": {
+          "name": "Web of Worlds",
+          "text": "Climb +6 and Hide +6.",
+          "effect": {
+            "skill:Climb": 6,
+            "skill:Hide": 6
+          }
+        }
+      },
+      "from_prey": "Absorb a weaver spider"
+    },
+    "weaver_mother": {
+      "cost": 24,
+      "effect": {
+        "ally_attack": 1,
+        "ally_damage": 1,
+        "max_hp": 4
+      },
+      "text": "Fusion of Hive Mother and Magical Weaving (book ch 118). Each rank: allies' attack +1 and damage +1 (Bio-Mass and mana flow into them), max HP +4.",
+      "qualitative": {
+        "11": {
+          "name": "Emergency Drip",
+          "text": "Allies' attack +2 and damage +2 more.",
+          "effect": {
+            "ally_attack": 2,
+            "ally_damage": 2
+          }
+        },
+        "21": {
+          "name": "Mother Weaver",
+          "text": "Allies' attack +3 and damage +3 more.",
+          "effect": {
+            "ally_attack": 3,
+            "ally_damage": 3
+          }
+        }
+      },
+      "fused_only": true
     }
   },
   "locations": {
@@ -308,7 +689,8 @@
           },
           "loot": [
             "ant_mandible"
-          ]
+          ],
+          "evolution": "reinforced_exoskeleton"
         }
       ]
     },
@@ -339,7 +721,8 @@
           },
           "loot": [
             "wolf_pelt"
-          ]
+          ],
+          "evolution": "pack_instinct"
         }
       ]
     },
@@ -386,7 +769,8 @@
           },
           "loot": [
             "bear_claw"
-          ]
+          ],
+          "evolution": "body_density"
         }
       ]
     },
@@ -417,7 +801,8 @@
               "skill:Survival": 2,
               "skill:Search": 2
             }
-          }
+          },
+          "evolution": "hemolymphatic_tissue"
         },
         {
           "id": "goblin_tracker",
@@ -431,7 +816,8 @@
           "kind": "goblin",
           "loot": [
             "goblin_mana_stone"
-          ]
+          ],
+          "evolution": "hemolymphatic_tissue"
         }
       ],
       "items": [
@@ -735,7 +1121,8 @@
           "respawns": true,
           "loot": [
             "rabbit_foot"
-          ]
+          ],
+          "evolution": "explosive_steps"
         },
         {
           "id": "explosive_rabbit_2",
@@ -750,7 +1137,8 @@
           "respawns": true,
           "loot": [
             "rabbit_foot"
-          ]
+          ],
+          "evolution": "explosive_steps"
         },
         {
           "id": "explosive_rabbit_3",
@@ -765,7 +1153,8 @@
           "respawns": true,
           "loot": [
             "rabbit_foot"
-          ]
+          ],
+          "evolution": "explosive_steps"
         }
       ],
       "requires": {
@@ -874,7 +1263,8 @@
           "kind": "glass_queen",
           "loot": [
             "queen_silk"
-          ]
+          ],
+          "evolution": "hive_mother"
         }
       ]
     },
@@ -929,7 +1319,8 @@
           },
           "loot": [
             "spider_fang"
-          ]
+          ],
+          "evolution": "magical_weaving"
         },
         {
           "id": "weaver_spider_2",
@@ -951,7 +1342,8 @@
           },
           "loot": [
             "spider_fang"
-          ]
+          ],
+          "evolution": "magical_weaving"
         }
       ],
       "requires": {
@@ -1018,9 +1410,10 @@
     "mana_stone": {
       "name": "Mana Stone",
       "weight": 0.5,
-      "text": "A clear stone full of mana. Eat it for a burst of Bio-Mass.",
+      "text": "A clear stone full of mana. Eat it for a burst of Bio-Mass (the first one also starts a Magic Core).",
       "use": {
-        "biomass": 12
+        "biomass": 12,
+        "evolution": "magic_core"
       }
     },
     "serpent_gland": {
@@ -1138,6 +1531,15 @@
       "min_rank": 11,
       "cost": 600,
       "text": "Hardened Membrane + Dense Core"
+    },
+    "weaver_mother": {
+      "parents": [
+        "hive_mother",
+        "magical_weaving"
+      ],
+      "min_rank": 3,
+      "cost": 300,
+      "text": "Hive Mother + Magical Weaving"
     }
   },
   "allies": {

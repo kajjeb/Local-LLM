@@ -473,7 +473,7 @@ _(did the slot show up, did Take work, was the list enough or which feats do you
 
 The cap of 3 ranks is gone: you can raise an evolution as often as you can pay. **Each rank costs 1.5 times the one before** (rounded half up), the effect stays **linear** (every rank adds the whole effect again). Hardened Membrane (base 8): 8, 12, 18, 27, 41, 61, 91, 137 Bio-Mass. Efficient Digestion (base 5): 5, 8, 11, 17... An evolution can set its own `"growth"` in the world file (for example 2 for a very strong one). Old saves work unchanged. The evolve result now says `rank` as a plain number and always has `next_rank_costs`.
 
-**Rank 11 = qualitative evolution (novel ch 80).** After 10 normal ranks of one evolution, the 11th rank also gives a **new trait**, not just bigger numbers (the book's examples: Membrane Reinforcement -> Non-Newtonian Resilience, Instinctive Perception -> Spatial Echo Location). It is tied to the rank of that evolution, not to your character level. Ours, in the world file under `"qualitative"`: Efficient Digestion -> Gut Furnace (absorb +4), Hardened Membrane -> Non-Newtonian Resilience (AC +2), Acid Spit -> Corrosive Film (damage +3), Dense Core -> Heavy Core (Con +2), Pigment Mimicry -> Living Camouflage (Hide +6). The numbers are ours. The trait lands in your Traits list, the dice report shows `QUALITATIVE EVOLUTION`, and the Evolutions tab shows "Rank 11: new trait ..." per evolution. The key is the rank number, so a trait at rank 21 later is only a data line. Whether the book repeats it at 21 and 31 is not known yet. Old saves get the trait data when they load. Design draft: `level5/evolution-design.md` in the project files.
+**Rank 11 = qualitative evolution (novel ch 80).** After 10 normal ranks of one evolution, the 11th rank also gives a **new trait**, not just bigger numbers (the book's examples: Membrane Reinforcement -> Non-Newtonian Resilience, Instinctive Perception -> Spatial Echo Location). It is tied to the rank of that evolution, not to your character level. Ours, in the world file under `"qualitative"`: Efficient Digestion -> Digestive Filter (absorb +4; first called Gut Furnace), Hardened Membrane -> Non-Newtonian Resilience (AC +2), Acid Spit -> Corrosive Film (damage +3), Dense Core -> Heavy Core (Con +2), Pigment Mimicry -> Living Camouflage (Hide +6). The numbers are ours. The trait lands in your Traits list, the dice report shows `QUALITATIVE EVOLUTION`, and the Evolutions tab shows "Rank 11: new trait ..." per evolution. The key is the rank number, so a trait at rank 21 later is only a data line. Whether the book repeats it at 21 and 31 is not known yet. Old saves get the trait data when they load. Design draft: `level5/evolution-design.md` in the project files.
 
 Tests, no model: `py scripts\\test_rpg_evolve.py` (12 tests: price list, no limit, the rank-11 trait, old saves).
 
@@ -682,6 +682,29 @@ Fast forward for later parts: `--xp 10000` (level 5), `--xp 28000` (level 8), `-
 ### Results (Karl, on Eli)
 
 _(which parts worked; were monsters too easy or too hard; did the model use `quest` right; what do you want next: shops in the Bazaar (sell loot for coins), Thalendor ID, Pip and Elle as more allies, bigger quest chains)_
+
+### Evolutions from the novel (added to step 17)
+
+The novel's rule is: **a new kind of prey gives a new evolution** (ants give the exoskeleton, a wolf gives Pack Instinct, a mana stone starts the Magic Core). The game now does the same. 15 new evolutions (our numbers, the book's names and ideas), each with rank-11 and rank-21 traits like the older ones:
+
+| Evolution | Where it comes from | Effect per rank (ours) |
+|---|---|---|
+| Structural Stability, Viscous Flow, Instinctive Perception, Mass Expansion, Passive Digestion, Partial Division | **the shop** (the book's first shop, buy with Bio-Mass from the start) | Balance/Escape Artist, DEX +1, Spot/Listen, max HP +6, absorb +1, attack +1 and Search +2 |
+| Reinforced Exoskeleton | absorb a **giant ant** | natural armor +1 |
+| Pack Instinct | absorb a **grey wolf** | attack +1, Survival +2 |
+| Body Density | absorb a **brown bear** | natural armor +1, damage +1 |
+| Hemolymphatic Tissue | absorb a **goblin** | max HP +3, absorb +1 |
+| Magic Core | eat your **first Mana Stone** | attack +1, damage +1 |
+| Explosive Steps | absorb an **explosive rabbit** | damage +2 |
+| Hive Mother | absorb the **Glass-Shell Queen** | max HP +4 |
+| Magical Weaving | absorb a **weaver spider** | Climb +2, Hide +2 |
+| **Weaver Mother** | **fusion** of Hive Mother + Magical Weaving, both at rank **3** (the book's recipe, ch 118) | **allies' attack +1 and damage +1 per rank** (Bio-Mass and mana flow into Lisa), max HP +4 |
+
+How it works: the first time you absorb that prey, you get **rank 1 for free** ("new evolution" in the result). Until then it is hidden from the menu and can't be bought; afterwards you can buy more ranks as usual (price x1.5 each). Weaver Mother is the answer to the open "Biomass transfer needs an ally" item: it makes **Lisa stronger** instead of healing her, because she has no HP. Efficient Digestion's rank-11 trait is now called **Digestive Filter**, as in the book. All new evolutions belong to a theme (tank, hunter, healer, devourer) for the level 21+ Mythical Step paths. Old saves get them automatically.
+
+Tests, no model: `py scripts\\test_rpg_novel_evolutions.py` (9 tests).
+
+**Quick check on Eli:** in the manual game, `move mossy_path`, `evolve list` (no exoskeleton yet), `attack giant ant` until it falls, `absorb giant ant`: the result says "new evolution: Reinforced Exoskeleton (rank 1, free)", and `evolve list` now offers its next rank. Try the wolf in Wolf Hollow next (Pack Instinct).
 
 ### What this step leaves out on purpose
 
