@@ -825,6 +825,16 @@ The **Map** tab draws the places you know: your pointer, green safe and red dang
 
 Tests: `python scripts/test_rpg_frontier.py` and `python scripts/test_rpg_map.py`.
 
+### Voice switch (how the game master talks)
+
+A test switch: **Voice** at the top of the play window, or `/style plain|dm|novel` in the terminal. It is kept in your save (a new game in the play window keeps it).
+
+- **Plain:** as before.
+- **Old-school D&D:** a dry, fair dungeon master at the table who ends with "What do you do?".
+- **Like the novel:** slime senses, a cool curious mind, `[System]`-style lines for new evolutions. Written from our notes and in our own words, so it is an imitation of the tone, not of the author's writing.
+
+It changes only the story's wording. Tools, dice, numbers and the story checker are the same. To compare, play the same move in each voice. Test: `python scripts/test_rpg_style.py`.
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.

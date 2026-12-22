@@ -1018,6 +1018,31 @@ def run_tool(state, name, raw_args):
 
 # ---------------------------------------------------------------- the model
 
+# How the game master talks. A switch to try (/style, or "Voice" in the play window). It changes ONLY the
+# wording of the story: the tools, rules and numbers are the same. Our own words, no novel text.
+STYLES = {
+    "plain": ("Plain", "Then narrate in 2-5 vivid sentences, second person, using the tool results."),
+    "dm": ("Old-school D&D", "Then narrate in 2-5 sentences, second person, as an old-school D&D dungeon master at the "
+           "table: dry, fair and a little ominous. Say what the adventurer sees, hears and smells before what it means. "
+           "Call a blow a blow and a miss a miss, give monsters habits and tells, let danger feel real, and never "
+           "flatter or coddle. When nothing is pressing, end with a short 'What do you do?'."),
+    "novel": ("Like the novel", "Then narrate in 3-6 sentences, second person, in the manner of a monster-evolution "
+              "web novel: a slime's strange senses (vibration, taste, pressure, heat), a cool, curious mind that "
+              "weighs risk and gain like a researcher, quiet hunger and delight at each new adaptation, a touch of "
+              "dry humour. When a tool result shows an evolution, trait, level or title, announce it on its own line "
+              "like a System message in [square brackets], without numbers. Never announce one the tools didn't give."),
+}
+DEFAULT_STYLE = "plain"
+
+
+def set_style(state, name):
+    key = name.lower().strip()
+    if key not in STYLES:
+        return {"error": f"choose one of: {', '.join(STYLES)}", "style": state.get("style", DEFAULT_STYLE)}
+    state["style"] = key
+    return {"style": key, "name": STYLES[key][0]}
+
+
 def system_prompt(state, lore_text=""):
     w = state["world"]
     return ("You are the game master of a text role-playing game. " + w["premise"] + "\n\n"
@@ -1033,7 +1058,7 @@ def system_prompt(state, lore_text=""):
             "- Do ONLY what the player's last message asks, then stop and narrate. Never move, attack,\n"
             "  absorb, evolve or rest on your own to 'help'; wait for the player's next message.\n"
             "- If a tool returns an error, the action did not happen: tell the player why.\n"
-            "- Then narrate in 2-5 vivid sentences, second person, using the tool results.\n"
+            f"- {STYLES.get(state.get('style'), STYLES[DEFAULT_STYLE])[1]}\n"
             "- People (like Lisa) are yours to voice. For anything risky or uncertain (sneaking,\n"
             "  spotting, persuading, lying, climbing) call skill_check; for dangers call saving_throw.\n"
             "  Pick an honest difficulty word; never decide success yourself.\n"
@@ -1275,7 +1300,8 @@ HELP = """Type what Halon does, in your own words. Commands:
   /step <form>  take the Mythical Step as a form (bulwark, stalker, mender); /form <form> chooses one for a step you already took (levels 11, 21...)
   /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
   /log     recent events                         /help  this text      /quit  save and leave
-  /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it"""
+  /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it
+  /style <plain|dm|novel>  how the game master talks"""
 
 MANUAL_HELP = """Manual mode: you call the tools yourself, no model. Examples:
   look | move mossy_path | attack ant | absorb ant | evolve list | evolve efficient_digestion
@@ -1431,6 +1457,11 @@ def main():
             continue
         if line.startswith("/train"):
             print(R.train(state["player"], line[6:]))
+            save_game(state)
+            continue
+        if line.startswith("/style"):
+            r = set_style(state, line[6:])
+            print(r.get("error") or f"Voice: {r['name']}")
             save_game(state)
             continue
         if line == "/lore":

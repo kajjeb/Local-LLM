@@ -103,6 +103,8 @@ def sheet(state):
                          "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] + (" (our design, not in the book)" if q.get("ours") else "") for r, q in v.get("qualitative", {}).items()},
                          "owned": p["evolutions"].count(k) > 0}
                        for k, v in w["evolutions"].items() if not game.hidden(v) or p["evolutions"].count(k)],
+        "style": state.get("style", game.DEFAULT_STYLE),
+        "styles": {k: v[0] for k, v in game.STYLES.items()},
         "map": rpg_map.places(state),                         # only places you know: no spoilers
         "quest_log": [{"id": k, "name": q["name"], "giver": q["giver"],
                        "status": state["quests"][k]["status"],
@@ -175,8 +177,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         st = Handler.state
         if self.path == "/api/new":
             Handler.state = game.new_game()
+            Handler.state["style"] = st.get("style", game.DEFAULT_STYLE)   # the voice is your setting, not the save's story
             game.save_game(Handler.state)
             return self.send(200, sheet(Handler.state))
+        if self.path == "/api/style":                     # how the game master talks
+            game.set_style(st, str(body.get("style", "")))
+            game.save_game(st)
+            return self.send(200, sheet(st))
         if self.path == "/api/train":                     # YOU buy skill ranks, not the model
             result = R.train(st["player"], str(body.get("skill", "")))
             game.save_game(st)
