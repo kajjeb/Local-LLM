@@ -117,6 +117,7 @@ def sheet(state):
                       for k, q in w["quests"].items() if k in state["quests"]],
         "allies": [{"name": w["allies"][a]["name"], "text": w["allies"][a]["text"]} for a in p.get("allies", [])],
         "look": game.t_look(state),
+        "manual": bool(getattr(getattr(Handler, "args", None), "manual", False)),
         "log": state["log"][-30:],
         "chat": state.get("chat", []),
         "lorebook": lore.book(state),

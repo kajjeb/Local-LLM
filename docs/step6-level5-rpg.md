@@ -706,6 +706,12 @@ Tests, no model: `py scripts\\test_rpg_novel_evolutions.py` (9 tests).
 
 **Quick check on Eli:** in the manual game, `move mossy_path`, `evolve list` (no exoskeleton yet), `attack giant ant` until it falls, `absorb giant ant`: the result says "new evolution: Reinforced Exoskeleton (rank 1, free)", and `evolve list` now offers its next rank. Try the wolf in Wolf Hollow next (Pack Instinct).
 
+### Quick buttons and the New game button (play window)
+
+Under the chat there is now a row of **buttons for the things you can do right now**, built from the place you stand in: Look, Inventory, Quests, Rest (in safe places), Attack / Absorb for each creature here, Pick up for items on the ground, Go for every exit, Accept / Turn in for quests, Talk to for each person. A click sends the same text you could type ("I attack the Giant Ant."), so the model still decides the story and code still decides the numbers. In `--manual` mode the buttons send the tool lines instead (`attack ant`, `move mossy_path`). The row changes after every turn.
+
+**New game** (top right) asks first: it turns into "Delete this game and start over? **Yes, new game** / Cancel". Only the second click deletes the save and starts fresh. Tested in the cloud in a real browser: buttons, move, cancel, confirm.
+
 ### What this step leaves out on purpose
 
 - No shops or money yet (the novel's coins are real money; loot is for quests for now).
