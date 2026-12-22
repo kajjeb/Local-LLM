@@ -44,13 +44,19 @@ def theme_ranks(p):
 
 
 def generated_step(level):
-    """A step that is not in the world file: price x10 per step, harder save, bigger gains."""
+    """A step that is not in the world file: price x10 per step, harder save, bigger gains.
+    Like the book, in two phases: race (the hardware) and class (the software)."""
     n = step_number(level)
-    return {"name": "Mythical Step" + (f" {ROMAN.get(n, n)}" if n > 1 else ""),
-            "text": f"Another change of kind. Absorbing gives 50% more again. One more adaptation slot. Max HP +{10 * n}.",
+    race = {"name": "Mythical Race Evolution " + ROMAN.get(n, str(n)), "text": f"Max HP +{10 * n}.", "effect": {"max_hp": 10 * n}}
+    cls = {"name": "Mythical Class Evolution " + ROMAN.get(n, str(n)),
+           "text": "Absorbing gives 50% more again, Traits Extraction +5%, one more adaptation slot.",
+           "effect": {"absorb_pct": 50, "offer_slots": 1, "free_rank_chance": 5}}
+    return {"name": "Mythical Step " + ROMAN.get(n, str(n)),
+            "text": f"Another change of kind. Race: {race['text']} Class: {cls['text']}",
             "cost": 10 ** (n + 2),
             "difficulty": {2: "formidable", 3: "heroic"}.get(n, "nearly impossible"),
-            "effect": {"absorb_pct": 50, "offer_slots": 1, "max_hp": 10 * n}}
+            "race": race, "class": cls,
+            "effect": race["effect"] | cls["effect"]}
 
 
 def path(theme, n, ranks):

@@ -52,7 +52,7 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 | **Obsidian Scales** | Absorb an Elite Kobold | 10 x1.4 | Natural armor +1, slam damage +1: black hexagonal scales. | 109 / 987 / 29259 | Scatter Damage: Natural armor +2 more (blows scatter over the scales). | Volcanic Plate: Natural armor +2 more. |
 | **Poison Production** | Absorb a swamp slug | 8 x1.4 | Slam damage +1: you spend Bio-Mass to make a little poison. | 88 / 789 / 23406 | Neuro-Paralyzing Toxin: Slam damage +3 more: the poison numbs the creature's nerves. | Venom Gland: Slam damage +4 more. |
 | **Biological Elasticity** | Absorb a dog-sized chameleon | 8 x1.25 | Max HP +3, Escape Artist +2: your body stretches and absorbs impacts. | 67 / 343 / 3439 | Rubber Core: Max HP +8. | Elastic Mass: Max HP +15. |
-| **Harmonizer** | Finish 'A Stone for the Elf' (Aeliana's gift) | 12 x1.4 | Attack +1: an artificial organ links your mana control to your body (Artificial Magic Core Harmonizer). A gift from Aeliana (ch 66). | 132 / 1185 / 35111 | Seamless Casting: Attack +2 and damage +2. | Instant Thought: Attack +3. |
+| **Harmonizer** | Finish 'A Stone for the Elf' (Aeliana's gift) | 12 x1.4 | Attack +1 and +2 on the Mythical Step save: an artificial organ links your mana control to your body and lowers the collapse risk (book ch 201). A gift from Aeliana (ch 66). | 132 / 1185 / 35111 | Seamless Casting: Attack +2 and damage +2. | Instant Thought: Attack +3. |
 | **Sharpened Instinct** | Absorb an ambush ocelot | 14 +20 each | Attack +1, Listen +1: cat reflexes. | 270 / 1254 / 4494 | Feline Reflexes: Attack +2 and Spot +4. | Perfect Reflexes: Attack +3. |
 | **Vacuum Detonation** | Absorb an elite explosive rabbit | 24 x1.5 | Slam damage +2, attack +1: you strike air so hard it makes a vacuum that pulls prey in. | 317 / 4104 / 239369 | Implosion: Slam damage +5 more. | Event Horizon: Slam damage +8 more. |
 | **Mark Of Rupture** | Absorb an Elite Kobold's Mana Stone | 16 x1.4 | Allies' damage +2: you mark a creature with a crimson sigil and the next hit on it deals double piercing damage; Halon marks, Lisa strikes (ch 40, 223, 247). | 174 / 1579 / 46814 | Stigma of Rupture: Allies' damage +4 more. | Sigil of Ruin: Allies' damage +6 more. |
@@ -90,11 +90,11 @@ Ranks use the same soft cap: healing is 2 HP per Bio-Mass per *counted* rank, re
 - Levels follow the 3.5 table (level 2 at 1,000 XP, 3 at 3,000, 4 at 6,000...). XP from creatures far below you shrinks.
 - Every 4th level (4, 8, 12...) gives one ability point you spend.
 
-- **Level 11, Mythical Step:** Race and class go Mythical. Digestion Unbound: absorbing gives 50% more Bio-Mass. One more waiting adaptation offer. Max HP +10. Costs 1000 Bio-Mass and a Fortitude save (challenging).
+- **Level 11, Mythical Step:** Race and class both go Mythical (book ch 201-203). Race: a denser, near-frictionless body. Class: faster digestion, Traits Extraction (+15% chance of a free rank when you absorb prey you already know), and one more waiting adaptation offer. Costs 1000 Bio-Mass and a Fortitude save (challenging).
   - *Bulwark Form:* The tank: natural armor +3, max HP +20, Constitution +2.
   - *Stalker Form:* The hunter: attack +2, slam damage +3, Hide +4.
   - *Mender Form:* The Bio-Mass healer: Healing restores 4 more HP per Bio-Mass, Regeneration 2 more HP per round, Wisdom +2.
-- **Level 21, Mythical Step II:** A second change of kind. Absorbing gives 50% more again. One more waiting adaptation offer. Max HP +20. Costs 10000 Bio-Mass and a Fortitude save (formidable).
+- **Level 21, Mythical Step II:** A second change of kind (our design: the book shows only level 11). Race: max HP +20, natural armor +1. Class: absorbing gives 50% more again, Traits Extraction +10%, one more adaptation offer. Costs 10000 Bio-Mass and a Fortitude save (formidable).
 - **Levels 31, 41...** are made by code: price x10 per step, harder save, +10 x step max HP, and a choice of 2-3 paths (Bulwark, Stalker, Mender, Devourer Aspect) picked from the themes where you hold most ranks.
 
 ### Which theme each evolution counts for (the Mythical Step paths)

@@ -428,8 +428,10 @@ def t_absorb(state, target):
         R.apply_effect(p, trait["effect"])
         out["new_trait"] = f"{trait['name']} ({trait['text']})"
     gifts = e.get("evolution", [])
+    before = set(p["evolutions"])
     for key in ([gifts] if isinstance(gifts, str) else gifts):        # one creature may give several
         give_evolution(state, key, out)
+    free_rank_try(state, e, set(p["evolutions"]) - before, out)
     log(state, f"absorbed {e['name']} (+{gain} Bio-Mass)")
     return out | {"you": status(state)}
 
@@ -498,6 +500,46 @@ def give_evolution(state, key, out):
     log(state, f"gained the evolution {key} (rank 1, free)")
 
 
+def add_rank(state, key):
+    """One more rank of an evolution (paid or free): its soft-capped effect, and the new trait at rank 11/21.
+    Returns the new trait as text (or None)."""
+    p, evo = state["player"], state["world"]["evolutions"][key]
+    p["evolutions"].append(key)
+    rank = p["evolutions"].count(key)
+    R.apply_effect(p, effect_delta(evo["effect"], rank))           # ranks 1-3 add it all, later ranks add less
+    qual = evo.get("qualitative", {}).get(str(rank))
+    if qual and qual["name"] not in [t["name"] for t in p["traits"]]:    # the qualitative step: a new trait
+        p["traits"].append({"name": qual["name"], "text": qual["text"]})
+        R.apply_effect(p, qual["effect"])
+        log(state, f"qualitative evolution: {key} rank {rank} gave the trait {qual['name']}")
+        return f"{qual['name']} ({qual['text']})"
+    return None
+
+
+FREE_RANK_BASE = 10      # percent: absorbing prey that gave you an evolution can raise it for free (book ch 15, 83)
+FREE_RANK_LIMIT = 15     # ... but only for the first 15 of one species (the book: "stops after about 15 kills")
+
+
+def free_rank_try(state, e, new_keys, out):
+    """Absorbing a creature whose evolution you already hold may give a free rank. Chance: 10% plus
+    the Mythical Step's Traits Extraction (+15%, +10%...). Not for evolutions it just gave you, and
+    only for the first 15 creatures of that species."""
+    p = state["player"]
+    kind = e.get("kind", e["id"])
+    counts = state.setdefault("absorb_counts", {})
+    counts[kind] = counts.get(kind, 0) + 1
+    if counts[kind] > FREE_RANK_LIMIT:
+        return
+    gifts = e.get("evolution", [])
+    for key in ([gifts] if isinstance(gifts, str) else gifts):
+        if key in new_keys or key not in p["evolutions"]:
+            continue
+        if random.random() * 100 < FREE_RANK_BASE + p.get("free_rank_chance", 0):
+            trait = add_rank(state, key)
+            log(state, f"Traits Extraction: free rank of {key}")
+            out.setdefault("free_ranks", []).append({"evolution": key, "rank": p["evolutions"].count(key), "new_trait": trait})
+
+
 def t_evolve(state, name):
     evos = state["world"]["evolutions"]
     key = name.lower().strip().replace(" ", "_")
@@ -518,16 +560,8 @@ def t_evolve(state, name):
     if p["biomass"] < cost:
         return {"error": f"{key} rank {rank} costs {cost} Bio-Mass, you have {p['biomass']}"}
     p["biomass"] -= cost
-    p["evolutions"].append(key)
-    R.apply_effect(p, effect_delta(evos[key]["effect"], rank))     # ranks 1-3 add it all, later ranks add less
+    new_trait = add_rank(state, key)
     log(state, f"evolved {key} (rank {rank})")
-    qual = evos[key].get("qualitative", {}).get(str(rank))
-    new_trait = None
-    if qual and qual["name"] not in [t["name"] for t in p["traits"]]:    # the qualitative step: a new trait
-        p["traits"].append({"name": qual["name"], "text": qual["text"]})
-        R.apply_effect(p, qual["effect"])
-        new_trait = f"{qual['name']} ({qual['text']})"
-        log(state, f"qualitative evolution: {key} rank {rank} gave the trait {qual['name']}")
     total = effect_total(evos[key]["effect"], rank)
     return {"evolved": key, "rank": rank, "paid_bio_mass": cost,
             "each_rank_adds": evos[key]["text"],
@@ -561,6 +595,15 @@ def step_levels(state):
     return sorted(levels)
 
 
+def step_risk(state, level, s=None):
+    """The chance the step fails (a 'core collapse', book ch 201: 70% at first): from your Fortitude save
+    and any Harmonizer bonus against the step's difficulty. Shown on the sheet before you try."""
+    p = state["player"]
+    s = s or step_def(state, level)
+    need = R.DIFFICULTY[s["difficulty"]] - (R.save_bonus(p, "fortitude") + p.get("step_save", 0))
+    return round(100 * (1 - max(0, min(20, 21 - need)) / 20))
+
+
 def class_steps(state):
     """The Mythical Steps (levels 11, 21, 31...), as the sheet and /step see them."""
     p = state["player"]
@@ -571,7 +614,8 @@ def class_steps(state):
         chosen = p.get("step_forms", {}).get(str(lvl))
         forms = step_forms(state, lvl)
         out.append({"level": lvl, "name": s["name"], "text": s["text"], "cost": s["cost"],
-                    "difficulty": s["difficulty"], "taken": taken,
+                    "difficulty": s["difficulty"], "taken": taken, "risk_percent": step_risk(state, lvl, s),
+                    "race": step_def(state, lvl).get("race", {}).get("text", ""), "class": step_def(state, lvl).get("class", {}).get("text", ""),
                     "available": p["level"] >= lvl and not taken,
                     "forms": [{"id": k, "name": v["name"], "text": v["text"]} for k, v in forms.items()],
                     "form": chosen, "needs_form": bool(forms) and taken and not chosen})
@@ -636,7 +680,7 @@ def take_class_step(state, form=""):
     if p["biomass"] < s["cost"]:
         return {"error": f"{s['name']} costs {s['cost']} Bio-Mass, you have {p['biomass']}"}
     dc = R.DIFFICULTY[s["difficulty"]]
-    chk = R.check(R.save_bonus(p, "fortitude"), dc)
+    chk = R.check(R.save_bonus(p, "fortitude") + p.get("step_save", 0), dc)   # the Harmonizer helps (book ch 201)
     if not chk["success"]:
         lost = p["biomass"] // 4
         p["biomass"] -= lost
@@ -651,6 +695,9 @@ def take_class_step(state, form=""):
     log(state, f"took {s['name']} (level {s['level']})")
     out = {"step": s["name"], "success": True, "fortitude_save": chk["roll"], "paid_bio_mass": s["cost"],
            "gains": s["text"]}
+    if "race" in step_data:                               # the book: race is the hardware, class the software (ch 202)
+        out["phase_1_race"] = step_data["race"]["text"]
+        out["phase_2_class"] = step_data["class"]["text"]
     if fid:
         out["form"] = add_form(state, s["level"], fid)["name"]
     return out

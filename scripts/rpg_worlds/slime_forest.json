@@ -860,9 +860,10 @@
     "harmonizer": {
       "cost": 12,
       "effect": {
-        "attack_bonus": 1
+        "attack_bonus": 1,
+        "step_save": 2
       },
-      "text": "Attack +1: an artificial organ links your mana control to your body (Artificial Magic Core Harmonizer). A gift from Aeliana (ch 66).",
+      "text": "Attack +1 and +2 on the Mythical Step save: an artificial organ links your mana control to your body and lowers the collapse risk (book ch 201). A gift from Aeliana (ch 66).",
       "qualitative": {
         "11": {
           "name": "Seamless Casting",
@@ -1883,13 +1884,15 @@
   "class_steps": {
     "11": {
       "name": "Mythical Step",
-      "text": "Race and class go Mythical. Digestion Unbound: absorbing gives 50% more Bio-Mass. One more waiting adaptation offer. Max HP +10.",
+      "text": "Race and class both go Mythical (book ch 201-203). Race: a denser, near-frictionless body. Class: faster digestion, Traits Extraction (+15% chance of a free rank when you absorb prey you already know), and one more waiting adaptation offer.",
       "cost": 1000,
       "difficulty": "challenging",
       "effect": {
         "absorb_pct": 50,
         "offer_slots": 1,
-        "max_hp": 10
+        "free_rank_chance": 15,
+        "max_hp": 10,
+        "natural_armor": 1
       },
       "forms": {
         "bulwark": {
@@ -1919,17 +1922,53 @@
             "ability:WIS": 2
           }
         }
+      },
+      "race": {
+        "name": "Mythical Race Evolution",
+        "text": "The slime body becomes denser and near-frictionless: max HP +10, natural armor +1.",
+        "effect": {
+          "max_hp": 10,
+          "natural_armor": 1
+        }
+      },
+      "class": {
+        "name": "Mythical Class Evolution",
+        "text": "Digestion Speed: absorbing gives 50% more Bio-Mass. Traits Extraction: +15% chance of a free rank when you absorb prey you already know. One more adaptation offer.",
+        "effect": {
+          "absorb_pct": 50,
+          "offer_slots": 1,
+          "free_rank_chance": 15
+        }
       }
     },
     "21": {
       "name": "Mythical Step II",
-      "text": "A second change of kind. Absorbing gives 50% more again. One more waiting adaptation offer. Max HP +20.",
+      "text": "A second change of kind (our design: the book shows only level 11). Race: max HP +20, natural armor +1. Class: absorbing gives 50% more again, Traits Extraction +10%, one more adaptation offer.",
       "cost": 10000,
       "difficulty": "formidable",
       "effect": {
         "absorb_pct": 50,
         "offer_slots": 1,
-        "max_hp": 20
+        "free_rank_chance": 10,
+        "max_hp": 20,
+        "natural_armor": 1
+      },
+      "race": {
+        "name": "Mythical Race Evolution II",
+        "text": "Max HP +20, natural armor +1.",
+        "effect": {
+          "max_hp": 20,
+          "natural_armor": 1
+        }
+      },
+      "class": {
+        "name": "Mythical Class Evolution II",
+        "text": "Absorbing gives 50% more again, Traits Extraction +10%, one more adaptation offer.",
+        "effect": {
+          "absorb_pct": 50,
+          "offer_slots": 1,
+          "free_rank_chance": 10
+        }
       }
     }
   },

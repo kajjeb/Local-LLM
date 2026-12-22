@@ -120,7 +120,7 @@ class TestForms(unittest.TestCase):
         st, r = self.take("Bulwark Form")                    # the full name works too
         p = st["player"]
         self.assertEqual(r["form"], "Bulwark Form")
-        self.assertEqual((R.ac(p), p["abilities"]["CON"]), (ac + 3, con + 2))
+        self.assertEqual((R.ac(p), p["abilities"]["CON"]), (ac + 4, con + 2))   # +1 armor from the race phase
         self.assertEqual(p["step_forms"], {"11": "bulwark"})
         self.assertIn("Bulwark Form", [t["name"] for t in p["traits"]])
 

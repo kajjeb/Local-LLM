@@ -779,6 +779,19 @@ I first built from `world-guide.md` only. After going through every chapter file
 - Kroak Village's real twist (the frogs betray travellers) is in the text and the Kroak Warriors who fight you; no scripted event.
 - Chapters 306 and later were not read, so the world stops at the Cave of Whispers fight (the novel is still fighting it at chapter 305).
 
+### The Mythical Step, redone from the book's level 11 jump
+
+The book (ch 195-204) shows what level 11 really is: the line between ordinary players and the elite. It happens in **two phases**, and the notes say "race is the hardware, class is the software". Our step now follows that. The name stays "Mythical Step".
+
+- **Phase 1, race:** the body changes. Here: max HP +10 and natural armor +1 (step 21: +20 and +1).
+- **Phase 2, class:** the class gains something new. Here: absorbing gives 50% more Bio-Mass, one more adaptation offer, and **Traits Extraction** (the book gives +15% chance of rare evolutions from prey; we give a +15% chance of a **free rank** when you absorb prey whose evolution you already hold. Step 21: +10%, later steps +5%).
+- **Risk shown up front:** the book warns of a core collapse (70% at first, lowered by the Natural Magic Core Harmonizer). The sheet now shows "about N% risk of failing". The **Harmonizer** evolution (Aeliana's gift) now gives +2 to the step's save. Failing still loses a quarter of your Bio-Mass.
+- **Free ranks in general:** every absorb of prey that gave you an evolution has a 10% chance (plus Traits Extraction) of a free rank, but only for the first 15 creatures of the same kind (the book says the trick stops after about 15). 
+- **Our design, not the book:** repeating every 10 levels (the book shows only level 11), and the 21+ numbers. The forms (Bulwark, Stalker, Mender) are unchanged.
+- **Not copied:** the 1000:1 Bio-unit rescale, tripled Bio capacity and the Uncontrolled Natural Injection skill. Our Bio-Mass has no cap, so they would add nothing.
+
+Tests: `python scripts/test_rpg_step_novel.py` (5 tests, no model).
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.

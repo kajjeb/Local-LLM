@@ -11,7 +11,7 @@ import rpg_paths as paths
 import rpg_quests as Q
 
 KEYS = {"natural_armor", "max_hp", "damage_bonus", "attack_bonus", "absorb_bonus", "heal_bonus",
-        "regen_bonus", "ally_attack", "ally_damage", "ally_chance"}
+        "regen_bonus", "ally_attack", "ally_damage", "ally_chance", "step_save", "free_rank_chance"}
 
 
 def good_effect(e):
@@ -73,7 +73,8 @@ class TestPreyGivesEvolutions(unittest.TestCase):
         self.assertEqual(st["player"]["evolutions"], ["reinforced_exoskeleton"])
         self.assertEqual(st["player"]["natural_armor"], na + 1)
         st["enemies"]["mossy_path"]["ant"].update(hp=0, absorbed=False)
-        self.assertNotIn("new_evolution", game.t_absorb(st, "giant ant"))     # already held
+        with mock.patch("random.random", return_value=0.99):                 # no lucky free rank this time
+            self.assertNotIn("new_evolution", game.t_absorb(st, "giant ant"))     # already held
         self.assertEqual(st["player"]["evolutions"].count("reinforced_exoskeleton"), 1)
 
     def test_after_you_hold_it_you_can_buy_more_ranks(self):
