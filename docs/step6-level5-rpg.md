@@ -806,6 +806,25 @@ Karl asked for items 1-4 and 6 from the notes. All of it is data in the world fi
 
 Tests: `python scripts/test_rpg_predator_shop.py` (15 tests, no model).
 
+### Past the notes: the frontier (our design)
+
+The notes stop around chapter 305, so from there the game is built by code (`scripts/rpg_frontier.py`). Nothing here comes from the book.
+
+- **Opens** at level 14, or when you beat the Web Sovereign. Look around and a road appears from the Thalendor Gate. Quick test: `py scripts/rpg_web.py --new --xp 91000` (that replaces your save).
+- **Each zone:** a camp (safe, shop, warden), wilds, deeps and a lair; two new creatures, an elite and a boss; three new evolutions; four quests. Turning in the **main quest** opens the next zone. After six lands the themes repeat as deeper versions, so it never ends.
+- **Random once:** your save gets a seed; a zone is built once and kept in the save. Its numbers come from your AC, attack, damage and HP that day.
+- **Packs:** hit one wolf-pack style creature and up to two packmates bite too.
+- **Group buffs:** the hunt quest teaches Collective Synapse, Living Armor or War Chorus (a free rank if you hold it). The main quest teaches one ally a new ability.
+- **Cores:** the core quest (two shards from the elite) raises your core: Magic, Superior, Radiant, Astral, World.
+- **Magic items:** the camp shop sells three; use one and your body takes it in, permanently (once each). It also sells mana stones and a strong draught.
+- **Mythical Steps 31+** get a name and an extra bonus from your strongest theme.
+
+### The map
+
+The **Map** tab draws the places you know: your pointer, green safe and red dangerous places (dashed = not visited), `!` quest offered, `?` turn in, a star for quest goals, `$` shop, bosses, hunters and locked doors. Click a neighbouring place to walk there. Positions are the `"pos"` entries in the world file.
+
+Tests: `python scripts/test_rpg_frontier.py` and `python scripts/test_rpg_map.py`.
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.

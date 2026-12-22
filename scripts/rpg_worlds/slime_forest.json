@@ -1061,6 +1061,10 @@
       "enemies": [],
       "items": [
         "healing_moss"
+      ],
+      "pos": [
+        0,
+        4
       ]
     },
     "mossy_path": {
@@ -1096,6 +1100,10 @@
           "level": 1,
           "respawn_turns": 5
         }
+      ],
+      "pos": [
+        1,
+        4
       ]
     },
     "wolf_hollow": {
@@ -1130,6 +1138,10 @@
           "level": 2,
           "respawn_turns": 5
         }
+      ],
+      "pos": [
+        1,
+        5
       ]
     },
     "fox_clearing": {
@@ -1147,6 +1159,10 @@
       ],
       "items": [
         "healing_moss"
+      ],
+      "pos": [
+        2,
+        4
       ]
     },
     "bear_ridge": {
@@ -1181,6 +1197,10 @@
           "respawn_turns": 12,
           "rarity": "uncommon"
         }
+      ],
+      "pos": [
+        2,
+        5
       ]
     },
     "goblin_trail": {
@@ -1235,6 +1255,10 @@
       ],
       "items": [
         "healing_moss"
+      ],
+      "pos": [
+        3,
+        4
       ]
     },
     "meeting_clearing": {
@@ -1252,6 +1276,10 @@
       ],
       "items": [
         "healing_moss"
+      ],
+      "pos": [
+        4,
+        4
       ]
     },
     "chameleon_grove": {
@@ -1284,6 +1312,10 @@
           "evolution": "biological_elasticity",
           "rarity": "uncommon"
         }
+      ],
+      "pos": [
+        3,
+        5
       ]
     },
     "serpent_crevice": {
@@ -1372,7 +1404,11 @@
       "requires": {
         "level": 3
       },
-      "locked_text": "The crevice is too dark and the serpents too fast for a new slime. Come back stronger."
+      "locked_text": "The crevice is too dark and the serpents too fast for a new slime. Come back stronger.",
+      "pos": [
+        4,
+        5
+      ]
     },
     "swamp_edge": {
       "name": "Swamp Edge",
@@ -1423,6 +1459,10 @@
             "hydrophobic_coating"
           ]
         }
+      ],
+      "pos": [
+        4,
+        3
       ]
     },
     "kroak_village": {
@@ -1464,6 +1504,10 @@
       ],
       "npcs": [
         "Gribbit (frog chief, smiling, very hungry for travellers' goods, hides something)"
+      ],
+      "pos": [
+        3,
+        3
       ]
     },
     "thalendor_gate": {
@@ -1483,7 +1527,11 @@
       "requires": {
         "item": "thalendor_pass"
       },
-      "locked_text": "Elf guards bar the way. Only people with a signed pass may enter the elf capital."
+      "locked_text": "Elf guards bar the way. Only people with a signed pass may enter the elf capital.",
+      "pos": [
+        5,
+        4
+      ]
     },
     "great_bazaar": {
       "name": "Great Horizon Bazaar",
@@ -1509,7 +1557,11 @@
           "mana_stone": 400
         },
         "note": "Stall keepers buy anything with a price and sell what is listed. 100 copper = 1 silver."
-      }
+      },
+      "pos": [
+        5,
+        5
+      ]
     },
     "yrneha_tower": {
       "name": "Yrneha's Tower",
@@ -1525,7 +1577,11 @@
       "requires": {
         "level": 4
       },
-      "locked_text": "The tower door stays shut. The archmage does not meet beginners."
+      "locked_text": "The tower door stays shut. The archmage does not meet beginners.",
+      "pos": [
+        6,
+        5
+      ]
     },
     "mythlorien_depths": {
       "name": "Mythlorien Depths",
@@ -1588,6 +1644,10 @@
           "evolution": "sharpened_instinct",
           "rarity": "rare"
         }
+      ],
+      "pos": [
+        6,
+        4
       ]
     },
     "clover_meadow": {
@@ -1667,7 +1727,11 @@
       "requires": {
         "level": 5
       },
-      "locked_text": "The meadow is full of blasts. Wait until you can take a hit."
+      "locked_text": "The meadow is full of blasts. Wait until you can take a hit.",
+      "pos": [
+        6,
+        3
+      ]
     },
     "beetle_tree_gate": {
       "name": "Beetle Tree",
@@ -1683,7 +1747,11 @@
         "level": 5,
         "ally": "lisa"
       },
-      "locked_text": "The tree is a dungeon. Lisa says never to go in alone."
+      "locked_text": "The tree is a dungeon. Lisa says never to go in alone.",
+      "pos": [
+        7,
+        3
+      ]
     },
     "beetle_floor_1": {
       "name": "Beetle Tree, Floor 1",
@@ -1726,6 +1794,10 @@
           "level": 7,
           "respawn_turns": 5
         }
+      ],
+      "pos": [
+        7,
+        2
       ]
     },
     "beetle_floor_2": {
@@ -1755,6 +1827,10 @@
           "respawn_turns": 20,
           "rarity": "rare"
         }
+      ],
+      "pos": [
+        7,
+        1
       ]
     },
     "queen_chamber": {
@@ -1783,6 +1859,10 @@
           "respawn_turns": 60,
           "rarity": "epic"
         }
+      ],
+      "pos": [
+        7,
+        0
       ]
     },
     "guild_base": {
@@ -1805,7 +1885,11 @@
       "requires": {
         "quest": "beetle_tree"
       },
-      "locked_text": "There is no base yet. The tree is still a dungeon."
+      "locked_text": "There is no base yet. The tree is still a dungeon.",
+      "pos": [
+        8,
+        3
+      ]
     },
     "cave_of_whispers": {
       "name": "Cave of Whispers",
@@ -1873,7 +1957,11 @@
         "level": 8,
         "quest": "beetle_tree"
       },
-      "locked_text": "The cave is the guild's next raid. You need level 8 and the base first."
+      "locked_text": "The cave is the guild's next raid. You need level 8 and the base first.",
+      "pos": [
+        8,
+        2
+      ]
     },
     "web_heart": {
       "name": "The Web's Heart",
@@ -1901,6 +1989,10 @@
           "respawn_turns": 60,
           "rarity": "epic"
         }
+      ],
+      "pos": [
+        8,
+        1
       ]
     },
     "eagle_camp": {
@@ -1986,6 +2078,10 @@
             "magic_core": "superior_magic_core"
           }
         }
+      ],
+      "pos": [
+        7,
+        4
       ]
     }
   },

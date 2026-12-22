@@ -48,6 +48,20 @@
   table.skills th { width:auto; }
   .abil td { text-align:center; border:1px solid var(--line); }
   button.plus { padding:0 8px; }
+  #mapBox { overflow:auto; max-height:65vh; border:1px solid var(--line); border-radius:8px; background:#14110d; }
+  #mapBox svg { display:block; }
+  .path { stroke:var(--line); stroke-width:3; } .path.near { stroke:var(--gold); }
+  .place circle.safe { fill:#35532c; stroke:var(--green); stroke-width:2; }
+  .place circle.danger { fill:#4d251f; stroke:var(--red); stroke-width:2; }
+  .place circle.unseen { fill:var(--panel); stroke-dasharray:4 3; }
+  .place.go { cursor:pointer; } .place.go:hover circle { stroke:var(--gold); }
+  circle.pulse { fill:none; stroke:var(--gold); stroke-width:2; animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.2; } }
+  .you-pointer { fill:var(--gold); }
+  .name { fill:var(--ink); font-size:11px; text-anchor:middle; } .name.here { fill:var(--gold); font-weight:bold; }
+  .mark { font-weight:bold; font-size:14px; fill:var(--ink); }
+  .mark.offer { fill:var(--gold); color:var(--gold); } .mark.done { fill:var(--green); color:var(--green); }
+  .mark.target, .mark.boss { fill:var(--red); color:var(--red); } .mark.shop { fill:var(--blue); color:var(--blue); }
   .thinking { color:var(--dim); font-style:italic; }
   @media (max-width: 800px) {
     #mobileTabs { display:flex; }
@@ -130,7 +144,7 @@ const VIEWS = {
     ${I.items.length ? "<table>" + I.items.map(i => `<tr><td><b>${esc(i.name)}</b>${i.count > 1 ? " x" + i.count : ""}${i.usable ? " ⚕" : ""}<br><span class="note">${esc(i.text)}</span></td><td>${i.weight} lb</td></tr>`).join("") + "</table>" : '<p class="note">You carry nothing.</p>'}
     <h2>Lying here</h2>${I.ground.length ? I.ground.map(x => `<span class="tag">${esc(x)}</span>`).join("") : '<p class="note">Nothing.</p>'}`;
   },
-  "Map": () => `<h2>Places</h2><p class="note">Only places you have seen or can reach from here.</p><table>${S.map.map(m => `<tr><td class="${m.here ? "here" : ""}">${m.here ? "▶ " : ""}${esc(m.name)}</td><td>${m.safe ? "safe" : "danger"}</td><td>${m.here ? "you are here" : m.locked ? "locked for now" : m.exit ? "path from here" : m.visited ? "visited" : ""}</td></tr>`).join("")}</table>`,
+  "Map": () => drawMap(),
   "Quests": () => `<h2>Allies</h2>${S.allies.length ? "<table>" + S.allies.map(a => `<tr><td><b>${esc(a.name)}</b><br><span class="note">${esc(a.text)}</span>${a.abilities.map(x => `<br><span class="note">✦ ${esc(x)}</span>`).join("")}${a.later.length ? `<br><span class="note">Later: ${a.later.map(esc).join(", ")}</span>` : ""}</td></tr>`).join("") + "</table>" : '<p class="note">No allies yet. Talk to people and ask what they need.</p>'}
     <h2>Quests</h2>${S.quest_log.length ? "<table>" + S.quest_log.map(q => `<tr><td><b>${esc(q.name)}</b>${q.status === "done" ? " ✓" : q.ready ? " (ready: go back to " + esc(q.giver) + ")" : ""}<br><span class="note">${esc(q.giver)}: ${esc(q.text)}</span>${q.goals.map(g => `<br><span class="note">• ${esc(g)}</span>`).join("")}</td></tr>`).join("") + "</table>" : '<p class="note">None yet. When someone asks you for something, tell the game master you accept.</p>'}`,
   "Lorebook": () => {
@@ -146,11 +160,52 @@ const VIEWS = {
 };
 let trainMsg = "", noteMsg = "", raiseMsg = "", featMsg = "", stepMsg = "", fuseMsg = "", adaptMsg = "";
 
+// ---- The map: each known place is a dot on a grid, paths are lines, markers say what is there.
+function drawMap() {
+  const W = 112, H = 88, M = S.map, xs = M.map(m => m.pos[0]), ys = M.map(m => m.pos[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), by = Object.fromEntries(M.map(m => [m.id, m]));
+  const X = m => (m.pos[0] - x0) * W + W / 2, Y = m => (m.pos[1] - y0) * H + 40;
+  const width = (Math.max(...xs) - x0 + 1) * W, height = (Math.max(...ys) - y0 + 1) * H + 20;
+  const drawn = new Set();
+  let lines = "", dots = "";
+  M.forEach(m => m.links.forEach(id => {
+    const n = by[id], key = [m.id, id].sort().join();
+    if (!n || drawn.has(key)) return;
+    drawn.add(key);
+    lines += `<line x1="${X(m)}" y1="${Y(m)}" x2="${X(n)}" y2="${Y(n)}" class="path${m.here || n.here ? " near" : ""}"/>`;
+  }));
+  M.forEach(m => {
+    const q = m.quests, x = X(m), y = Y(m);
+    const marks = [q.turn_in ? ["?", "done"] : q.offer ? ["!", "offer"] : null, q.target ? ["★", "target"] : null,
+                   m.boss ? ["☠", "boss"] : null, m.players ? ["⚔", "boss"] : null, m.shop ? ["$", "shop"] : null,
+                   m.locked ? ["🔒", ""] : null].filter(Boolean);
+    const words = [m.name, m.safe ? "safe" : "danger", m.here ? "you are here" : m.exit ? "click to go" : ""]
+      .concat((q.turn_in || []).map(n => "Turn in: " + n), (q.offer || []).map(n => "Quest offered: " + n), (q.target || []).map(n => "Quest goal: " + n))
+      .filter(Boolean).join("\n");
+    const short = m.name.length > 18 ? m.name.slice(0, 17) + "…" : m.name;
+    dots += `<g class="place${m.exit ? " go" : ""}" data-go="${m.exit ? esc(m.id) : ""}"><title>${esc(words)}</title>
+      <circle cx="${x}" cy="${y}" r="14" class="${m.safe ? "safe" : "danger"}${m.visited ? "" : " unseen"}"/>
+      ${m.here ? `<circle cx="${x}" cy="${y}" r="19" class="pulse"/><path d="M${x} ${y - 16} l-9 -17 h18 z" class="you-pointer"/>` : ""}
+      ${marks.map((k, i) => `<text x="${x + 17}" y="${y - 6 + i * 14}" class="mark ${k[1]}">${k[0]}</text>`).join("")}
+      <text x="${x}" y="${y + 30}" class="name${m.here ? " here" : ""}">${esc(short)}</text></g>`;
+  });
+  return `<h2>Map</h2><p class="note">▼ you · <span class="mark offer">!</span> quest offered · <span class="mark done">?</span> turn in · <span class="mark target">★</span> quest goal · <span class="mark shop">$</span> shop · ☠ boss · ⚔ hunters · 🔒 locked. Green is safe, red is dangerous, dashed is not visited yet. Click a neighbouring place to walk there.</p>
+    <div id="mapBox"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${lines}${dots}</svg></div>`;
+}
+function centerMap() {                                   // keep your pointer in view
+  const box = document.getElementById("mapBox"), me = box && box.querySelector(".you-pointer");
+  if (!me) return;
+  const a = me.getBoundingClientRect(), b = box.getBoundingClientRect();
+  box.scrollLeft += a.left - b.left - b.width / 2;
+  box.scrollTop += a.top - b.top - b.height / 2;
+}
+
 function render() {
   document.getElementById("title").textContent = S.title;
   document.getElementById("mini").textContent = S.status_line;
   document.getElementById("tabs").innerHTML = TABS.map(t => `<button class="${t === tab ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
   document.getElementById("sheet").innerHTML = VIEWS[tab]();
+  if (tab === "Map") centerMap();
   const chat = document.getElementById("chat");
   chat.innerHTML = (S.chat.length ? "" : '<p class="note">Type what Halon does, in your own words. Try: "I wake up in the pool. Where am I?"</p>') +
     S.chat.map(c => c.role === "user" ? `<div class="msg you">${esc(c.text)}</div>` :
@@ -222,6 +277,12 @@ document.getElementById("newBox").onclick = async e => {
 };
 
 document.getElementById("sheet").onclick = async e => {
+  const spot = e.target.closest && e.target.closest("[data-go]");
+  if (spot && spot.dataset.go) {
+    const m = S.map.find(p => p.id === spot.dataset.go);
+    playTurn(S.manual ? "move " + m.id : "I go to " + m.name + ".");
+    return;
+  }
   const formChoice = e.target.dataset && e.target.dataset.form;
   if (((e.target.dataset && e.target.dataset.step) || formChoice) && !busy) {
     const st = e.target.dataset.step;

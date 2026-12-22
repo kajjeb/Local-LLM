@@ -80,6 +80,7 @@ def turn_facts(results):
     for r in results:
         damage = {v for k, v in r.items() if k in ("you_hit_for", "enemy_hit_you_for", "ally_hit_for")}
         damage |= {a["hit_for"] for a in r.get("ally_attacks", []) if "hit_for" in a}
+        damage |= {a["enemy_hit_you_for"] for a in r.get("pack_attacks", []) if "enemy_hit_you_for" in a}
         damage |= {a["damage"] for a in r.get("ally_abilities", []) if "damage" in a}
         heals = {a["healed"] for a in r.get("ally_abilities", []) if "healed" in a}
         damage = {int(str(v).split()[0]) for v in damage}       # "8 (natural 20...)" -> 8

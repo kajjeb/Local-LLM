@@ -43,7 +43,14 @@ def theme_ranks(p):
     return out
 
 
-def generated_step(level):
+# What a later step is called and adds, by your strongest theme (our design).
+FLAVOR = {"tank": (["Worldshell", "Mountain Heart", "Unbroken"], {"natural_armor": 1}, "natural armor +1"),
+          "hunter": (["Endless Hunger", "Star Fang", "Silent End"], {"attack_bonus": 1}, "attack +1"),
+          "healer": (["Spring Tide", "Undying Bloom", "Wellspring"], {"regen_bonus": 2}, "regeneration +2"),
+          "devourer": (["Great Maw", "Devouring Sky", "All-Eater"], {"absorb_bonus": 10}, "absorbing gives 10 more Bio-Mass")}
+
+
+def generated_step(level, theme=None):
     """A step that is not in the world file: price x10 per step, harder save, bigger gains.
     Like the book, in two phases: race (the hardware) and class (the software)."""
     n = step_number(level)
@@ -51,7 +58,13 @@ def generated_step(level):
     cls = {"name": "Mythical Class Evolution " + ROMAN.get(n, str(n)),
            "text": "Absorbing gives 50% more again, Traits Extraction +5%, one more adaptation slot.",
            "effect": {"absorb_pct": 50, "offer_slots": 1, "free_rank_chance": 5}}
-    return {"name": "Mythical Step " + ROMAN.get(n, str(n)),
+    name = "Mythical Step " + ROMAN.get(n, str(n))
+    if theme:
+        epithets, extra, says = FLAVOR[theme]
+        epithet = epithets[(n - 3) % len(epithets)]
+        name += f": {epithet}"
+        race = {"name": race["name"], "text": f"{race['text']} The {epithet} form: {says}.", "effect": race["effect"] | extra}
+    return {"name": name,
             "text": f"Another change of kind. Race: {race['text']} Class: {cls['text']}",
             "cost": 10 ** (n + 2),
             "difficulty": {2: "formidable", 3: "heroic"}.get(n, "nearly impossible"),

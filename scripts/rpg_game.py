@@ -29,7 +29,8 @@ import rpg_lorebook as lore
 import rpg_adapt as adapt
 import rpg_paths as paths     # long-term memory: summaries + lorebook cards
 import rpg_quests as quests
-import rpg_shop as shop   # quests, allies (Lisa), locked places
+import rpg_shop as shop
+import rpg_frontier as frontier   # quests, allies (Lisa), locked places
 
 HERE = pathlib.Path(__file__).parent
 WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
@@ -103,6 +104,7 @@ def add_new_world(state):
         state.setdefault("ground", {}).setdefault(place, list(loc.get("items", [])))
     state.setdefault("quests", {})
     state["player"].setdefault("allies", [])
+    frontier.apply(state)
 
 
 def save_game(state):
@@ -180,6 +182,7 @@ def enemy_here(state, target, want="alive"):
 
 def t_look(state):
     p = state["player"]
+    opened = frontier.check(state)
     refresh_respawns(state, p["location"])
     loc = state["world"]["locations"][p["location"]]
     names = state["world"]["locations"]
@@ -190,8 +193,10 @@ def t_look(state):
             foes.append({"id": e["id"], "name": e["name"],
                          "state": "alive" if live["hp"] > 0 else "defeated, can be absorbed"}
                         | ({"rarity": e["rarity"]} if e.get("rarity", "common") != "common" else {})
-                        | ({"player": True} if e.get("player") else {}))
-    return {"place": loc["name"], "description": loc["text"], "safe": loc["safe"],
+                        | ({"player": True} if e.get("player") else {})
+                        | ({"pack": True} if e.get("pack") else {}))
+    news = {"new_land": f"The frontier is open: a road leads from the Thalendor Gate to the {opened}"} if opened else {}
+    return news | {"place": loc["name"], "description": loc["text"], "safe": loc["safe"],
             "exits": {x: names[x]["name"] for x in loc["exits"]},
             "creatures": foes, "people": loc.get("npcs", []),
             "quests": quests.here(state), "shop": shop.look(state),
@@ -237,6 +242,9 @@ def t_move(state, to):
     quests.record(state, "visit", dest)
     refresh_respawns(state, dest)
     log(state, f"moved to {state['world']['locations'][dest]['name']}")
+    seen = state.setdefault("visited", [p["location"]])        # for the map (the log only keeps recent lines)
+    if dest not in seen:
+        seen.append(dest)
     return {"moved_to": state["world"]["locations"][dest]["name"]} | t_look(state)
 
 
@@ -248,12 +256,31 @@ def confirm_crit(bonus, ac):
     return ok, f"confirm d20={d} {bonus:+d} = {d + bonus} vs AC {ac}: " + ("CRITICAL" if ok else "not confirmed")
 
 
-def enemy_strikes(state, e, out):
+def pack_strikes(state, e, out):
+    """Creatures of one pack fight together: after your blow the others bite too (at most two,
+    so a fight stays readable). Regeneration is paid once per round, by the creature you fight."""
+    place = state["player"]["location"]
+    mates = [o for o in state["world"]["locations"][place]["enemies"]
+             if e.get("pack") and o.get("pack") == e["pack"] and o["id"] != e["id"]
+             and state["enemies"][place][o["id"]]["hp"] > 0]
+    for o in mates[:2]:
+        if "you_died" in out or state["player"]["location"] != place:
+            break
+        res = {"ally_guard": out.get("ally_guard", 0)}
+        enemy_strikes(state, o, res, regen_on=False)
+        res.pop("ally_guard")
+        out.setdefault("pack_attacks", []).append({"who": o["name"]} | res)
+        if "you_died" in res:
+            out["you_died"] = res["you_died"]
+
+
+def enemy_strikes(state, e, out, regen_on=True):
     """The enemy's answer after your action (an attack or a heal): one swing at you, then your
     Bio-Mass Regeneration (if you evolved it) pays its upkeep. Fills `out`, may kill you."""
     p = state["player"]
     d = random.randint(1, 20)                                 # the enemy strikes back
-    ac = R.ac(p) + p.get("vs_ac", {}).get(e["id"], 0) + out.get("ally_guard", 0)   # adaptation, ally ability
+    ac = (R.ac(p) + p.get("vs_ac", {}).get(e["id"], 0) + out.get("ally_guard", 0)   # adaptation, ally ability,
+          + (p.get("ally_ward", 0) if p.get("allies") else 0))                      # group buff
     out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {ac}"
     if d != 1 and (d == 20 or d + e["attack"] >= ac):
         _, dmg = roll(e["damage"])
@@ -268,7 +295,7 @@ def enemy_strikes(state, e, out):
     else:
         out["enemy_missed"] = True
     log(state, f"fought {e['name']}, your HP {p['hp']}")
-    if p["hp"] > 0:
+    if p["hp"] > 0 and regen_on:
         regen = regen_round(state)
         if regen:
             out |= regen
@@ -367,12 +394,15 @@ def t_attack(state, target):
             p["coins"] = p.get("coins", 0) + e["coins"]
             out["coins_found"] = shop.money(e["coins"])
         live["down_turn"] = state["turn"]                       # the respawn clock
+        if e.get("kind") == "sovereign":                        # the end of the known notes
+            state["frontier_open"] = True
         loot = e.get("loot", [])
         if loot:                                              # it drops where it fell: pick it up
             state["ground"][p["location"]].extend(loot)
             out["loot_dropped"] = [state["world"]["items"][i]["name"] for i in loot]
         log(state, f"defeated {e['name']} (+{gained} XP)")
         out |= level_up(state)
+        pack_strikes(state, e, out)
         return out | {"you": status(state)}
     out["enemy_hp_left"] = live["hp"]
     if out.get("enemy_dazed"):                                # an ally's ability: it loses this strike
@@ -380,6 +410,7 @@ def t_attack(state, target):
         log(state, f"fought {e['name']}, it lost its strike")
     else:
         enemy_strikes(state, e, out)
+    pack_strikes(state, e, out)
     return out | {"you": status(state)}
 
 
@@ -609,8 +640,14 @@ def t_evolve(state, name):
 
 
 def step_def(state, level):
-    """A Mythical Step: from the world file (11, 21) or made by code (31, 41...)."""
-    return state["world"]["class_steps"].get(str(level)) or paths.generated_step(level)
+    """A Mythical Step: from the world file (11, 21) or made by code (31, 41...), named and
+    flavoured by the theme you hold the most ranks in (kept once you have taken it)."""
+    if str(level) in state["world"]["class_steps"]:
+        return state["world"]["class_steps"][str(level)]
+    p = state["player"]
+    ranks = paths.theme_ranks(p)
+    theme = p.get("step_themes", {}).get(str(level)) or max(paths.ORDER, key=lambda t: ranks[t])
+    return paths.generated_step(level, theme)
 
 
 def step_forms(state, level):
@@ -724,6 +761,9 @@ def take_class_step(state, form=""):
         return {"step": s["name"], "success": False, "fortitude_save": chk["roll"], "lost_bio_mass": lost,
                 "note": "nothing was paid; rest in a safe place, then try again"}
     p["biomass"] -= s["cost"]
+    if str(s["level"]) not in state["world"]["class_steps"]:
+        ranks = paths.theme_ranks(p)
+        p.setdefault("step_themes", {})[str(s["level"])] = max(paths.ORDER, key=lambda t: ranks[t])
     p.setdefault("steps_taken", []).append(s["level"])
     R.apply_effect(p, step_data["effect"])
     p["traits"].append({"name": s["name"], "text": s["text"]})
@@ -822,6 +862,17 @@ def t_use_item(state, item):
     use = items[i].get("use")
     if not use:
         return {"error": f"{items[i]['name']} can't be used (it is just something to carry or give away)"}
+    if "charm" in use:                                    # a magic item: taken into the body, once each
+        if i in p.setdefault("charms_used", []):
+            return {"error": f"your body already holds a {items[i]['name']}: a second one adds nothing (you can sell it)"}
+        p["charms_used"].append(i)
+        R.apply_effect(p, use["charm"])
+        p["inventory"][i] -= 1
+        if p["inventory"][i] <= 0:
+            del p["inventory"][i]
+        refresh_load(state)
+        log(state, f"took in the {items[i]['name']}")
+        return {"used": items[i]["name"], "healed": 0, "gains": items[i]["text"], "you": status(state)}
     if "biomass" in use:                                  # a Mana Stone: Bio-Mass instead of HP
         p["biomass"] += use["biomass"]
         p["inventory"][i] -= 1
@@ -905,8 +956,12 @@ def t_shop(state, action="list", item="", count="1"):
 
 
 def t_quest(state, action, quest=""):
-    return quests.t_quest(state, action, quest, log=log, level_up=level_up,
-                          give_evolution=lambda key, out: give_evolution(state, key, out))
+    out = quests.t_quest(state, action, quest, log=log, level_up=level_up,
+                         give_evolution=lambda key, out: give_evolution(state, key, out))
+    if "quest_done" in out:
+        qid = next(k for k, q in state["world"]["quests"].items() if q["name"] == out["quest_done"])
+        frontier.after_quest(state, qid, out, give_evolution=give_evolution, add_rank=add_rank)
+    return out
 
 
 TOOL_FUNCS = {"shop": t_shop, "quest": t_quest, "look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
@@ -997,6 +1052,12 @@ def system_prompt(state, lore_text=""):
 REPORT_MARK = "\u2694 "       # every report line starts with this sign
 
 
+def pack_lines(r):
+    return [f"  Pack {a['who']}: {a['enemy_attack']} -> " +
+            (f"HIT you for {a['enemy_hit_you_for']} damage" if "enemy_hit_you_for" in a else "MISS")
+            for a in r.get("pack_attacks", [])]
+
+
 def dice_report(calls):
     """calls: [(tool name, args, result), ...] from one turn -> the report text ("" if none)."""
     lines = []
@@ -1025,10 +1086,12 @@ def dice_report(calls):
                              (", +1 feat to choose" if "new_feat" in r else ""))
                 if "coins_found" in r:
                     lines.append(f"  Coins: +{r['coins_found']}")
+                lines.extend(pack_lines(r))
                 if "loot_dropped" in r:
                     lines.append(f"  Loot dropped: {', '.join(r['loot_dropped'])} (pick it up)")
                 continue
             lines.append(f"  Enemy HP left: {r['enemy_hp_left']}")
+            lines.extend(pack_lines(r))
             if r.get("enemy_lost_its_strike"):
                 lines.append("  Enemy: loses its strike (ally ability)")
                 continue
@@ -1050,7 +1113,9 @@ def dice_report(calls):
                 (f", +{r['coins_gained']}" if "coins_gained" in r else "") +
                 (f", {r['ally_joined']} joins you" if "ally_joined" in r else "") +
                 (f", received {', '.join(r['items_received'])}" if "items_received" in r else "") +
-                (f", LEVEL UP to {r['level_up']}" if "level_up" in r else "")))
+                (f", LEVEL UP to {r['level_up']}" if "level_up" in r else "") +
+                "".join(f"\n  {r[k]}" for k in ("free_rank", "core_upgrade", "ally_learned", "new_land") if k in r) +
+                (f"\n  New evolution: {r['new_evolution']}" if "new_evolution" in r else "")))
         elif name in ("pickup", "drop", "use_item", "inventory"):
             lines.append(f"{REPORT_MARK}{name.replace('_', ' ').title()} {args.get('item', '')}: " + (
                 r["error"] if "error" in r else

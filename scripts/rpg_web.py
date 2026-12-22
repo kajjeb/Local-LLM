@@ -27,6 +27,7 @@ The page (rpg_web.html) asks this server for two things:
 import argparse, hmac, http.cookies, http.server, ipaddress, json, pathlib, random, secrets, socket
 import urllib.parse
 import rpg_game as game
+import rpg_map
 import rpg_rules as R
 import rpg_lorebook as lore
 
@@ -102,13 +103,7 @@ def sheet(state):
                          "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] + (" (our design, not in the book)" if q.get("ours") else "") for r, q in v.get("qualitative", {}).items()},
                          "owned": p["evolutions"].count(k) > 0}
                        for k, v in w["evolutions"].items() if not game.hidden(v) or p["evolutions"].count(k)],
-        "map": [m for m in (
-                {"id": k, "name": v["name"], "safe": v["safe"], "here": k == here,
-                 "exit": k in w["locations"][here]["exits"],
-                 "locked": bool(game.quests.place_locked(state, k)),
-                 "visited": k == here or any(f"moved to {v['name']}" in l for l in state["log"])}
-                for k, v in w["locations"].items())
-                if m["here"] or m["exit"] or m["visited"]],            # no spoilers: only places you know
+        "map": rpg_map.places(state),                         # only places you know: no spoilers
         "quest_log": [{"id": k, "name": q["name"], "giver": q["giver"],
                        "status": state["quests"][k]["status"],
                        "goals": game.quests.goals_text(state, k) if state["quests"][k]["status"] == "active" else [],
