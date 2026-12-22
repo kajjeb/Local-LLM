@@ -681,7 +681,6 @@
           "damage": "1d4",
           "biomass": 4,
           "xp": 100,
-          "respawns": true,
           "trait": {
             "name": "Ant Grip",
             "text": "Climb +2",
@@ -692,7 +691,9 @@
           "loot": [
             "ant_mandible"
           ],
-          "evolution": "reinforced_exoskeleton"
+          "evolution": "reinforced_exoskeleton",
+          "level": 1,
+          "respawn_turns": 5
         }
       ]
     },
@@ -724,7 +725,9 @@
           "loot": [
             "wolf_pelt"
           ],
-          "evolution": "pack_instinct"
+          "evolution": "pack_instinct",
+          "level": 2,
+          "respawn_turns": 5
         }
       ]
     },
@@ -772,7 +775,9 @@
           "loot": [
             "bear_claw"
           ],
-          "evolution": "body_density"
+          "evolution": "body_density",
+          "level": 4,
+          "respawn_turns": 12
         }
       ]
     },
@@ -804,7 +809,9 @@
               "skill:Search": 2
             }
           },
-          "evolution": "hemolymphatic_tissue"
+          "evolution": "hemolymphatic_tissue",
+          "level": 2,
+          "respawn_turns": 5
         },
         {
           "id": "goblin_tracker",
@@ -819,7 +826,9 @@
           "loot": [
             "goblin_mana_stone"
           ],
-          "evolution": "hemolymphatic_tissue"
+          "evolution": "hemolymphatic_tissue",
+          "level": 3,
+          "respawn_turns": 5
         }
       ],
       "items": [
@@ -867,7 +876,9 @@
             "effect": {
               "skill:Hide": 2
             }
-          }
+          },
+          "level": 3,
+          "respawn_turns": 5
         }
       ]
     },
@@ -899,7 +910,9 @@
           },
           "loot": [
             "serpent_gland"
-          ]
+          ],
+          "level": 3,
+          "respawn_turns": 5
         },
         {
           "id": "shadow_serpent_2",
@@ -921,7 +934,9 @@
           },
           "loot": [
             "serpent_gland"
-          ]
+          ],
+          "level": 3,
+          "respawn_turns": 5
         },
         {
           "id": "elite_serpent",
@@ -942,7 +957,9 @@
           "loot": [
             "serpent_gland",
             "mana_stone"
-          ]
+          ],
+          "level": 5,
+          "respawn_turns": 20
         }
       ],
       "requires": {
@@ -971,7 +988,9 @@
           "kind": "swamp_slug",
           "loot": [
             "slug_venom_sac"
-          ]
+          ],
+          "level": 4,
+          "respawn_turns": 5
         },
         {
           "id": "swamp_slug_2",
@@ -985,7 +1004,9 @@
           "kind": "swamp_slug",
           "loot": [
             "slug_venom_sac"
-          ]
+          ],
+          "level": 4,
+          "respawn_turns": 5
         }
       ]
     },
@@ -1006,7 +1027,9 @@
           "damage": "1d6+1",
           "biomass": 16,
           "xp": 500,
-          "kind": "kroak_warrior"
+          "kind": "kroak_warrior",
+          "level": 4,
+          "respawn_turns": 5
         },
         {
           "id": "kroak_warrior_2",
@@ -1017,7 +1040,9 @@
           "damage": "1d6+1",
           "biomass": 16,
           "xp": 500,
-          "kind": "kroak_warrior"
+          "kind": "kroak_warrior",
+          "level": 4,
+          "respawn_turns": 5
         }
       ],
       "npcs": [
@@ -1098,7 +1123,9 @@
           "kind": "copper_wolf",
           "loot": [
             "wolf_pelt"
-          ]
+          ],
+          "level": 5,
+          "respawn_turns": 5
         }
       ]
     },
@@ -1120,11 +1147,12 @@
           "biomass": 28,
           "xp": 900,
           "kind": "explosive_rabbit",
-          "respawns": true,
           "loot": [
             "rabbit_foot"
           ],
-          "evolution": "explosive_steps"
+          "evolution": "explosive_steps",
+          "level": 6,
+          "respawn_turns": 5
         },
         {
           "id": "explosive_rabbit_2",
@@ -1136,11 +1164,12 @@
           "biomass": 28,
           "xp": 900,
           "kind": "explosive_rabbit",
-          "respawns": true,
           "loot": [
             "rabbit_foot"
           ],
-          "evolution": "explosive_steps"
+          "evolution": "explosive_steps",
+          "level": 6,
+          "respawn_turns": 5
         },
         {
           "id": "explosive_rabbit_3",
@@ -1152,11 +1181,12 @@
           "biomass": 28,
           "xp": 900,
           "kind": "explosive_rabbit",
-          "respawns": true,
           "loot": [
             "rabbit_foot"
           ],
-          "evolution": "explosive_steps"
+          "evolution": "explosive_steps",
+          "level": 6,
+          "respawn_turns": 5
         }
       ],
       "requires": {
@@ -1201,7 +1231,9 @@
           "kind": "glass_beetle",
           "loot": [
             "beetle_shell"
-          ]
+          ],
+          "level": 7,
+          "respawn_turns": 5
         },
         {
           "id": "glass_beetle_2",
@@ -1215,7 +1247,9 @@
           "kind": "glass_beetle",
           "loot": [
             "beetle_shell"
-          ]
+          ],
+          "level": 7,
+          "respawn_turns": 5
         }
       ]
     },
@@ -1241,7 +1275,9 @@
           "loot": [
             "beetle_shell",
             "mana_stone"
-          ]
+          ],
+          "level": 8,
+          "respawn_turns": 20
         }
       ]
     },
@@ -1266,7 +1302,9 @@
           "loot": [
             "queen_silk"
           ],
-          "evolution": "hive_mother"
+          "evolution": "hive_mother",
+          "level": 10,
+          "respawn_turns": 60
         }
       ]
     },
@@ -1322,7 +1360,9 @@
           "loot": [
             "spider_fang"
           ],
-          "evolution": "magical_weaving"
+          "evolution": "magical_weaving",
+          "level": 11,
+          "respawn_turns": 15
         },
         {
           "id": "weaver_spider_2",
@@ -1345,7 +1385,9 @@
           "loot": [
             "spider_fang"
           ],
-          "evolution": "magical_weaving"
+          "evolution": "magical_weaving",
+          "level": 11,
+          "respawn_turns": 15
         }
       ],
       "requires": {
@@ -1375,7 +1417,9 @@
           "loot": [
             "mana_stone",
             "spider_fang"
-          ]
+          ],
+          "level": 13,
+          "respawn_turns": 60
         }
       ]
     }

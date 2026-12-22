@@ -739,27 +739,36 @@ Tests, no model: `py scripts\\test_rpg_ally_abilities.py` (13 tests, chances set
 
 **Quick check on Eli:** `py scripts\\rpg_game.py --manual --new --xp 1000`, finish Lisa's Test, then fight a few rounds in Wolf Hollow (`attack grey wolf`). Roughly every other round Lisa should add a line like `Lisa's Spirit Fire` or `loses its strike (ally ability)`.
 
-### Rank tuning: compared with the novel (so it stays fun)
+### Enemies keep coming (grinding), and the rank tuning redone with it
 
-What the novel does (ch 3, 9, 80, 118, 204, 262): each rank costs about **1.25x** the last; most effects add about **+10% per level**; **Weaver Mother costs 1.5x** per rank; after 10 ranks the next one is a **qualitative** change (a new trait), not just bigger numbers; and Halon earns Bio-Mass fast enough to reach ranks 16, 36, 42.
+You were right: my first rank maths assumed every creature could be killed **once**, which is why rank 11 looked out of reach. Now **every creature respawns**: a defeated one (absorbed or not) is replaced after a number of game turns (a turn is one thing you do). Ants, wolves and most things come back after **5 turns**, the bear after 12, elites after 20, bosses (the Queen, the Sovereign) after 60, weaver spiders after 15. Items you left on the ground stay. Old saves start the clock when they first see the creature.
 
-What the game did before (step 10): price **x1.5**, every rank adds the full effect. I simulated it:
+To stop ants from levelling you forever, **XP shrinks when a creature is far below you** (3.5 does this too): up to 2 levels below you full XP, 3-4 below half, 5-6 a quarter, 7+ a tenth. Every creature now has a level in the world file. Bio-Mass is not reduced, so grinding stays worth it for evolutions. The result says `xp_note: reduced` when it happens.
 
-| | x1.5 (before) | x1.25 (now) |
-|---|---|---|
-| Total Bio-Mass to reach rank 5 / 10 / 11 / 20 (base price 8) | 106 / 908 / 1,369 / 53,189 | **67 / 268 / 343 / 2,745** |
-| Bio-Mass in the whole world, one clear (creatures + quests) | about 850 | about 1,430 (creatures now give **x2**) |
+**What the novel does** (ch 3, 9, 80, 118, 204, 262): each rank about **x1.25**, most effects about **+10% per level**, Weaver Mother **x1.5**, and after rank 10 a new **trait** instead of bigger numbers. Halon grinds all day and reaches ranks 16, 36, 42.
 
-Two problems showed up. First, at x1.5 **rank 11 (the first new trait) was out of reach**: the whole world did not give enough Bio-Mass, so the rank-11 and rank-21 traits would never appear. Second, with full effect on every rank the numbers would explode once they were reachable (Hardened Membrane +2 AC per rank means +20 AC at rank 10, so nothing could ever hit you). What I changed (all in one place in `rpg_game.py` so it is easy to undo):
+**What the game does now:**
 
-1. **Price x1.25 per rank** like the novel (8, 10, 13, 16, 20, 24, 31, 38...). **Weaver Mother stays x1.5**, as in ch 118.
-2. **Soft cap on the effect:** ranks 1-3 give the full effect, ranks 4-10 half, ranks 11-20 a quarter, ranks 21+ a tenth. So rank 10 is worth 6.5 full ranks, rank 20 is 9, rank 30 is 10. Ranks past 10 are mostly about the **new traits at 11 and 21**, like the book. The evolve result now says `this_rank_adds` and `rank_scaling` so the story is right. Biomass Healing and Regeneration use the same cap.
-3. **Hardened Membrane and Armored Core give +1 AC per rank** (was +2), and natural armor is **capped at +10** in total (3.5 has a similar cap), so AC can't run away.
-4. **Creatures give twice the Bio-Mass**, so a long game can afford rank 11 (343 Bio-Mass for a base-8 evolution) by the Beetle Tree, and rank 21 (3,439) is a real end-game goal.
+1. **Price x1.3 per rank** (8, 10, 14, 18, 23, 30, 39, 50 ...): a bit steeper than the novel because here the supply is endless. Weaver Mother stays x1.5. Total to reach rank 5 / 10 / 11 / 21 for a base-8 evolution: **73 / 342 / 452 / 6,561** Bio-Mass (x1.5 would have been 106 / 908 / 1,369 / 79,791).
+2. **Soft cap on effects:** ranks 1-3 full effect, 4-10 half, 11-20 a quarter, 21+ a tenth (rank 10 is worth 6.5 full ranks, rank 20 is 9). Later ranks are mostly about the **new traits at 11 and 21**, like the book. Healing and Regeneration use the same cap.
+3. **Hardened Membrane and Armored Core: +1 AC per rank** (was +2), and natural armor is **capped at +10** in total (3.5 has a similar cap).
+4. **Creatures give twice the Bio-Mass** (the step 17 doubling stays).
 
-Not changed: the Mythical Step prices (1,000 at level 11, 10,000 at 21), skill prices, and the Bio-Mass quest rewards.
+**How long is the grind?** My estimate (a player with an ally deals about 3 + 1.2 x level damage per round; one fight plus the absorb is about 4-5 turns; counted per turn, with the creature's respawn time as the limit):
 
-Tests: `test_rpg_evolve.py` now has 16 tests (prices, soft cap, totals match the weights up to rank 30, the armor cap, Weaver Mother 1.5x). **Your call:** if x1.25 feels too cheap, set `PRICE_GROWTH = 1.35` in `rpg_game.py` (rank 11 then costs 598); if creatures feel too generous, change the x2 in the world file. Test on Eli with `--bio 400` and `evolve hardened_membrane` several times: the result shows the price and `this_rank_adds` shrinking after rank 3.
+| Where | Bio-Mass per turn | Turns to rank 11 (452) | Turns to rank 21 (6,561) |
+|---|---|---|---|
+| Wolf Hollow (one wolf, 5-turn respawn) | about 2.4 | about 190 | about 2,700 |
+| Clover Meadow (3 rabbits) | about 7 | about 65 | about 940 |
+| Beetle Tree floors (beetles + elite) | about 8-12 | about 40-55 | about 550-800 |
+| Queen's Chamber (boss, 60-turn respawn) | about 2.7 (160 Bio per 60 turns) | | |
+| Web's Heart (Sovereign, 60 turns) | about 5 | | |
+
+So rank 11 of an evolution is **an evening's goal in the middle game**, rank 21 is **a real end-game grind**, rank 30 (69,838) is for the very patient. If it feels too fast or slow: `PRICE_GROWTH` in `rpg_game.py` (1.25 is the novel, 1.35 is slower), the `respawn_turns` of a creature in the world file, or the Bio-Mass of a creature.
+
+Not changed: Mythical Step prices (1,000 at level 11, 10,000 at 21), skill prices, quest rewards.
+
+Tests: `py scripts\\test_rpg_respawn.py` (9 tests: respawn timing, old saves, bosses wait longer, XP falloff) and `test_rpg_evolve.py` (16: prices, soft cap, totals match the weights up to rank 30, armor cap). **Test on Eli:** `py scripts\\rpg_game.py --manual --new`, kill and absorb the ant, wait 5 turns (`look` a few times), the ant is back. `evolve` shows `this_rank_adds` shrinking after rank 3.
 
 ### What this step leaves out on purpose
 

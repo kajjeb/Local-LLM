@@ -179,6 +179,7 @@ def enemy_here(state, target, want="alive"):
 
 def t_look(state):
     p = state["player"]
+    refresh_respawns(state, p["location"])
     loc = state["world"]["locations"][p["location"]]
     names = state["world"]["locations"]
     foes = []
@@ -195,6 +196,28 @@ def t_look(state):
             "you": status(state)}
 
 
+def refresh_respawns(state, place):
+    """Enemies keep coming (grinding is part of the game, as in the novel): a defeated creature is
+    replaced after its "respawn_turns" game turns (default 5; elites 20, bosses 60).
+    Loot you left on the ground stays. Called when you arrive, look or fight."""
+    now = state["turn"]
+    for e in state["world"]["locations"][place]["enemies"]:
+        live = state["enemies"][place][e["id"]]
+        if live["hp"] > 0 and not live["absorbed"]:
+            continue
+        down = live.setdefault("down_turn", now)               # old saves: the clock starts when first seen
+        if now - down >= e.get("respawn_turns", 5) or (live["absorbed"] and e.get("respawns")):
+            live.update(hp=e["hp"], absorbed=False)
+            live.pop("down_turn", None)
+
+
+def xp_for_kill(p, e):
+    """XP shrinks when the creature is far below you (3.5 does the same), so ants can't level you forever:
+    up to 2 levels below you: full, 3-4 below: half, 5-6: a quarter, 7+: a tenth. Bio-Mass is not reduced."""
+    gap = p["level"] - e.get("level", p["level"])
+    return e["xp"] if gap <= 2 else e["xp"] // 2 if gap <= 4 else e["xp"] // 4 if gap <= 6 else e["xp"] // 10
+
+
 def t_move(state, to):
     p = state["player"]
     loc = state["world"]["locations"][p["location"]]
@@ -207,10 +230,7 @@ def t_move(state, to):
         return {"error": shut}
     p["location"] = dest
     quests.record(state, "visit", dest)
-    for e in state["world"]["locations"][dest]["enemies"]:   # ants come back, bosses don't
-        live = state["enemies"][dest][e["id"]]
-        if e.get("respawns") and live["absorbed"]:
-            live.update(hp=e["hp"], absorbed=False)
+    refresh_respawns(state, dest)
     log(state, f"moved to {state['world']['locations'][dest]['name']}")
     return {"moved_to": state["world"]["locations"][dest]["name"]} | t_look(state)
 
@@ -304,6 +324,7 @@ def t_biomass_heal(state, amount):
 def t_attack(state, target):
     """One round of melee, 3.5 style: d20 + attack bonus vs AC. Natural 20 always hits and
     is a threat: a confirmation roll makes it a critical hit (double damage); natural 1 always misses."""
+    refresh_respawns(state, state["player"]["location"])
     found = enemy_here(state, target)
     if not found:
         return {"error": f"no '{target}' here"}
@@ -330,13 +351,17 @@ def t_attack(state, target):
     if live["hp"] <= 0:
         out["enemy"] = f"{e['name']} is defeated; you can absorb it"
         quests.record(state, "kill", e.get("kind", e["id"]))
-        p["xp"] += e["xp"]
-        out["xp_gained"] = e["xp"]
+        gained = xp_for_kill(p, e)
+        p["xp"] += gained
+        out["xp_gained"] = gained
+        if gained < e["xp"]:
+            out["xp_note"] = "reduced: this creature is far below your level"
+        live["down_turn"] = state["turn"]                       # the respawn clock
         loot = e.get("loot", [])
         if loot:                                              # it drops where it fell: pick it up
             state["ground"][p["location"]].extend(loot)
             out["loot_dropped"] = [state["world"]["items"][i]["name"] for i in loot]
-        log(state, f"defeated {e['name']} (+{e['xp']} XP)")
+        log(state, f"defeated {e['name']} (+{gained} XP)")
         out |= level_up(state)
         return out | {"you": status(state)}
     out["enemy_hp_left"] = live["hp"]
@@ -408,8 +433,8 @@ def t_absorb(state, target):
     return out | {"you": status(state)}
 
 
-PRICE_GROWTH = 1.25  # each rank costs 1.25x the one before, like the novel (ch 3, 9). An evolution may set its own
-                     # "growth": Weaver Mother uses 1.5 (ch 118). Was 1.5 for all until step 17.
+PRICE_GROWTH = 1.3   # each rank costs 1.3x the one before. The novel says about 1.25 (ch 3, 9) but Halon earns Bio-Mass
+                     # far faster; ours is grind-based, so 1.3. An evolution may set its own "growth": Weaver Mother 1.5 (ch 118).
 # Each rank gives LESS than the one before (soft cap, so no single evolution runs away):
 # ranks 1-3 full effect, ranks 4-10 half, ranks 11-20 a quarter, ranks 21+ a tenth.
 # The novel does the same in spirit: after rank 10 the growth is a new trait (rank 11), not just bigger numbers.
