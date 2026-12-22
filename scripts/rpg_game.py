@@ -433,8 +433,8 @@ def t_absorb(state, target):
     return out | {"you": status(state)}
 
 
-PRICE_GROWTH = 1.3   # each rank costs 1.3x the one before. The novel says about 1.25 (ch 3, 9) but Halon earns Bio-Mass
-                     # far faster; ours is grind-based, so 1.3. An evolution may set its own "growth": Weaver Mother 1.5 (ch 118).
+PRICE_GROWTH = 1.5   # each rank costs 1.5x the one before (Karl's choice; the novel says about 1.25, ch 3 and 9, but
+                     # Halon earns Bio-Mass much faster). An evolution may set its own "growth": Weaver Mother 1.5 (ch 118).
 # Each rank gives LESS than the one before (soft cap, so no single evolution runs away):
 # ranks 1-3 full effect, ranks 4-10 half, ranks 11-20 a quarter, ranks 21+ a tenth.
 # The novel does the same in spirit: after rank 10 the growth is a new trait (rank 11), not just bigger numbers.

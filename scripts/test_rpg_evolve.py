@@ -15,7 +15,7 @@ def player_with(biomass):
 
 
 class TestRanks(unittest.TestCase):
-    def test_cost_grows_1_3_times_per_rank(self):
+    def test_cost_grows_1_5_times_per_rank(self):
         st = player_with(1000)
         self.assertEqual(st["world"]["evolutions"]["hardened_membrane"]["cost"], 8)
         paid = []
@@ -23,7 +23,7 @@ class TestRanks(unittest.TestCase):
             r = game.t_evolve(st, "hardened_membrane")
             self.assertEqual(r["rank"], rank)
             paid.append(r["paid_bio_mass"])
-        self.assertEqual(paid, [8, 10, 14, 18, 23, 30, 39, 50])        # 8 x 1.3^(rank-1), rounded half up (novel: about 1.25)
+        self.assertEqual(paid, [8, 12, 18, 27, 41, 61, 91, 137])        # 8 x 1.5^(rank-1), rounded half up (novel: about 1.25)
         self.assertEqual(1000 - st["player"]["biomass"], sum(paid))
 
     def test_soft_cap_later_ranks_add_less(self):
@@ -55,7 +55,7 @@ class TestRanks(unittest.TestCase):
     def test_weaver_mother_is_dearer_like_the_book(self):
         w = player_with(1)["world"]["evolutions"]
         self.assertEqual([game.rank_cost(w["weaver_mother"], r) for r in (1, 2)], [24, 36])      # 1.5x (ch 118)
-        self.assertEqual(game.rank_cost(w["armored_core"], 2), 21)                               # 16 x 1.3
+        self.assertEqual(game.rank_cost(w["armored_core"], 2), 24)                               # 16 x 1.5
 
     def test_own_growth_in_the_world_file(self):
         self.assertEqual([game.rank_cost({"cost": 10, "growth": 2}, r) for r in (1, 2, 3, 4)], [10, 20, 40, 80])
@@ -87,7 +87,7 @@ class TestRanks(unittest.TestCase):
         st = player_with(100)
         game.t_evolve(st, "dense_core")
         menu = game.t_evolve(st, "list")["available"]
-        self.assertIn("16 Bio-Mass for rank 2", menu["dense_core"])
+        self.assertIn("18 Bio-Mass for rank 2", menu["dense_core"])
         self.assertIn("5 Bio-Mass for rank 1", menu["efficient_digestion"])
 
     def test_old_save_counts_as_rank_one(self):                    # old saves list each evolution once
@@ -101,10 +101,10 @@ class TestRanks(unittest.TestCase):
         for _ in range(3):
             r = game.t_evolve(st, "efficient_digestion")
         self.assertEqual(r["all_ranks_together"], {"absorb_bonus": 6})
-        self.assertEqual(r["next_rank_costs"], 11)                      # 5 x 1.3^3 = 11.0
+        self.assertEqual(r["next_rank_costs"], 17)                      # 5 x 1.5^3 = 16.9
         r = game.t_evolve(player_with(100), "hardened_membrane")
         self.assertEqual(r["all_ranks_together"], {"natural_armor": 1, "max_hp": 4})
-        self.assertEqual(r["next_rank_costs"], 10)
+        self.assertEqual(r["next_rank_costs"], 12)
 
     def test_rank_11_gives_a_trait(self):
         st = player_with(10 ** 7)

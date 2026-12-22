@@ -749,22 +749,20 @@ To stop ants from levelling you forever, **XP shrinks when a creature is far bel
 
 **What the game does now:**
 
-1. **Price x1.3 per rank** (8, 10, 14, 18, 23, 30, 39, 50 ...): a bit steeper than the novel because here the supply is endless. Weaver Mother stays x1.5. Total to reach rank 5 / 10 / 11 / 21 for a base-8 evolution: **73 / 342 / 452 / 6,561** Bio-Mass (x1.5 would have been 106 / 908 / 1,369 / 79,791).
+1. **Price x1.5 per rank** (your choice, 2026-12-22: 8, 12, 18, 27, 41, 61, 91, 137 ...), steeper than the novel's about 1.25. Weaver Mother is x1.5 too. Total to reach rank 5 / 10 / 11 / 21 for a base-8 evolution: **106 / 908 / 1,369 / 79,791** Bio-Mass (x1.3 was 73 / 342 / 452 / 6,561, x1.25 the novel's).
 2. **Soft cap on effects:** ranks 1-3 full effect, 4-10 half, 11-20 a quarter, 21+ a tenth (rank 10 is worth 6.5 full ranks, rank 20 is 9). Later ranks are mostly about the **new traits at 11 and 21**, like the book. Healing and Regeneration use the same cap.
 3. **Hardened Membrane and Armored Core: +1 AC per rank** (was +2), and natural armor is **capped at +10** in total (3.5 has a similar cap).
 4. **Creatures give twice the Bio-Mass** (the step 17 doubling stays).
 
-**How long is the grind?** My estimate (a player with an ally deals about 3 + 1.2 x level damage per round; one fight plus the absorb is about 4-5 turns; counted per turn, with the creature's respawn time as the limit):
+**How long is the grind?** My estimate (a player with an ally deals about 3 + 1.2 x level damage per round; one fight plus the absorb is about 4-5 turns; counted per turn, with the creature's respawn time as the limit), at x1.5:
 
-| Where | Bio-Mass per turn | Turns to rank 11 (452) | Turns to rank 21 (6,561) |
+| Where | Bio-Mass per turn | Turns to rank 11 (1,369) | Turns to rank 21 (79,791) |
 |---|---|---|---|
-| Wolf Hollow (one wolf, 5-turn respawn) | about 2.4 | about 190 | about 2,700 |
-| Clover Meadow (3 rabbits) | about 7 | about 65 | about 940 |
-| Beetle Tree floors (beetles + elite) | about 8-12 | about 40-55 | about 550-800 |
-| Queen's Chamber (boss, 60-turn respawn) | about 2.7 (160 Bio per 60 turns) | | |
-| Web's Heart (Sovereign, 60 turns) | about 5 | | |
+| Wolf Hollow (one wolf, 5-turn respawn) | about 2.4 | about 570 | out of reach |
+| Clover Meadow (3 rabbits) | about 7 | about 195 | about 11,000 |
+| Beetle Tree floors (beetles + elite) | about 8-12 | about 115-170 | about 6,600-10,000 |
 
-So rank 11 of an evolution is **an evening's goal in the middle game**, rank 21 is **a real end-game grind**, rank 30 (69,838) is for the very patient. If it feels too fast or slow: `PRICE_GROWTH` in `rpg_game.py` (1.25 is the novel, 1.35 is slower), the `respawn_turns` of a creature in the world file, or the Bio-Mass of a creature.
+So at x1.5 **rank 11 is a long mid-to-late game goal, and rank 21 is effectively out of reach** (that is how the ranks 11 and 21 traits stay rare). Levers if you want it faster, without touching the price: the Bio-Mass creatures give (now x2 the original), shorter `respawn_turns`, or more creatures per place. `PRICE_GROWTH` in `rpg_game.py` is the one-line switch (1.3 gave rank 11 in about 65-190 turns, 1.25 is the novel).
 
 Not changed: Mythical Step prices (1,000 at level 11, 10,000 at 21), skill prices, quest rewards.
 
