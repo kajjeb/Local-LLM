@@ -1,0 +1,54 @@
+"""
+test_rpg_force_tool.py: a model that describes an action without calling its tool is made to call it.
+A fake model, no server needed.
+
+    py scripts\\test_rpg_force_tool.py        (python3 scripts/test_rpg_force_tool.py on Ubuntu)
+"""
+
+import unittest
+from unittest import mock
+
+import rpg_game as game
+
+
+def call(name, args="{}"):
+    return {"content": "", "tool_calls": [{"id": "1", "function": {"name": name, "arguments": args}}]}
+
+
+class TestForceTool(unittest.TestCase):
+    def turn(self, text, replies):
+        asked = []
+
+        def fake(url, model, messages, tools=True, only=None):
+            asked.append((only, [m.get("content") for m in messages]))
+            return replies.pop(0)
+        with mock.patch.object(game, "ask_model", fake), mock.patch.object(game, "save_game"):
+            story = game.model_turn(game.load_game(True), [], text, "", "m", check=False, use_lore=False)
+        return story, asked
+
+    def test_made_up_rest_is_redone_with_the_tool(self):
+        story, asked = self.turn("I rest.", [{"content": "You sleep deeply."}, call("rest"), {"content": "Rested."}])
+        self.assertEqual([only for only, _ in asked], [None, "rest", None])
+        self.assertNotIn("You sleep deeply.", asked[1][1])          # the fake story is not shown back
+        self.assertTrue(story.startswith("Rested."))
+
+    def test_gives_up_without_keeping_the_made_up_story(self):
+        story, asked = self.turn("I attack the ant.", [{"content": "You win!"}] * 3)
+        self.assertEqual(len(asked), 3)
+        self.assertNotIn("You win!", story)
+        self.assertIn("did not happen", story)
+
+    def test_questions_and_talk_are_left_alone(self):
+        for text in ("Can I attack the ant?", "I look around.", "I talk to Lisa.", "I don't attack."):
+            self.assertIsNone(game.action_needed(text), text)
+
+    def test_button_texts(self):
+        for text, tool in (("I rest.", "rest"), ("I attack the ant.", "attack"), ("go to sleep", "rest"),
+                           ("I absorb the defeated ant.", "absorb"), ("I go to Mossy Path.", "move"),
+                           ("I pick up the stone.", "pickup"), ("I sell my fang to the shop.", "shop"),
+                           ("I accept the quest Ant Trouble.", "quest"), ("I report back about ants.", "quest")):
+            self.assertEqual(game.action_needed(text), tool, text)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

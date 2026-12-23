@@ -613,6 +613,10 @@ Tests: `test_rpg_mythical.py` now 22 tests (which themes are offered, numbers gr
 
 On Eli (2026-12-19) you typed `move to path` and the model also attacked and absorbed an ant on its own, because the tools let it. The game master prompt now says: do only what the player's last message asks, never move, attack, absorb, evolve or rest on your own. Test (no model): `py scripts\\test_rpg_prompt.py`. It only checks the rule is in the prompt; the real test is on Eli: type `move to path` a few times and see that nothing else happens. A prompt rule is not a lock, so if it still acts alone, the next step is a code limit on state-changing tools per turn. A "grind mode" (let the model chain moves on purpose, for example "grind ants until level 3") is a good later idea, as you said.
 
+## Fix: actions told but not done
+
+Some models (seen with Qwen3.5 9B) write "you rest" or "you strike" without calling the tool, so HP and XP never change, then copy themselves on later turns. When your message plainly orders an action (attack, absorb, rest, go to, pick up, drop, buy, sell, accept or turn in a quest) and the story arrives without that tool call, the game throws the story away and asks again, this time requiring that tool. After two failed retries it says the action did not happen. Questions and talk are left alone. Test (no model needed): `py scripts\test_rpg_force_tool.py` (`python3 scripts/test_rpg_force_tool.py` on Ubuntu).
+
 ## Step 17: a bigger world (quests, Lisa as an ally, Thalendor, the Beetle Tree)
 
 The starting forest had 5 places. The novel notes ([docs/novel-notes/world-guide.md](novel-notes/world-guide.md)) gave enough to build **23 places, 8 quests, an ally and locked doors**, all as data in the world file plus one small new file, [scripts/rpg_quests.py](../scripts/rpg_quests.py). Same rule as before: **code owns it, the model only voices it.** Names and our own short descriptions, no novel text, and every number is mine.
