@@ -847,6 +847,10 @@ Loot from a fight, and anything you drop, is gone after **5 turns** (each messag
 
 Several adaptations against the same thing show as **one trait** with the total, for example "+6 AC against Giant Ant (x3)". Against one kind of creature the most is **+10 AC**; after that no more are offered for it. This is separate from the +10 cap on natural armor.
 
+### Allies tab
+
+Your allies have their own **Allies** tab: attack, damage, abilities with their chance, what unlocks later, and the boosts your evolutions give them.
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.
