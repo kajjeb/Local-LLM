@@ -112,11 +112,19 @@ Game running on 0.0.0.0:8000, locked with a key. Ctrl+C to stop.
 ```
 The first turn after a fresh start is slower, because LM Studio loads gpt-oss-20b then. Write down how long it takes.
 
-### B3. Start it at login
+### B3. Start it at login, with no window
+`start_rpg_web_hidden.pyw` does what the `.bat` does, but shows **no window**, so nobody can close it by accident. (A `.pyw` file is a Python program that runs without the black window.)
 1. Windows key + R, type `shell:startup`, Enter. A folder opens: whatever is in it starts when **you** log in (not the other people on Eli).
-2. Right-click `start_rpg_web.bat` > **Show more options > Create shortcut**, and move the shortcut into that folder.
+2. If you made a shortcut to `start_rpg_web.bat` before, **delete it**.
+3. Right-click `start_rpg_web_hidden.pyw` > **Show more options > Create shortcut**, and move the shortcut into that folder.
+4. Log out and in again. **Visible result:** no window, and the phone still opens the game.
 
-Undo: delete the shortcut. Log out and in again to see it start.
+- **The links with the key** are in `scripts\rpg_saves\web.log` (open it with Notepad).
+- **Stop the game** (for example before `git pull`): double-click `stop_rpg_web.bat`. Start it again by double-clicking the `.pyw` file.
+- **Don't run both** the `.bat` and the `.pyw` at once.
+- If the `.pyw` file opens in an editor instead of running: right-click > **Open with** > **Python**.
+
+Undo: delete the shortcut.
 
 ### Not recommended yet: start before anyone logs in
 It's possible to start everything at boot with no login (Windows Task Scheduler, "run whether user is logged on or not", with LM Studio's headless service `llmster`). LM Studio documents that for Linux, not Windows, so it's untested here, and the easy alternative, automatic login, is a bad idea on a shared PC. Sleep (A4) avoids the problem: you stay logged in, and the programs wake with the PC.
