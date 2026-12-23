@@ -230,6 +230,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not text:
             return self.send(400, {"error": "empty"})
         st["turn"] += 1
+        game.expire_ground(st)
         steps = []
         chat = st.setdefault("chat", [])
         if self.args.manual:                              # no model: text is a tool call

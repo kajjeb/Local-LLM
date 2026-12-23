@@ -105,6 +105,15 @@ def add_new_world(state):
     state.setdefault("quests", {})
     state["player"].setdefault("allies", [])
     frontier.apply(state)
+    if "ground_timers" not in state:            # older save: what you left lying around starts the clock now
+        state["ground_timers"] = []
+        for place, lying in state["ground"].items():
+            placed = list(w["locations"].get(place, {}).get("items", []))
+            for i in lying:
+                if i in placed:
+                    placed.remove(i)
+                else:
+                    state["ground_timers"].append([place, i, state["turn"]])
 
 
 def save_game(state):
@@ -411,6 +420,7 @@ def t_attack(state, target):
         loot = e.get("loot", [])
         if loot:                                              # it drops where it fell: pick it up
             state["ground"][p["location"]].extend(loot)
+            start_timers(state, p["location"], loot)
             out["loot_dropped"] = [state["world"]["items"][i]["name"] for i in loot]
         log(state, f"defeated {e['name']} (+{gained} XP)")
         out |= level_up(state)
@@ -837,6 +847,26 @@ def t_inventory(state):
             "load": status(state)["load"], "on_the_ground_here": [items[i]["name"] for i in here] or "nothing"}
 
 
+ITEM_TURNS = 5      # loot and dropped things lie around this many turns, then they are gone
+
+
+def start_timers(state, place, items):
+    state.setdefault("ground_timers", []).extend([place, i, state["turn"]] for i in items)
+
+
+def expire_ground(state):
+    """Remove loot and dropped items left for more than ITEM_TURNS turns. Things the world itself
+    places (healing moss and the like) have no timer and stay."""
+    keep = []
+    for place, item, turn in state.get("ground_timers", []):
+        if state["turn"] - turn <= ITEM_TURNS:
+            keep.append([place, item, turn])
+        elif item in state["ground"].get(place, []):
+            state["ground"][place].remove(item)
+            log(state, f"{state['world']['items'][item]['name']} left lying is gone")
+    state["ground_timers"] = keep
+
+
 def t_pickup(state, item):
     p, items = state["player"], state["world"]["items"]
     here = state["ground"][p["location"]]
@@ -846,6 +876,10 @@ def t_pickup(state, item):
     if R.carried_weight(p, items) + items[i]["weight"] > R.carry_limits(p["abilities"]["STR"])[2]:
         return {"error": f"too heavy: you can't carry {items[i]['name']} on top of what you hold"}
     here.remove(i)
+    for t in state.get("ground_timers", []):      # the timed one is taken first
+        if t[0] == p["location"] and t[1] == i:
+            state["ground_timers"].remove(t)
+            break
     p["inventory"][i] = p["inventory"].get(i, 0) + 1
     refresh_load(state)
     log(state, f"picked up {items[i]['name']}")
@@ -861,6 +895,7 @@ def t_drop(state, item):
     if p["inventory"][i] <= 0:
         del p["inventory"][i]
     state["ground"][p["location"]].append(i)
+    start_timers(state, p["location"], [i])
     refresh_load(state)
     log(state, f"dropped {items[i]['name']}")
     return {"dropped": items[i]["name"], "load": status(state)["load"]}
@@ -1496,6 +1531,7 @@ def main():
             print("\n".join(state["log"][-LOG_LINES:]) or "(nothing yet)")
             continue
         state["turn"] += 1
+        expire_ground(state)
         if a.manual:
             result = manual_call(state, line)
             for key, value in result.items():      # one line per result
