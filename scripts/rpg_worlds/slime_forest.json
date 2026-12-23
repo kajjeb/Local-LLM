@@ -71,17 +71,19 @@
           "text": "Absorbing gives 8 more Bio-Mass.",
           "effect": {
             "absorb_bonus": 8
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "hardened_membrane": {
       "cost": 8,
       "effect": {
-        "natural_armor": 2,
+        "natural_armor": 1,
         "max_hp": 4
       },
-      "text": "Natural armor +2 (AC +2), max HP +4.",
+      "text": "Natural armor +1 (AC +1), max HP +4.",
       "qualitative": {
         "11": {
           "name": "Non-Newtonian Resilience",
@@ -95,9 +97,11 @@
           "text": "Natural armor +3 more.",
           "effect": {
             "natural_armor": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "acid_spit": {
       "cost": 10,
@@ -118,9 +122,11 @@
           "text": "Slam damage +4 more (acid).",
           "effect": {
             "damage_bonus": 4
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "dense_core": {
       "cost": 12,
@@ -142,9 +148,11 @@
           "effect": {
             "ability:STR": 2,
             "max_hp": 10
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "pigment_mimicry": {
       "cost": 8,
@@ -165,9 +173,11 @@
           "text": "Hide +8 more.",
           "effect": {
             "skill:Hide": 8
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "biomass_healing": {
       "cost": 6,
@@ -186,9 +196,11 @@
           "text": "Healing restores 3 more HP per Bio-Mass.",
           "effect": {
             "heal_bonus": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "biomass_regen": {
       "cost": 8,
@@ -207,9 +219,11 @@
           "text": "Regeneration restores 3 more HP per round.",
           "effect": {
             "regen_bonus": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "corrosive_digestion": {
       "cost": 14,
@@ -233,19 +247,21 @@
           "text": "Slam damage +5 more.",
           "effect": {
             "damage_bonus": 5
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.5
     },
     "armored_core": {
       "cost": 16,
       "fused_only": true,
       "effect": {
-        "natural_armor": 2,
+        "natural_armor": 1,
         "ability:STR": 1,
         "max_hp": 6
       },
-      "text": "Fusion of Hardened Membrane and Dense Core. Each rank: AC +2, Strength +1, max HP +6.",
+      "text": "Fusion of Hardened Membrane and Dense Core. Each rank: AC +1, Strength +1, max HP +6.",
       "qualitative": {
         "11": {
           "name": "Bastion Body",
@@ -261,9 +277,11 @@
           "effect": {
             "natural_armor": 4,
             "ability:STR": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.5
     },
     "structural_stability": {
       "cost": 8,
@@ -287,9 +305,11 @@
           "effect": {
             "skill:Balance": 6,
             "skill:Escape Artist": 6
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "viscous_flow": {
       "cost": 6,
@@ -312,9 +332,11 @@
           "text": "Dexterity +2.",
           "effect": {
             "ability:DEX": 2
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "instinctive_perception": {
       "cost": 6,
@@ -339,9 +361,11 @@
           "effect": {
             "skill:Spot": 6,
             "skill:Listen": 6
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "mass_expansion": {
       "cost": 10,
@@ -351,8 +375,8 @@
       "text": "Max HP +6: a bigger body with more room for Bio-Mass.",
       "qualitative": {
         "11": {
-          "name": "Massive Frame",
-          "text": "Strength +2 and max HP +10.",
+          "name": "Super Mass Expansion",
+          "text": "Strength +2 and max HP +10: you grow beyond your normal limit.",
           "effect": {
             "ability:STR": 2,
             "max_hp": 10
@@ -363,9 +387,11 @@
           "text": "Max HP +25.",
           "effect": {
             "max_hp": 25
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "passive_digestion": {
       "cost": 8,
@@ -386,9 +412,11 @@
           "text": "Absorbing gives 6 more Bio-Mass.",
           "effect": {
             "absorb_bonus": 6
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.25
     },
     "partial_division": {
       "cost": 12,
@@ -411,9 +439,11 @@
           "text": "Attack +3.",
           "effect": {
             "attack_bonus": 3
-          }
+          },
+          "ours": true
         }
-      }
+      },
+      "growth": 1.4
     },
     "reinforced_exoskeleton": {
       "cost": 8,
@@ -434,10 +464,12 @@
           "text": "Natural armor +3 more.",
           "effect": {
             "natural_armor": 3
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a giant ant"
+      "from_prey": "Absorb a giant ant",
+      "growth": 1.25
     },
     "body_density": {
       "cost": 10,
@@ -460,10 +492,12 @@
           "text": "Slam damage +4.",
           "effect": {
             "damage_bonus": 4
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a brown bear"
+      "from_prey": "Absorb a brown bear",
+      "growth": 1.25
     },
     "hemolymphatic_tissue": {
       "cost": 8,
@@ -486,10 +520,12 @@
           "text": "Max HP +15.",
           "effect": {
             "max_hp": 15
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a goblin"
+      "from_prey": "Absorb a goblin",
+      "growth": 1.25
     },
     "pack_instinct": {
       "cost": 10,
@@ -512,10 +548,12 @@
           "text": "Attack +3.",
           "effect": {
             "attack_bonus": 3
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a grey wolf"
+      "from_prey": "Absorb a grey wolf",
+      "growth": 1.4
     },
     "magic_core": {
       "cost": 12,
@@ -538,10 +576,12 @@
           "text": "Slam damage +4.",
           "effect": {
             "damage_bonus": 4
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Eat a Mana Stone"
+      "from_prey": "Eat a Mana Stone",
+      "growth": 1.4
     },
     "explosive_steps": {
       "cost": 14,
@@ -562,10 +602,12 @@
           "text": "Slam damage +6 more.",
           "effect": {
             "damage_bonus": 6
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb an explosive rabbit"
+      "from_prey": "Absorb an explosive rabbit",
+      "growth": 1.4
     },
     "hive_mother": {
       "cost": 14,
@@ -586,10 +628,12 @@
           "text": "Max HP +20.",
           "effect": {
             "max_hp": 20
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb the Glass-Shell Queen"
+      "from_prey": "Absorb the Glass-Shell Queen",
+      "growth": 1.5
     },
     "magical_weaving": {
       "cost": 12,
@@ -613,19 +657,22 @@
           "effect": {
             "skill:Climb": 6,
             "skill:Hide": 6
-          }
+          },
+          "ours": true
         }
       },
-      "from_prey": "Absorb a weaver spider"
+      "from_prey": "Absorb a weaver spider",
+      "growth": 1.4
     },
     "weaver_mother": {
       "cost": 24,
       "effect": {
         "ally_attack": 1,
         "ally_damage": 1,
-        "max_hp": 4
+        "max_hp": 4,
+        "ally_chance": 5
       },
-      "text": "Fusion of Hive Mother and Magical Weaving (book ch 118). Each rank: allies' attack +1 and damage +1 (Bio-Mass and mana flow into them), max HP +4.",
+      "text": "Fusion of Hive Mother and Magical Weaving (book ch 118). Each rank: allies' attack +1 and damage +1 (Bio-Mass and mana flow into them), ally abilities +5% chance, max HP +4.",
       "qualitative": {
         "11": {
           "name": "Emergency Drip",
@@ -641,10 +688,366 @@
           "effect": {
             "ally_attack": 3,
             "ally_damage": 3
-          }
+          },
+          "ours": true
         }
       },
-      "fused_only": true
+      "fused_only": true,
+      "growth": 1.5
+    },
+    "natural_energy_core": {
+      "cost": 16,
+      "effect": {
+        "ally_chance": 3,
+        "ally_damage": 1
+      },
+      "text": "Allies' abilities +3% chance and allies' damage +1: your life energy feeds them (Lisa's flames turn gold). From the Basic Life Seed (ch 104).",
+      "qualitative": {
+        "11": {
+          "name": "Nourishing Aura",
+          "text": "Allies' abilities +5% chance and damage +2.",
+          "effect": {
+            "ally_chance": 5,
+            "ally_damage": 2
+          }
+        },
+        "21": {
+          "name": "Wellspring",
+          "text": "Allies' abilities +8% chance and damage +3.",
+          "effect": {
+            "ally_chance": 8,
+            "ally_damage": 3
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Eat a Basic Life Seed (the Beetle Tree quest reward)",
+      "growth": 1.5
+    },
+    "obsidian_scales": {
+      "cost": 10,
+      "effect": {
+        "natural_armor": 1,
+        "damage_bonus": 1
+      },
+      "text": "Natural armor +1, slam damage +1: black hexagonal scales. From an elite kobold's head (ch 40, 223).",
+      "qualitative": {
+        "11": {
+          "name": "Scatter Damage",
+          "text": "Natural armor +2 more (blows scatter over the scales).",
+          "effect": {
+            "natural_armor": 2
+          }
+        },
+        "21": {
+          "name": "Volcanic Plate",
+          "text": "Natural armor +2 more.",
+          "effect": {
+            "natural_armor": 2
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb an Elite Kobold",
+      "growth": 1.4
+    },
+    "obsidian_exoskeleton": {
+      "cost": 24,
+      "effect": {
+        "natural_armor": 2,
+        "max_hp": 4
+      },
+      "text": "Fusion of Reinforced Exoskeleton and Obsidian Scales (book ch 40). Each rank: natural armor +2, max HP +4. Costly.",
+      "qualitative": {
+        "11": {
+          "name": "Scatter Damage",
+          "text": "Natural armor +2 more (blows scatter, like the book's trait at rank 11).",
+          "effect": {
+            "natural_armor": 2
+          }
+        },
+        "21": {
+          "name": "Basalt Shell",
+          "text": "Natural armor +3 more.",
+          "effect": {
+            "natural_armor": 3
+          },
+          "ours": true
+        }
+      },
+      "fused_only": true,
+      "growth": 1.5
+    },
+    "poison_production": {
+      "cost": 8,
+      "effect": {
+        "damage_bonus": 1
+      },
+      "text": "Slam damage +1: you spend Bio-Mass to make a little poison. From swamp slugs (ch 81-88).",
+      "qualitative": {
+        "11": {
+          "name": "Neuro-Paralyzing Toxin",
+          "text": "Slam damage +3 more: the poison numbs the creature's nerves.",
+          "effect": {
+            "damage_bonus": 3
+          }
+        },
+        "21": {
+          "name": "Venom Gland",
+          "text": "Slam damage +4 more.",
+          "effect": {
+            "damage_bonus": 4
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb a swamp slug",
+      "growth": 1.4
+    },
+    "selective_viscosity": {
+      "cost": 8,
+      "effect": {
+        "skill:Climb": 3
+      },
+      "text": "Climb +3: you stick where you choose (Halon rides on Lisa's back this way).",
+      "qualitative": {
+        "11": {
+          "name": "Living Glue",
+          "text": "Climb +4 and Escape Artist +4.",
+          "effect": {
+            "skill:Climb": 4,
+            "skill:Escape Artist": 4
+          }
+        },
+        "21": {
+          "name": "Perfect Grip",
+          "text": "Climb +6.",
+          "effect": {
+            "skill:Climb": 6
+          },
+          "ours": true
+        }
+      },
+      "growth": 1.25
+    },
+    "biological_elasticity": {
+      "cost": 8,
+      "effect": {
+        "max_hp": 3,
+        "skill:Escape Artist": 2
+      },
+      "text": "Max HP +3, Escape Artist +2: your body stretches and absorbs impacts. From common monsters (ch 87).",
+      "qualitative": {
+        "11": {
+          "name": "Rubber Core",
+          "text": "Max HP +8.",
+          "effect": {
+            "max_hp": 8
+          }
+        },
+        "21": {
+          "name": "Elastic Mass",
+          "text": "Max HP +15.",
+          "effect": {
+            "max_hp": 15
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb a dog-sized chameleon",
+      "growth": 1.25
+    },
+    "harmonizer": {
+      "cost": 12,
+      "effect": {
+        "attack_bonus": 1,
+        "step_save": 2
+      },
+      "text": "Attack +1 and +2 on the Mythical Step save: an artificial organ links your mana control to your body and lowers the collapse risk (book ch 201). A gift from Aeliana (ch 66).",
+      "qualitative": {
+        "11": {
+          "name": "Seamless Casting",
+          "text": "Attack +2 and damage +2.",
+          "effect": {
+            "attack_bonus": 2,
+            "damage_bonus": 2
+          }
+        },
+        "21": {
+          "name": "Instant Thought",
+          "text": "Attack +3.",
+          "effect": {
+            "attack_bonus": 3
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Finish 'A Stone for the Elf' (Aeliana's gift)",
+      "growth": 1.4
+    },
+    "sharpened_instinct": {
+      "cost": 14,
+      "effect": {
+        "attack_bonus": 1,
+        "skill:Listen": 1
+      },
+      "text": "Attack +1, Listen +1: cat reflexes. From a tamer's ocelot (ch 135). The book says a weak common source gives a LINEAR price.",
+      "qualitative": {
+        "11": {
+          "name": "Feline Reflexes",
+          "text": "Attack +2 and Spot +4.",
+          "effect": {
+            "attack_bonus": 2,
+            "skill:Spot": 4
+          }
+        },
+        "21": {
+          "name": "Perfect Reflexes",
+          "text": "Attack +3.",
+          "effect": {
+            "attack_bonus": 3
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb an ambush ocelot",
+      "linear": 20
+    },
+    "vacuum_detonation": {
+      "cost": 24,
+      "effect": {
+        "damage_bonus": 2,
+        "attack_bonus": 1
+      },
+      "text": "Slam damage +2, attack +1: you strike air so hard it makes a vacuum that pulls prey in. From an elite explosive rabbit (ch 156).",
+      "qualitative": {
+        "11": {
+          "name": "Implosion",
+          "text": "Slam damage +5 more.",
+          "effect": {
+            "damage_bonus": 5
+          }
+        },
+        "21": {
+          "name": "Event Horizon",
+          "text": "Slam damage +8 more.",
+          "effect": {
+            "damage_bonus": 8
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb an elite explosive rabbit",
+      "growth": 1.5
+    },
+    "mark_of_rupture": {
+      "cost": 16,
+      "effect": {
+        "ally_damage": 2
+      },
+      "text": "Allies' damage +2: you mark a creature with a crimson sigil and the next hit on it deals double piercing damage; Halon marks, Lisa strikes (ch 40, 223, 247).",
+      "qualitative": {
+        "11": {
+          "name": "Stigma of Rupture",
+          "text": "Allies' damage +4 more.",
+          "effect": {
+            "ally_damage": 4
+          }
+        },
+        "21": {
+          "name": "Sigil of Ruin",
+          "text": "Allies' damage +6 more.",
+          "effect": {
+            "ally_damage": 6
+          },
+          "ours": true
+        }
+      },
+      "from_prey": "Absorb an Elite Kobold's Mana Stone",
+      "growth": 1.4
+    },
+    "superior_magic_core": {
+      "cost": 40,
+      "growth": 1.5,
+      "effect": {
+        "attack_bonus": 1,
+        "natural_armor": 1
+      },
+      "text": "Attack +1 and natural armor +1: wider mana channels, a tougher membrane (book ch 200). Starts when you digest a High Elf player while you hold a Magic Core.",
+      "from_prey": "Absorb Gideon (a High Elf player) while holding a Magic Core",
+      "qualitative": {
+        "11": {
+          "name": "Mana Highways",
+          "text": "Attack +2 and max HP +10.",
+          "effect": {
+            "attack_bonus": 2,
+            "max_hp": 10
+          }
+        },
+        "21": {
+          "name": "Heart of the Forest",
+          "text": "Slam damage +4.",
+          "effect": {
+            "damage_bonus": 4
+          },
+          "ours": true
+        }
+      }
+    },
+    "memory_resonance": {
+      "cost": 8,
+      "growth": 1.25,
+      "effect": {
+        "absorb_xp_pct": 10
+      },
+      "text": "Absorbing a creature also gives you 10% of the XP it was worth: you relive its memories (book ch 25). Comes from eating a Kroak warrior's brain.",
+      "from_prey": "Absorb a Kroak warrior",
+      "qualitative": {
+        "11": {
+          "name": "Memory Absorption",
+          "text": "Absorbing gives 25% more of its XP, and +5% chance of a free rank (book ch 213: keep one chosen memory forever).",
+          "effect": {
+            "absorb_xp_pct": 25,
+            "free_rank_chance": 5
+          }
+        },
+        "21": {
+          "name": "Library of Lives",
+          "text": "Absorbing gives 25% more of its XP.",
+          "effect": {
+            "absorb_xp_pct": 25
+          },
+          "ours": true
+        }
+      }
+    },
+    "hydrophobic_coating": {
+      "cost": 6,
+      "growth": 1.25,
+      "effect": {
+        "skill:Swim": 2,
+        "max_hp": 2
+      },
+      "text": "Swim +2, max HP +2: water can no longer dilute your mass (book ch 88-90). From swamp slugs.",
+      "from_prey": "Absorb a swamp slug",
+      "qualitative": {
+        "11": {
+          "name": "Water Shedding",
+          "text": "Swim +4 and max HP +8.",
+          "effect": {
+            "skill:Swim": 4,
+            "max_hp": 8
+          }
+        },
+        "21": {
+          "name": "Dry as Dust",
+          "text": "Max HP +12.",
+          "effect": {
+            "max_hp": 12
+          },
+          "ours": true
+        }
+      }
     }
   },
   "locations": {
@@ -658,6 +1061,10 @@
       "enemies": [],
       "items": [
         "healing_moss"
+      ],
+      "pos": [
+        0,
+        4
       ]
     },
     "mossy_path": {
@@ -677,9 +1084,8 @@
           "attack": 1,
           "ac": 12,
           "damage": "1d4",
-          "biomass": 2,
+          "biomass": 4,
           "xp": 100,
-          "respawns": true,
           "trait": {
             "name": "Ant Grip",
             "text": "Climb +2",
@@ -690,8 +1096,14 @@
           "loot": [
             "ant_mandible"
           ],
-          "evolution": "reinforced_exoskeleton"
+          "evolution": "reinforced_exoskeleton",
+          "level": 1,
+          "respawn_turns": 5
         }
+      ],
+      "pos": [
+        1,
+        4
       ]
     },
     "wolf_hollow": {
@@ -709,7 +1121,7 @@
           "attack": 3,
           "ac": 14,
           "damage": "1d6+1",
-          "biomass": 6,
+          "biomass": 12,
           "xp": 300,
           "trait": {
             "name": "Keen Nose",
@@ -722,8 +1134,14 @@
           "loot": [
             "wolf_pelt"
           ],
-          "evolution": "pack_instinct"
+          "evolution": "pack_instinct",
+          "level": 2,
+          "respawn_turns": 5
         }
+      ],
+      "pos": [
+        1,
+        5
       ]
     },
     "fox_clearing": {
@@ -741,6 +1159,10 @@
       ],
       "items": [
         "healing_moss"
+      ],
+      "pos": [
+        2,
+        4
       ]
     },
     "bear_ridge": {
@@ -758,7 +1180,7 @@
           "attack": 6,
           "ac": 15,
           "damage": "1d8+4",
-          "biomass": 20,
+          "biomass": 40,
           "xp": 1200,
           "trait": {
             "name": "Thick Hide",
@@ -770,8 +1192,15 @@
           "loot": [
             "bear_claw"
           ],
-          "evolution": "body_density"
+          "evolution": "body_density",
+          "level": 4,
+          "respawn_turns": 12,
+          "rarity": "uncommon"
         }
+      ],
+      "pos": [
+        2,
+        5
       ]
     },
     "goblin_trail": {
@@ -791,7 +1220,7 @@
           "attack": 2,
           "ac": 13,
           "damage": "1d6",
-          "biomass": 5,
+          "biomass": 10,
           "xp": 350,
           "kind": "goblin",
           "trait": {
@@ -802,7 +1231,9 @@
               "skill:Search": 2
             }
           },
-          "evolution": "hemolymphatic_tissue"
+          "evolution": "hemolymphatic_tissue",
+          "level": 2,
+          "respawn_turns": 5
         },
         {
           "id": "goblin_tracker",
@@ -811,17 +1242,23 @@
           "attack": 3,
           "ac": 13,
           "damage": "1d6+1",
-          "biomass": 7,
+          "biomass": 14,
           "xp": 450,
           "kind": "goblin",
           "loot": [
             "goblin_mana_stone"
           ],
-          "evolution": "hemolymphatic_tissue"
+          "evolution": "hemolymphatic_tissue",
+          "level": 3,
+          "respawn_turns": 5
         }
       ],
       "items": [
         "healing_moss"
+      ],
+      "pos": [
+        3,
+        4
       ]
     },
     "meeting_clearing": {
@@ -839,6 +1276,10 @@
       ],
       "items": [
         "healing_moss"
+      ],
+      "pos": [
+        4,
+        4
       ]
     },
     "chameleon_grove": {
@@ -857,7 +1298,7 @@
           "attack": 2,
           "ac": 15,
           "damage": "1d4+1",
-          "biomass": 6,
+          "biomass": 12,
           "xp": 400,
           "trait": {
             "name": "Pigmentation Mimicry",
@@ -865,8 +1306,16 @@
             "effect": {
               "skill:Hide": 2
             }
-          }
+          },
+          "level": 3,
+          "respawn_turns": 5,
+          "evolution": "biological_elasticity",
+          "rarity": "uncommon"
         }
+      ],
+      "pos": [
+        3,
+        5
       ]
     },
     "serpent_crevice": {
@@ -884,7 +1333,7 @@
           "attack": 5,
           "ac": 15,
           "damage": "1d6+2",
-          "biomass": 12,
+          "biomass": 24,
           "xp": 700,
           "kind": "shadow_serpent",
           "trait": {
@@ -897,7 +1346,10 @@
           },
           "loot": [
             "serpent_gland"
-          ]
+          ],
+          "level": 3,
+          "respawn_turns": 5,
+          "rarity": "uncommon"
         },
         {
           "id": "shadow_serpent_2",
@@ -906,7 +1358,7 @@
           "attack": 5,
           "ac": 15,
           "damage": "1d6+2",
-          "biomass": 12,
+          "biomass": 24,
           "xp": 700,
           "kind": "shadow_serpent",
           "trait": {
@@ -919,7 +1371,10 @@
           },
           "loot": [
             "serpent_gland"
-          ]
+          ],
+          "level": 3,
+          "respawn_turns": 5,
+          "rarity": "uncommon"
         },
         {
           "id": "elite_serpent",
@@ -928,7 +1383,7 @@
           "attack": 8,
           "ac": 17,
           "damage": "1d8+4",
-          "biomass": 28,
+          "biomass": 56,
           "xp": 1800,
           "trait": {
             "name": "Threshold Mimicry",
@@ -940,13 +1395,20 @@
           "loot": [
             "serpent_gland",
             "mana_stone"
-          ]
+          ],
+          "level": 5,
+          "respawn_turns": 20,
+          "rarity": "rare"
         }
       ],
       "requires": {
         "level": 3
       },
-      "locked_text": "The crevice is too dark and the serpents too fast for a new slime. Come back stronger."
+      "locked_text": "The crevice is too dark and the serpents too fast for a new slime. Come back stronger.",
+      "pos": [
+        4,
+        5
+      ]
     },
     "swamp_edge": {
       "name": "Swamp Edge",
@@ -964,11 +1426,17 @@
           "attack": 4,
           "ac": 11,
           "damage": "1d6+1",
-          "biomass": 9,
+          "biomass": 18,
           "xp": 600,
           "kind": "swamp_slug",
           "loot": [
             "slug_venom_sac"
+          ],
+          "level": 4,
+          "respawn_turns": 5,
+          "evolution": [
+            "poison_production",
+            "hydrophobic_coating"
           ]
         },
         {
@@ -978,13 +1446,23 @@
           "attack": 4,
           "ac": 11,
           "damage": "1d6+1",
-          "biomass": 9,
+          "biomass": 18,
           "xp": 600,
           "kind": "swamp_slug",
           "loot": [
             "slug_venom_sac"
+          ],
+          "level": 4,
+          "respawn_turns": 5,
+          "evolution": [
+            "poison_production",
+            "hydrophobic_coating"
           ]
         }
+      ],
+      "pos": [
+        4,
+        3
       ]
     },
     "kroak_village": {
@@ -1002,9 +1480,12 @@
           "attack": 4,
           "ac": 13,
           "damage": "1d6+1",
-          "biomass": 8,
+          "biomass": 16,
           "xp": 500,
-          "kind": "kroak_warrior"
+          "kind": "kroak_warrior",
+          "level": 4,
+          "respawn_turns": 5,
+          "evolution": "memory_resonance"
         },
         {
           "id": "kroak_warrior_2",
@@ -1013,13 +1494,20 @@
           "attack": 4,
           "ac": 13,
           "damage": "1d6+1",
-          "biomass": 8,
+          "biomass": 16,
           "xp": 500,
-          "kind": "kroak_warrior"
+          "kind": "kroak_warrior",
+          "level": 4,
+          "respawn_turns": 5,
+          "evolution": "memory_resonance"
         }
       ],
       "npcs": [
         "Gribbit (frog chief, smiling, very hungry for travellers' goods, hides something)"
+      ],
+      "pos": [
+        3,
+        3
       ]
     },
     "thalendor_gate": {
@@ -1039,7 +1527,11 @@
       "requires": {
         "item": "thalendor_pass"
       },
-      "locked_text": "Elf guards bar the way. Only people with a signed pass may enter the elf capital."
+      "locked_text": "Elf guards bar the way. Only people with a signed pass may enter the elf capital.",
+      "pos": [
+        5,
+        4
+      ]
     },
     "great_bazaar": {
       "name": "Great Horizon Bazaar",
@@ -1056,6 +1548,19 @@
       ],
       "items": [
         "healing_moss"
+      ],
+      "shop": {
+        "name": "The Horizon Bazaar stalls (Intervar, Edgar, Kora)",
+        "sells": {
+          "healing_moss": 15,
+          "alchemist_tonic": 120,
+          "mana_stone": 400
+        },
+        "note": "Stall keepers buy anything with a price and sell what is listed. 100 copper = 1 silver."
+      },
+      "pos": [
+        5,
+        5
       ]
     },
     "yrneha_tower": {
@@ -1072,7 +1577,11 @@
       "requires": {
         "level": 4
       },
-      "locked_text": "The tower door stays shut. The archmage does not meet beginners."
+      "locked_text": "The tower door stays shut. The archmage does not meet beginners.",
+      "pos": [
+        6,
+        5
+      ]
     },
     "mythlorien_depths": {
       "name": "Mythlorien Depths",
@@ -1081,7 +1590,8 @@
       "exits": [
         "thalendor_gate",
         "clover_meadow",
-        "beetle_tree_gate"
+        "beetle_tree_gate",
+        "eagle_camp"
       ],
       "enemies": [
         {
@@ -1091,13 +1601,53 @@
           "attack": 6,
           "ac": 15,
           "damage": "1d8+3",
-          "biomass": 14,
+          "biomass": 28,
           "xp": 900,
           "kind": "copper_wolf",
           "loot": [
             "wolf_pelt"
-          ]
+          ],
+          "level": 5,
+          "respawn_turns": 5
+        },
+        {
+          "id": "elite_kobold",
+          "name": "Elite Kobold",
+          "hp": 40,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 60,
+          "xp": 1800,
+          "level": 6,
+          "respawn_turns": 20,
+          "evolution": [
+            "mark_of_rupture",
+            "obsidian_scales"
+          ],
+          "loot": [
+            "mana_stone"
+          ],
+          "rarity": "rare"
+        },
+        {
+          "id": "ocelot",
+          "name": "Ambush Ocelot",
+          "hp": 26,
+          "attack": 7,
+          "ac": 16,
+          "damage": "1d6+3",
+          "biomass": 56,
+          "xp": 1100,
+          "level": 6,
+          "respawn_turns": 10,
+          "evolution": "sharpened_instinct",
+          "rarity": "rare"
         }
+      ],
+      "pos": [
+        6,
+        4
       ]
     },
     "clover_meadow": {
@@ -1115,14 +1665,15 @@
           "attack": 7,
           "ac": 16,
           "damage": "1d8+3",
-          "biomass": 14,
+          "biomass": 28,
           "xp": 900,
           "kind": "explosive_rabbit",
-          "respawns": true,
           "loot": [
             "rabbit_foot"
           ],
-          "evolution": "explosive_steps"
+          "evolution": "explosive_steps",
+          "level": 6,
+          "respawn_turns": 5
         },
         {
           "id": "explosive_rabbit_2",
@@ -1131,14 +1682,15 @@
           "attack": 7,
           "ac": 16,
           "damage": "1d8+3",
-          "biomass": 14,
+          "biomass": 28,
           "xp": 900,
           "kind": "explosive_rabbit",
-          "respawns": true,
           "loot": [
             "rabbit_foot"
           ],
-          "evolution": "explosive_steps"
+          "evolution": "explosive_steps",
+          "level": 6,
+          "respawn_turns": 5
         },
         {
           "id": "explosive_rabbit_3",
@@ -1147,20 +1699,39 @@
           "attack": 7,
           "ac": 16,
           "damage": "1d8+3",
-          "biomass": 14,
+          "biomass": 28,
           "xp": 900,
           "kind": "explosive_rabbit",
-          "respawns": true,
           "loot": [
             "rabbit_foot"
           ],
-          "evolution": "explosive_steps"
+          "evolution": "explosive_steps",
+          "level": 6,
+          "respawn_turns": 5
+        },
+        {
+          "id": "elite_rabbit",
+          "name": "Elite Explosive Rabbit",
+          "hp": 44,
+          "attack": 10,
+          "ac": 18,
+          "damage": "1d8+5",
+          "biomass": 100,
+          "xp": 2600,
+          "level": 8,
+          "respawn_turns": 20,
+          "evolution": "vacuum_detonation",
+          "rarity": "rare"
         }
       ],
       "requires": {
         "level": 5
       },
-      "locked_text": "The meadow is full of blasts. Wait until you can take a hit."
+      "locked_text": "The meadow is full of blasts. Wait until you can take a hit.",
+      "pos": [
+        6,
+        3
+      ]
     },
     "beetle_tree_gate": {
       "name": "Beetle Tree",
@@ -1176,7 +1747,11 @@
         "level": 5,
         "ally": "lisa"
       },
-      "locked_text": "The tree is a dungeon. Lisa says never to go in alone."
+      "locked_text": "The tree is a dungeon. Lisa says never to go in alone.",
+      "pos": [
+        7,
+        3
+      ]
     },
     "beetle_floor_1": {
       "name": "Beetle Tree, Floor 1",
@@ -1194,12 +1769,14 @@
           "attack": 8,
           "ac": 17,
           "damage": "1d8+4",
-          "biomass": 20,
+          "biomass": 40,
           "xp": 1500,
           "kind": "glass_beetle",
           "loot": [
             "beetle_shell"
-          ]
+          ],
+          "level": 7,
+          "respawn_turns": 5
         },
         {
           "id": "glass_beetle_2",
@@ -1208,13 +1785,19 @@
           "attack": 8,
           "ac": 17,
           "damage": "1d8+4",
-          "biomass": 20,
+          "biomass": 40,
           "xp": 1500,
           "kind": "glass_beetle",
           "loot": [
             "beetle_shell"
-          ]
+          ],
+          "level": 7,
+          "respawn_turns": 5
         }
+      ],
+      "pos": [
+        7,
+        2
       ]
     },
     "beetle_floor_2": {
@@ -1233,14 +1816,21 @@
           "attack": 11,
           "ac": 19,
           "damage": "2d6+5",
-          "biomass": 36,
+          "biomass": 72,
           "xp": 2500,
           "kind": "elite_glass_beetle",
           "loot": [
             "beetle_shell",
             "mana_stone"
-          ]
+          ],
+          "level": 8,
+          "respawn_turns": 20,
+          "rarity": "rare"
         }
+      ],
+      "pos": [
+        7,
+        1
       ]
     },
     "queen_chamber": {
@@ -1258,14 +1848,21 @@
           "attack": 14,
           "ac": 21,
           "damage": "2d8+7",
-          "biomass": 80,
+          "biomass": 160,
           "xp": 8000,
           "kind": "glass_queen",
           "loot": [
             "queen_silk"
           ],
-          "evolution": "hive_mother"
+          "evolution": "hive_mother",
+          "level": 10,
+          "respawn_turns": 60,
+          "rarity": "epic"
         }
+      ],
+      "pos": [
+        7,
+        0
       ]
     },
     "guild_base": {
@@ -1288,7 +1885,11 @@
       "requires": {
         "quest": "beetle_tree"
       },
-      "locked_text": "There is no base yet. The tree is still a dungeon."
+      "locked_text": "There is no base yet. The tree is still a dungeon.",
+      "pos": [
+        8,
+        3
+      ]
     },
     "cave_of_whispers": {
       "name": "Cave of Whispers",
@@ -1306,7 +1907,7 @@
           "attack": 13,
           "ac": 20,
           "damage": "2d6+6",
-          "biomass": 40,
+          "biomass": 80,
           "xp": 3500,
           "kind": "weaver_spider",
           "trait": {
@@ -1320,7 +1921,10 @@
           "loot": [
             "spider_fang"
           ],
-          "evolution": "magical_weaving"
+          "evolution": "magical_weaving",
+          "level": 11,
+          "respawn_turns": 15,
+          "rarity": "uncommon"
         },
         {
           "id": "weaver_spider_2",
@@ -1329,7 +1933,7 @@
           "attack": 13,
           "ac": 20,
           "damage": "2d6+6",
-          "biomass": 40,
+          "biomass": 80,
           "xp": 3500,
           "kind": "weaver_spider",
           "trait": {
@@ -1343,14 +1947,21 @@
           "loot": [
             "spider_fang"
           ],
-          "evolution": "magical_weaving"
+          "evolution": "magical_weaving",
+          "level": 11,
+          "respawn_turns": 15,
+          "rarity": "uncommon"
         }
       ],
       "requires": {
         "level": 8,
         "quest": "beetle_tree"
       },
-      "locked_text": "The cave is the guild's next raid. You need level 8 and the base first."
+      "locked_text": "The cave is the guild's next raid. You need level 8 and the base first.",
+      "pos": [
+        8,
+        2
+      ]
     },
     "web_heart": {
       "name": "The Web's Heart",
@@ -1367,14 +1978,110 @@
           "attack": 17,
           "ac": 23,
           "damage": "3d6+8",
-          "biomass": 150,
+          "biomass": 300,
           "xp": 15000,
           "kind": "sovereign",
           "loot": [
             "mana_stone",
             "spider_fang"
-          ]
+          ],
+          "level": 13,
+          "respawn_turns": 60,
+          "rarity": "epic"
         }
+      ],
+      "pos": [
+        8,
+        1
+      ]
+    },
+    "eagle_camp": {
+      "name": "Eagle-Cloak Camp",
+      "text": "A trampled clearing with half-skinned hides on racks. Three players in grey eagle cloaks treat Elysium like a cash machine: Gideon, a Rare elf with an emerald sword, Rick, a tired fire mage, and Silas, a scout with a skinning knife. They are people, not beasts: killing them gives no EXP, but a slime that digests a hunted player takes something real from them (the Predator title, book ch 110).",
+      "safe": false,
+      "exits": [
+        "mythlorien_depths"
+      ],
+      "requires": {
+        "level": 7
+      },
+      "locked_text": "The path to the grey-cloak camp is full of players. Come back at level 7.",
+      "enemies": [
+        {
+          "id": "silas",
+          "name": "Silas",
+          "hp": 34,
+          "attack": 6,
+          "ac": 15,
+          "damage": "1d6+3",
+          "biomass": 50,
+          "xp": 0,
+          "level": 7,
+          "kind": "silas",
+          "rarity": "common",
+          "player": true,
+          "respawn_turns": 200,
+          "coins": 40,
+          "loot": [
+            "bear_hide"
+          ],
+          "evolution": [
+            "sharpened_instinct"
+          ]
+        },
+        {
+          "id": "rick",
+          "name": "Rick",
+          "hp": 38,
+          "attack": 7,
+          "ac": 14,
+          "damage": "2d6+1",
+          "biomass": 70,
+          "xp": 0,
+          "level": 8,
+          "kind": "rick",
+          "rarity": "uncommon",
+          "player": true,
+          "respawn_turns": 200,
+          "coins": 55,
+          "loot": [
+            "alchemist_tonic",
+            "eagle_cloak"
+          ],
+          "evolution": [
+            "harmonizer"
+          ]
+        },
+        {
+          "id": "gideon",
+          "name": "Gideon",
+          "hp": 62,
+          "attack": 9,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 120,
+          "xp": 0,
+          "level": 9,
+          "kind": "gideon",
+          "rarity": "rare",
+          "player": true,
+          "respawn_turns": 200,
+          "coins": 130,
+          "loot": [
+            "elf_signet"
+          ],
+          "evolution": [
+            "sharpened_instinct",
+            "selective_viscosity"
+          ],
+          "upgrades": {
+            "magic_core": "superior_magic_core"
+          }
+        }
+      ],
+      "pos": [
+        7,
+        4
       ]
     }
   },
@@ -1382,17 +2089,20 @@
     "ant_mandible": {
       "name": "Ant Mandible",
       "weight": 1,
-      "text": "A sharp curved jaw from a giant ant. A trophy."
+      "text": "A sharp curved jaw from a giant ant. A trophy.",
+      "value": 5
     },
     "wolf_pelt": {
       "name": "Wolf Pelt",
       "weight": 5,
-      "text": "A thick grey pelt. A fine gift for someone who asked for one."
+      "text": "A thick grey pelt. A fine gift for someone who asked for one.",
+      "value": 60
     },
     "bear_claw": {
       "name": "Bear Claw",
       "weight": 3,
-      "text": "A huge curved claw. Proof of a hard fight."
+      "text": "A huge curved claw. Proof of a hard fight.",
+      "value": 40
     },
     "healing_moss": {
       "name": "Healing Moss",
@@ -1400,12 +2110,14 @@
       "text": "Soft glowing moss. Use it to heal about 1d6+1 HP.",
       "use": {
         "heal": "1d6+1"
-      }
+      },
+      "value": 8
     },
     "goblin_mana_stone": {
       "name": "Goblin Mana Stone",
       "weight": 0.5,
-      "text": "A small cloudy stone from a goblin's chest. Faintly warm. Aeliana wants one."
+      "text": "A small cloudy stone from a goblin's chest. Faintly warm. Aeliana wants one.",
+      "value": 150
     },
     "mana_stone": {
       "name": "Mana Stone",
@@ -1414,22 +2126,26 @@
       "use": {
         "biomass": 12,
         "evolution": "magic_core"
-      }
+      },
+      "value": 200
     },
     "serpent_gland": {
       "name": "Serpent Acid Gland",
       "weight": 1,
-      "text": "A slick gland that still drips pale acid. Alchemists pay well for it."
+      "text": "A slick gland that still drips pale acid. Alchemists pay well for it.",
+      "value": 100
     },
     "slug_venom_sac": {
       "name": "Slug Venom Sac",
       "weight": 0.5,
-      "text": "A swollen sac of yellow-orange venom. Handle with care."
+      "text": "A swollen sac of yellow-orange venom. Handle with care.",
+      "value": 30
     },
     "rabbit_foot": {
       "name": "Rabbit Foot",
       "weight": 0.5,
-      "text": "A grey, hard-muscled rabbit foot. It still twitches."
+      "text": "A grey, hard-muscled rabbit foot. It still twitches.",
+      "value": 50
     },
     "alchemist_tonic": {
       "name": "Alchemist's Tonic",
@@ -1437,7 +2153,8 @@
       "text": "A green tonic from the Silver Crucible. Drink it to heal about 2d6+4 HP.",
       "use": {
         "heal": "2d6+4"
-      }
+      },
+      "value": 80
     },
     "thalendor_pass": {
       "name": "Thalendor Pass",
@@ -1447,29 +2164,61 @@
     "beetle_shell": {
       "name": "Glass Beetle Shell",
       "weight": 4,
-      "text": "A mirror-bright plate of shell. It shows your slime face back to you."
+      "text": "A mirror-bright plate of shell. It shows your slime face back to you.",
+      "value": 70
     },
     "queen_silk": {
       "name": "Queen's Silk",
       "weight": 1,
-      "text": "A coil of pale silk, strong as rope. Proof that the Glass-Shell Queen is gone."
+      "text": "A coil of pale silk, strong as rope. Proof that the Glass-Shell Queen is gone.",
+      "value": 150
     },
     "spider_fang": {
       "name": "Weaver Fang",
       "weight": 1,
-      "text": "A black fang as long as a finger, with a thread of silk still on it."
+      "text": "A black fang as long as a finger, with a thread of silk still on it.",
+      "value": 90
+    },
+    "basic_life_seed": {
+      "name": "Basic Life Seed",
+      "weight": 0.5,
+      "text": "A pale seed humming with life. Eat it and your body learns to feed others (book ch 104).",
+      "use": {
+        "biomass": 5,
+        "evolution": "natural_energy_core"
+      }
+    },
+    "bear_hide": {
+      "name": "Brown Bear Hide",
+      "weight": 6,
+      "value": 300,
+      "text": "A thick, clean hide. A Thalendor blacksmith pays 3 silver for one (book ch 198)."
+    },
+    "eagle_cloak": {
+      "name": "Eagle Cloak",
+      "weight": 2,
+      "value": 80,
+      "text": "A grey cloak with an eagle sewn on the back, the sign of the hunters who skin the forest."
+    },
+    "elf_signet": {
+      "name": "Elf Noble Signet",
+      "weight": 0,
+      "value": 250,
+      "text": "A fake noble's ring. Gideon waved it at elven guards to avoid trouble."
     }
   },
   "class_steps": {
     "11": {
       "name": "Mythical Step",
-      "text": "Race and class go Mythical. Digestion Unbound: absorbing gives 50% more Bio-Mass. One more waiting adaptation offer. Max HP +10.",
+      "text": "Race and class both go Mythical (book ch 201-203). Race: a denser, near-frictionless body. Class: faster digestion, Traits Extraction (+15% chance of a free rank when you absorb prey you already know), and one more waiting adaptation offer.",
       "cost": 1000,
       "difficulty": "challenging",
       "effect": {
         "absorb_pct": 50,
         "offer_slots": 1,
-        "max_hp": 10
+        "free_rank_chance": 15,
+        "max_hp": 10,
+        "natural_armor": 1
       },
       "forms": {
         "bulwark": {
@@ -1499,17 +2248,53 @@
             "ability:WIS": 2
           }
         }
+      },
+      "race": {
+        "name": "Mythical Race Evolution",
+        "text": "The slime body becomes denser and near-frictionless: max HP +10, natural armor +1.",
+        "effect": {
+          "max_hp": 10,
+          "natural_armor": 1
+        }
+      },
+      "class": {
+        "name": "Mythical Class Evolution",
+        "text": "Digestion Speed: absorbing gives 50% more Bio-Mass. Traits Extraction: +15% chance of a free rank when you absorb prey you already know. One more adaptation offer.",
+        "effect": {
+          "absorb_pct": 50,
+          "offer_slots": 1,
+          "free_rank_chance": 15
+        }
       }
     },
     "21": {
       "name": "Mythical Step II",
-      "text": "A second change of kind. Absorbing gives 50% more again. One more waiting adaptation offer. Max HP +20.",
+      "text": "A second change of kind (our design: the book shows only level 11). Race: max HP +20, natural armor +1. Class: absorbing gives 50% more again, Traits Extraction +10%, one more adaptation offer.",
       "cost": 10000,
       "difficulty": "formidable",
       "effect": {
         "absorb_pct": 50,
         "offer_slots": 1,
-        "max_hp": 20
+        "free_rank_chance": 10,
+        "max_hp": 20,
+        "natural_armor": 1
+      },
+      "race": {
+        "name": "Mythical Race Evolution II",
+        "text": "Max HP +20, natural armor +1.",
+        "effect": {
+          "max_hp": 20,
+          "natural_armor": 1
+        }
+      },
+      "class": {
+        "name": "Mythical Class Evolution II",
+        "text": "Absorbing gives 50% more again, Traits Extraction +10%, one more adaptation offer.",
+        "effect": {
+          "absorb_pct": 50,
+          "offer_slots": 1,
+          "free_rank_chance": 10
+        }
       }
     }
   },
@@ -1540,6 +2325,15 @@
       "min_rank": 3,
       "cost": 300,
       "text": "Hive Mother + Magical Weaving"
+    },
+    "obsidian_exoskeleton": {
+      "parents": [
+        "reinforced_exoskeleton",
+        "obsidian_scales"
+      ],
+      "min_rank": 3,
+      "cost": 250,
+      "text": "Reinforced Exoskeleton + Obsidian Scales"
     }
   },
   "allies": {
@@ -1548,7 +2342,146 @@
       "attack": 3,
       "damage": "1d6",
       "damage_bonus": 1,
-      "text": "A white spirit fox. Spirit Fire, a quick dash and quiet stealth. She fights beside you once you've proven yourself."
+      "text": "A white spirit fox. Spirit Fire, a quick dash and quiet stealth. She fights beside you once you've proven yourself.",
+      "abilities": [
+        {
+          "name": "Spirit Fire",
+          "chance": 25,
+          "effect": "damage",
+          "text": "White spirit flames burn the creature's spirit, not just its flesh.",
+          "min_level": 1,
+          "dice": "1d6",
+          "bonus": 2
+        },
+        {
+          "name": "Two-Tail Spirit Fire",
+          "chance": 30,
+          "effect": "damage",
+          "text": "With her second tail, Lisa's flames roar.",
+          "min_level": 11,
+          "replaces": "Spirit Fire",
+          "dice": "2d6",
+          "bonus": 4
+        },
+        {
+          "name": "Spectral Step",
+          "chance": 15,
+          "effect": "daze",
+          "text": "Lisa blurs into a teleport-dash and the creature loses her.",
+          "min_level": 1
+        },
+        {
+          "name": "Translucent Stealth",
+          "chance": 15,
+          "effect": "guard",
+          "text": "Lisa turns translucent; the creature cannot find a target to hit.",
+          "min_level": 1,
+          "amount": 3
+        },
+        {
+          "name": "Telepathic Link",
+          "chance": 15,
+          "effect": "focus",
+          "text": "Lisa's thoughts flash into your mind and show you the weak spot.",
+          "min_level": 1,
+          "amount": 2
+        },
+        {
+          "name": "Spirit Fire Barrier",
+          "chance": 10,
+          "effect": "guard",
+          "text": "A wall of white fire holds the creature back.",
+          "min_level": 6,
+          "amount": 4
+        },
+        {
+          "name": "Plasma Claws",
+          "chance": 20,
+          "effect": "damage",
+          "text": "Lisa shapes her fire into plasma claws and slashes.",
+          "min_level": 10,
+          "dice": "1d8",
+          "bonus": 4
+        }
+      ]
+    },
+    "pip": {
+      "name": "Pip",
+      "attack": 5,
+      "damage": "1d8",
+      "damage_bonus": 1,
+      "text": "A fairy sentinel with ringing glass-blade wings. He was drained by the Queen and came out stronger.",
+      "abilities": [
+        {
+          "name": "Glass-Blade Wing",
+          "chance": 25,
+          "effect": "damage",
+          "text": "A ringing wing slash cuts across the creature.",
+          "min_level": 1,
+          "dice": "1d8",
+          "bonus": 2
+        },
+        {
+          "name": "Wind Gust",
+          "chance": 15,
+          "effect": "daze",
+          "text": "A hard gust throws the creature off balance.",
+          "min_level": 1
+        },
+        {
+          "name": "Gale Surge",
+          "chance": 25,
+          "effect": "damage",
+          "text": "Pip dives in with a screaming gale and blade.",
+          "min_level": 11,
+          "replaces": "Glass-Blade Wing",
+          "dice": "2d8",
+          "bonus": 4
+        }
+      ]
+    },
+    "elle": {
+      "name": "Elle",
+      "attack": 2,
+      "damage": "1d4",
+      "damage_bonus": 0,
+      "text": "A fairy sentinel who paints flowers and revives plants with mana. She patches wounds and tangles enemies.",
+      "abilities": [
+        {
+          "name": "Flower Mend",
+          "chance": 30,
+          "effect": "heal",
+          "text": "Petals open over your wounds and close them.",
+          "min_level": 1,
+          "dice": "1d6",
+          "bonus": 3
+        },
+        {
+          "name": "Thorn Vines",
+          "chance": 15,
+          "effect": "daze",
+          "text": "Vines curl around the creature's legs.",
+          "min_level": 1
+        },
+        {
+          "name": "Petal Spores",
+          "chance": 10,
+          "effect": "bio",
+          "text": "A cloud of petal spores feeds your slime body.",
+          "min_level": 1,
+          "amount": 4
+        },
+        {
+          "name": "Revival Bloom",
+          "chance": 25,
+          "effect": "heal",
+          "text": "A great blossom unfolds and pours its mana into you.",
+          "min_level": 11,
+          "replaces": "Flower Mend",
+          "dice": "2d6",
+          "bonus": 6
+        }
+      ]
     }
   },
   "quests": {
@@ -1587,7 +2520,8 @@
         "biomass": 15,
         "items": [
           "thalendor_pass"
-        ]
+        ],
+        "evolution": "harmonizer"
       }
     },
     "kroak_slugs": {
@@ -1703,7 +2637,8 @@
         "xp": 5000,
         "biomass": 60,
         "items": [
-          "mana_stone"
+          "mana_stone",
+          "basic_life_seed"
         ]
       }
     },
@@ -1725,6 +2660,67 @@
       "reward": {
         "xp": 15000,
         "biomass": 150
+      }
+    },
+    "pip_pride": {
+      "name": "Pip's Pride",
+      "giver": "Pip",
+      "at": "guild_base",
+      "text": "Pip wants to prove he is no abomination: help him defeat two Glass Beetles with your own hands and he will join you.",
+      "requires": {
+        "quest": "beetle_tree"
+      },
+      "goals": [
+        {
+          "kill": "glass_beetle",
+          "count": 2
+        }
+      ],
+      "reward": {
+        "xp": 1500,
+        "ally": "pip"
+      }
+    },
+    "elle_blooms": {
+      "name": "Elle's Blooms",
+      "giver": "Elle",
+      "at": "guild_base",
+      "text": "Elle wants to green the base. Bring her three bundles of healing moss and she will join you.",
+      "requires": {
+        "quest": "beetle_tree"
+      },
+      "goals": [
+        {
+          "bring": "healing_moss",
+          "count": 3
+        }
+      ],
+      "reward": {
+        "xp": 1000,
+        "ally": "elle"
+      }
+    },
+    "eagle_cloaks": {
+      "name": "The Eagle Cloaks",
+      "giver": "Edgar",
+      "at": "great_bazaar",
+      "text": "Edgar's suppliers keep being robbed by players in grey eagle cloaks. Deal with Gideon's party (kill and absorb Gideon). Players give no EXP, so he pays you.",
+      "requires": {
+        "level": 7
+      },
+      "goals": [
+        {
+          "kill": "gideon",
+          "count": 1
+        },
+        {
+          "absorb": "gideon",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 2500,
+        "coins": 400
       }
     }
   }

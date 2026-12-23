@@ -27,6 +27,7 @@ The page (rpg_web.html) asks this server for two things:
 import argparse, hmac, http.cookies, http.server, ipaddress, json, pathlib, random, secrets, socket
 import urllib.parse
 import rpg_game as game
+import rpg_map
 import rpg_rules as R
 import rpg_lorebook as lore
 
@@ -91,7 +92,7 @@ def sheet(state):
                     "ranks": p["skill_ranks"].get(s, 0), "ability_mod": R.mod(p["abilities"][ab]),
                     "misc": p["skill_bonus"].get(s, 0), "total": R.skill_total(p, s),
                     "cost": R.skill_rank_cost(p, s)} for s, (ab, tr) in R.SKILLS.items()],
-        "inventory": {"items": [{"name": state["world"]["items"][i]["name"], "count": n,
+        "coins": state["player"].get("coins", 0), "inventory": {"items": [{"name": state["world"]["items"][i]["name"], "count": n,
                                  "weight": state["world"]["items"][i]["weight"] * n,
                                  "text": state["world"]["items"][i]["text"],
                                  "usable": "use" in state["world"]["items"][i]}
@@ -99,24 +100,24 @@ def sheet(state):
                       "ground": [state["world"]["items"][i]["name"] for i in state["ground"][here]],
                       "load": R.load_info(p, state["world"]["items"])},
         "evolutions": [{"id": k, "rank": p["evolutions"].count(k),
-                         "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] for r, q in v.get("qualitative", {}).items()},
+                         "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] + (" (our design, not in the book)" if q.get("ours") else "") for r, q in v.get("qualitative", {}).items()},
                          "owned": p["evolutions"].count(k) > 0}
                        for k, v in w["evolutions"].items() if not game.hidden(v) or p["evolutions"].count(k)],
-        "map": [m for m in (
-                {"id": k, "name": v["name"], "safe": v["safe"], "here": k == here,
-                 "exit": k in w["locations"][here]["exits"],
-                 "locked": bool(game.quests.place_locked(state, k)),
-                 "visited": k == here or any(f"moved to {v['name']}" in l for l in state["log"])}
-                for k, v in w["locations"].items())
-                if m["here"] or m["exit"] or m["visited"]],            # no spoilers: only places you know
+        "style": state.get("style", game.DEFAULT_STYLE),
+        "styles": {k: v[0] for k, v in game.STYLES.items()},
+        "map": rpg_map.places(state),                         # only places you know: no spoilers
         "quest_log": [{"id": k, "name": q["name"], "giver": q["giver"],
                        "status": state["quests"][k]["status"],
                        "goals": game.quests.goals_text(state, k) if state["quests"][k]["status"] == "active" else [],
                        "ready": state["quests"][k]["status"] == "active" and game.quests.complete(state, k),
                        "text": q["text"]}
                       for k, q in w["quests"].items() if k in state["quests"]],
-        "allies": [{"name": w["allies"][a]["name"], "text": w["allies"][a]["text"]} for a in p.get("allies", [])],
+        "allies": [{"name": w["allies"][a]["name"], "text": w["allies"][a]["text"],
+                    "abilities": [game.quests.ability_text(x) for x in game.quests.active_abilities(state, w["allies"][a])],
+                    "later": [f"{x['name']} (level {x['min_level']})" for x in w["allies"][a].get("abilities", []) if x.get("min_level", 1) > p["level"]]}
+                   for a in p.get("allies", [])],
         "look": game.t_look(state),
+        "manual": bool(getattr(getattr(Handler, "args", None), "manual", False)),
         "log": state["log"][-30:],
         "chat": state.get("chat", []),
         "lorebook": lore.book(state),
@@ -176,8 +177,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         st = Handler.state
         if self.path == "/api/new":
             Handler.state = game.new_game()
+            Handler.state["style"] = st.get("style", game.DEFAULT_STYLE)   # the voice is your setting, not the save's story
             game.save_game(Handler.state)
             return self.send(200, sheet(Handler.state))
+        if self.path == "/api/style":                     # how the game master talks
+            game.set_style(st, str(body.get("style", "")))
+            game.save_game(st)
+            return self.send(200, sheet(st))
         if self.path == "/api/train":                     # YOU buy skill ranks, not the model
             result = R.train(st["player"], str(body.get("skill", "")))
             game.save_game(st)

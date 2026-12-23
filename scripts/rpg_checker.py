@@ -80,10 +80,14 @@ def turn_facts(results):
     for r in results:
         damage = {v for k, v in r.items() if k in ("you_hit_for", "enemy_hit_you_for", "ally_hit_for")}
         damage |= {a["hit_for"] for a in r.get("ally_attacks", []) if "hit_for" in a}
+        damage |= {a["enemy_hit_you_for"] for a in r.get("pack_attacks", []) if "enemy_hit_you_for" in a}
+        damage |= {a["damage"] for a in r.get("ally_abilities", []) if "damage" in a}
+        heals = {a["healed"] for a in r.get("ally_abilities", []) if "healed" in a}
         damage = {int(str(v).split()[0]) for v in damage}       # "8 (natural 20...)" -> 8
         f["damage"] |= damage
-        f["HP"] |= damage | {r[k] for k in ("enemy_hp_left", "hp_gained", "healed", "regen_hp") if k in r}
+        f["HP"] |= damage | heals | {r[k] for k in ("enemy_hp_left", "hp_gained", "healed", "regen_hp") if k in r}
         f["Bio-Mass"] |= {r[k] for k in ("biomass_gained", "paid_bio_mass", "regen_paid") if k in r}
+        f["Bio-Mass"] |= {a["biomass_gained"] for a in r.get("ally_abilities", []) if "biomass_gained" in a}
         if isinstance(r.get("next_rank_costs"), int):                       # evolve: price of the next rank
             f["Bio-Mass"].add(r["next_rank_costs"])
         f["Bio-Mass"] |= {v for k, v in (r.get("all_ranks_together") or {}).items() if k == "absorb_bonus"}

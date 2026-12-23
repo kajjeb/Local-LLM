@@ -11,7 +11,7 @@ The world file has three new parts:
                  {"bring": item_id, "count": n}  (taken from your bag when you turn in),
                  {"visit": place_id}, {"level": n}]
       requires: {"level": n, "quest": id, "ally": id, "item": id}   (all optional)
-      reward:   {"xp": n, "biomass": n, "items": [ids], "ally": id, "trait": {...}}
+      reward:   {"xp": n, "biomass": n, "coins": n (copper), "items": [ids], "ally": id, "trait": {...}}
   "allies": {id: {name, attack, damage, damage_bonus, text}}
   a place may have "requires" (same keys) and "locked_text": it stays shut until you meet it.
 
@@ -147,7 +147,7 @@ def find(state, text):
     return next((qid for qid, q in quests.items() if t and (t in qid or t in q["name"].lower().replace(" ", "_"))), None)
 
 
-def t_quest(state, action, quest="", *, log, level_up):
+def t_quest(state, action, quest="", *, log, level_up, give_evolution=None):
     """action: list | accept | turn_in. `log` and `level_up` come from rpg_game (no import loop)."""
     action = action.lower().strip().replace(" ", "_")
     state.setdefault("quests", {})
@@ -193,6 +193,9 @@ def t_quest(state, action, quest="", *, log, level_up):
     if r.get("biomass"):
         p["biomass"] += r["biomass"]
         out["biomass_gained"] = r["biomass"]
+    if r.get("coins"):
+        p["coins"] = p.get("coins", 0) + r["coins"]
+        out["coins_gained"] = f"{r['coins']} copper"
     for i in r.get("items", []):
         p["inventory"][i] = p["inventory"].get(i, 0) + 1
     if r.get("items"):
@@ -200,6 +203,8 @@ def t_quest(state, action, quest="", *, log, level_up):
     if r.get("ally") and r["ally"] not in p.setdefault("allies", []):
         p["allies"].append(r["ally"])
         out["ally_joined"] = state["world"]["allies"][r["ally"]]["name"]
+    if r.get("evolution") and give_evolution:                  # e.g. Aeliana's gift (the Harmonizer)
+        give_evolution(r["evolution"], out)
     if r.get("trait"):
         from rpg_rules import apply_effect
         p["traits"].append({"name": r["trait"]["name"], "text": r["trait"]["text"]})
@@ -211,26 +216,82 @@ def t_quest(state, action, quest="", *, log, level_up):
 
 # ---------------------------------------------------------------- allies in a fight
 
-def ally_strikes(state, enemy, live, out):
-    """Each ally swings once at a creature that is still alive after your blow.
-    Fills out["ally_attacks"] (a list) and lowers the creature's HP."""
+def roll_dice(dice, bonus=0):
+    n, sides = dice.lower().split("d")
+    return sum(random.randint(1, int(sides)) for _ in range(int(n))) + bonus
+
+
+def active_abilities(state, ally):
+    """An ally's abilities that you have unlocked. They unlock with YOUR level (the novel's own
+    jumps: Lisa's second tail at level 11), and an upgrade "replaces" the older version."""
+    level = state["player"]["level"]
+    have = [x for x in ally.get("abilities", []) if x.get("min_level", 1) <= level]
+    replaced = {x["replaces"] for x in have if x.get("replaces")}
+    return [x for x in have if x["name"] not in replaced]
+
+
+def ability_text(x):
+    """The ability in words (for the sheet): what it does and how often."""
+    what = {"damage": f"extra damage {x.get('dice', '')}{x.get('bonus', 0):+d}".replace("+0", ""),
+            "daze": "the creature loses its next strike",
+            "guard": f"your AC +{x.get('amount', 0)} against its next strike",
+            "heal": f"heals you {x.get('dice', '')}{x.get('bonus', 0):+d}".replace("+0", ""),
+            "focus": f"your next attack +{x.get('amount', 0)}",
+            "bio": f"gives you {x.get('amount', 0)} Bio-Mass"}[x["effect"]]
+    return f"{x['name']} ({x['chance']}%): {what}"
+
+
+def use_ability(state, ally, x, live, out):
+    """One ability fires. Python decides everything; the result goes into out["ally_abilities"]."""
     p = state["player"]
-    swings = []
+    row = {"who": ally["name"], "ability": x["name"], "what": x["text"]}
+    e = x["effect"]
+    if e == "damage":
+        row["damage"] = max(1, roll_dice(x["dice"], x.get("bonus", 0)))
+        live["hp"] = max(0, live["hp"] - row["damage"])
+    elif e == "daze":
+        out["enemy_dazed"] = True                      # t_attack skips the creature's strike
+        row["effect"] = "the creature loses its next strike"
+    elif e == "guard":
+        out["ally_guard"] = out.get("ally_guard", 0) + x["amount"]
+        row["effect"] = f"your AC +{x['amount']} against its next strike"
+    elif e == "focus":
+        p["next_attack_bonus"] = p.get("next_attack_bonus", 0) + x["amount"]
+        row["effect"] = f"your next attack +{x['amount']}"
+    elif e == "heal":
+        row["healed"] = min(max(1, roll_dice(x["dice"], x.get("bonus", 0))), p["max_hp"] - p["hp"])
+        p["hp"] += row["healed"]
+    elif e == "bio":
+        p["biomass"] += x["amount"]
+        row["biomass_gained"] = x["amount"]
+    return row
+
+
+def ally_strikes(state, enemy, live, out):
+    """Each ally swings once at a creature that is still alive after your blow, then rolls a
+    percent chance for each of its unlocked abilities (random.random, so tests can set it).
+    Fills out["ally_attacks"] and out["ally_abilities"] (lists) and lowers the creature's HP."""
+    p = state["player"]
+    swings, specials = [], []
     for aid in p.get("allies", []):
         if live["hp"] <= 0:
             break
         a = state["world"]["allies"][aid]
-        atk = a["attack"] + p["level"] // 2 + p.get("ally_attack", 0)       # Weaver Mother adds to it                    # allies grow with you
+        atk = a["attack"] + p["level"] // 2 + p.get("ally_attack", 0)       # allies grow with you; Weaver Mother adds
         d = random.randint(1, 20)
         row = {"who": a["name"], "attack": f"d20={d} {atk:+d} = {d + atk} vs AC {enemy['ac']}"}
         if d != 1 and (d == 20 or d + atk >= enemy["ac"]):
-            n, sides = a["damage"].lower().split("d")
-            dmg = max(1, sum(random.randint(1, int(sides)) for _ in range(int(n))) + a.get("damage_bonus", 0) + p["level"] // 3 + p.get("ally_damage", 0))
+            dmg = max(1, roll_dice(a["damage"], a.get("damage_bonus", 0) + p["level"] // 3 + p.get("ally_damage", 0)))
             live["hp"] = max(0, live["hp"] - dmg)
             row["hit_for"] = dmg
         swings.append(row)
+        for x in active_abilities(state, a):
+            if live["hp"] > 0 and random.random() * 100 < x["chance"] + p.get("ally_chance", 0):
+                specials.append(use_ability(state, a, x, live, out))
     if swings:
         out["ally_attacks"] = swings
         if "ally_hit_for" not in out:
             out["ally_hit_for"] = sum(r.get("hit_for", 0) for r in swings)
+    if specials:
+        out["ally_abilities"] = specials
     return swings

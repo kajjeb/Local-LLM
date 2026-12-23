@@ -28,7 +28,9 @@ import rpg_checker as checker   # checks the numbers in each story
 import rpg_lorebook as lore
 import rpg_adapt as adapt
 import rpg_paths as paths     # long-term memory: summaries + lorebook cards
-import rpg_quests as quests   # quests, allies (Lisa), locked places
+import rpg_quests as quests
+import rpg_shop as shop
+import rpg_frontier as frontier   # quests, allies (Lisa), locked places
 
 HERE = pathlib.Path(__file__).parent
 WORLD_FILE = HERE / "rpg_worlds" / "slime_forest.json"
@@ -102,6 +104,7 @@ def add_new_world(state):
         state.setdefault("ground", {}).setdefault(place, list(loc.get("items", [])))
     state.setdefault("quests", {})
     state["player"].setdefault("allies", [])
+    frontier.apply(state)
 
 
 def save_game(state):
@@ -128,7 +131,7 @@ def status(state):
     load = R.load_info(p, items)
     carrying = {items[i]["name"]: n for i, n in p.get("inventory", {}).items()}
     return R.summary(p) | {"place": state["world"]["locations"][p["location"]]["name"],
-                           "carrying": carrying or "nothing",
+                           "carrying": carrying or "nothing", "coins": shop.money(p.get("coins", 0)),
                            "allies": [state["world"]["allies"][a]["name"] for a in p.get("allies", [])] or "none",
                            "active_quests": [q["name"] for k, q in state["world"].get("quests", {}).items()
                                              if state.get("quests", {}).get(k, {}).get("status") == "active"] or "none",
@@ -179,6 +182,8 @@ def enemy_here(state, target, want="alive"):
 
 def t_look(state):
     p = state["player"]
+    opened = frontier.check(state)
+    refresh_respawns(state, p["location"])
     loc = state["world"]["locations"][p["location"]]
     names = state["world"]["locations"]
     foes = []
@@ -186,13 +191,41 @@ def t_look(state):
         live = state["enemies"][p["location"]][e["id"]]
         if not live["absorbed"]:
             foes.append({"id": e["id"], "name": e["name"],
-                         "state": "alive" if live["hp"] > 0 else "defeated, can be absorbed"})
-    return {"place": loc["name"], "description": loc["text"], "safe": loc["safe"],
+                         "state": "alive" if live["hp"] > 0 else "defeated, can be absorbed"}
+                        | ({"rarity": e["rarity"]} if e.get("rarity", "common") != "common" else {})
+                        | ({"player": True} if e.get("player") else {})
+                        | ({"pack": True} if e.get("pack") else {}))
+    news = {"new_land": f"The frontier is open: a road leads from the Thalendor Gate to the {opened}"} if opened else {}
+    return news | {"place": loc["name"], "description": loc["text"], "safe": loc["safe"],
             "exits": {x: names[x]["name"] for x in loc["exits"]},
             "creatures": foes, "people": loc.get("npcs", []),
-            "quests": quests.here(state),
+            "quests": quests.here(state), "shop": shop.look(state),
             "items_here": [state["world"]["items"][i]["name"] for i in state["ground"][p["location"]]],
             "you": status(state)}
+
+
+def refresh_respawns(state, place):
+    """Enemies keep coming (grinding is part of the game, as in the novel): a defeated creature is
+    replaced after its "respawn_turns" game turns (default 5; elites 20, bosses 60).
+    Loot you left on the ground stays. Called when you arrive, look or fight."""
+    now = state["turn"]
+    for e in state["world"]["locations"][place]["enemies"]:
+        live = state["enemies"][place][e["id"]]
+        if live["hp"] > 0 and not live["absorbed"]:
+            continue
+        down = live.setdefault("down_turn", now)               # old saves: the clock starts when first seen
+        if now - down >= e.get("respawn_turns", 5) or (live["absorbed"] and e.get("respawns")):
+            live.update(hp=e["hp"], absorbed=False)
+            live.pop("down_turn", None)
+
+
+def xp_for_kill(p, e):
+    """XP shrinks when the creature is far below you (3.5 does the same), so ants can't level you forever:
+    up to 2 levels below you: full, 3-4 below: half, 5-6: a quarter, 7+: a tenth. Bio-Mass is not reduced."""
+    if e.get("player"):                                        # killing a player gives no EXP (book ch 110)
+        return 0
+    gap = p["level"] - e.get("level", p["level"])
+    return e["xp"] if gap <= 2 else e["xp"] // 2 if gap <= 4 else e["xp"] // 4 if gap <= 6 else e["xp"] // 10
 
 
 def t_move(state, to):
@@ -207,11 +240,11 @@ def t_move(state, to):
         return {"error": shut}
     p["location"] = dest
     quests.record(state, "visit", dest)
-    for e in state["world"]["locations"][dest]["enemies"]:   # ants come back, bosses don't
-        live = state["enemies"][dest][e["id"]]
-        if e.get("respawns") and live["absorbed"]:
-            live.update(hp=e["hp"], absorbed=False)
+    refresh_respawns(state, dest)
     log(state, f"moved to {state['world']['locations'][dest]['name']}")
+    seen = state.setdefault("visited", [p["location"]])        # for the map (the log only keeps recent lines)
+    if dest not in seen:
+        seen.append(dest)
     return {"moved_to": state["world"]["locations"][dest]["name"]} | t_look(state)
 
 
@@ -223,12 +256,31 @@ def confirm_crit(bonus, ac):
     return ok, f"confirm d20={d} {bonus:+d} = {d + bonus} vs AC {ac}: " + ("CRITICAL" if ok else "not confirmed")
 
 
-def enemy_strikes(state, e, out):
+def pack_strikes(state, e, out):
+    """Creatures of one pack fight together: after your blow the others bite too (at most two,
+    so a fight stays readable). Regeneration is paid once per round, by the creature you fight."""
+    place = state["player"]["location"]
+    mates = [o for o in state["world"]["locations"][place]["enemies"]
+             if e.get("pack") and o.get("pack") == e["pack"] and o["id"] != e["id"]
+             and state["enemies"][place][o["id"]]["hp"] > 0]
+    for o in mates[:2]:
+        if "you_died" in out or state["player"]["location"] != place:
+            break
+        res = {"ally_guard": out.get("ally_guard", 0)}
+        enemy_strikes(state, o, res, regen_on=False)
+        res.pop("ally_guard")
+        out.setdefault("pack_attacks", []).append({"who": o["name"]} | res)
+        if "you_died" in res:
+            out["you_died"] = res["you_died"]
+
+
+def enemy_strikes(state, e, out, regen_on=True):
     """The enemy's answer after your action (an attack or a heal): one swing at you, then your
     Bio-Mass Regeneration (if you evolved it) pays its upkeep. Fills `out`, may kill you."""
     p = state["player"]
     d = random.randint(1, 20)                                 # the enemy strikes back
-    ac = R.ac(p) + p.get("vs_ac", {}).get(e["id"], 0)          # an adaptation can add AC against this kind
+    ac = (R.ac(p) + p.get("vs_ac", {}).get(e["id"], 0) + out.get("ally_guard", 0)   # adaptation, ally ability,
+          + (p.get("ally_ward", 0) if p.get("allies") else 0))                      # group buff
     out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {ac}"
     if d != 1 and (d == 20 or d + e["attack"] >= ac):
         _, dmg = roll(e["damage"])
@@ -243,7 +295,7 @@ def enemy_strikes(state, e, out):
     else:
         out["enemy_missed"] = True
     log(state, f"fought {e['name']}, your HP {p['hp']}")
-    if p["hp"] > 0:
+    if p["hp"] > 0 and regen_on:
         regen = regen_round(state)
         if regen:
             out |= regen
@@ -256,14 +308,14 @@ def evo_rank(p, key):
 
 def heal_per_bio(p):
     """HP restored per Bio-Mass spent on Biomass Healing: 2 per rank, plus trait bonuses."""
-    return 2 * evo_rank(p, "biomass_healing") + p.get("heal_bonus", 0)
+    return 2 * eff_rank(p, "biomass_healing") + p.get("heal_bonus", 0)
 
 
 def regen_round(state):
     """Biomass Regeneration: each fight round it burns 1 Bio-Mass to restore HP equal to its
     rank (plus trait bonus). Stops by itself when you have no Bio-Mass or are at full HP."""
     p = state["player"]
-    rank = evo_rank(p, "biomass_regen")
+    rank = eff_rank(p, "biomass_regen")
     if not rank or p["biomass"] < 1 or p["hp"] >= p["max_hp"]:
         return {}
     gain = min(rank + p.get("regen_bonus", 0), p["max_hp"] - p["hp"])
@@ -304,6 +356,7 @@ def t_biomass_heal(state, amount):
 def t_attack(state, target):
     """One round of melee, 3.5 style: d20 + attack bonus vs AC. Natural 20 always hits and
     is a threat: a confirmation roll makes it a critical hit (double damage); natural 1 always misses."""
+    refresh_respawns(state, state["player"]["location"])
     found = enemy_here(state, target)
     if not found:
         return {"error": f"no '{target}' here"}
@@ -312,7 +365,7 @@ def t_attack(state, target):
         return {"error": f"{e['name']} is already defeated"}
     p = state["player"]
     out = {}
-    d, atk = random.randint(1, 20), R.attack_bonus(p)
+    d, atk = random.randint(1, 20), R.attack_bonus(p) + p.pop("next_attack_bonus", 0)   # an ally's "focus" is used up here
     out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {e['ac']}"
     if d != 1 and (d == 20 or d + atk >= e["ac"]):
         _, dmg = roll("1d6")
@@ -330,17 +383,34 @@ def t_attack(state, target):
     if live["hp"] <= 0:
         out["enemy"] = f"{e['name']} is defeated; you can absorb it"
         quests.record(state, "kill", e.get("kind", e["id"]))
-        p["xp"] += e["xp"]
-        out["xp_gained"] = e["xp"]
+        gained = xp_for_kill(p, e)
+        p["xp"] += gained
+        out["xp_gained"] = gained
+        if e.get("player"):
+            out["xp_note"] = "killing a player gives no EXP (book ch 110); absorb the body for Bio-Mass and the Predator title"
+        elif gained < e["xp"]:
+            out["xp_note"] = "reduced: this creature is far below your level"
+        if e.get("coins"):                                        # people carry coins, beasts don't (book ch 55)
+            p["coins"] = p.get("coins", 0) + e["coins"]
+            out["coins_found"] = shop.money(e["coins"])
+        live["down_turn"] = state["turn"]                       # the respawn clock
+        if e.get("kind") == "sovereign":                        # the end of the known notes
+            state["frontier_open"] = True
         loot = e.get("loot", [])
         if loot:                                              # it drops where it fell: pick it up
             state["ground"][p["location"]].extend(loot)
             out["loot_dropped"] = [state["world"]["items"][i]["name"] for i in loot]
-        log(state, f"defeated {e['name']} (+{e['xp']} XP)")
+        log(state, f"defeated {e['name']} (+{gained} XP)")
         out |= level_up(state)
+        pack_strikes(state, e, out)
         return out | {"you": status(state)}
     out["enemy_hp_left"] = live["hp"]
-    enemy_strikes(state, e, out)
+    if out.get("enemy_dazed"):                                # an ally's ability: it loses this strike
+        out["enemy_lost_its_strike"] = True
+        log(state, f"fought {e['name']}, it lost its strike")
+    else:
+        enemy_strikes(state, e, out)
+    pack_strikes(state, e, out)
     return out | {"you": status(state)}
 
 
@@ -398,13 +468,31 @@ def t_absorb(state, target):
         p["traits"].append({"name": trait["name"], "text": trait["text"]})
         R.apply_effect(p, trait["effect"])
         out["new_trait"] = f"{trait['name']} ({trait['text']})"
-    if e.get("evolution"):
-        give_evolution(state, e["evolution"], out)
+    gifts = e.get("evolution", [])
+    before = set(p["evolutions"])
+    for key in ([gifts] if isinstance(gifts, str) else gifts):        # one creature may give several
+        give_evolution(state, key, out)
+    for old, new in e.get("upgrades", {}).items():             # High Elf essence transmutes your core (book ch 200)
+        if old in p["evolutions"] and new not in p["evolutions"]:
+            give_evolution(state, new, out)
+            out["core_upgrade"] = f"The essence transmutes your {old.replace('_', ' ').title()} into a {new.replace('_', ' ').title()}"
+    free_rank_try(state, e, set(p["evolutions"]) - before, out)
+    if p.get("absorb_xp_pct") and e.get("xp"):                 # Memory Resonance: you relive its memories
+        mem = xp_for_kill(p, e) * p["absorb_xp_pct"] // 100
+        if mem:
+            p["xp"] += mem
+            out["memory_xp"] = mem
+            out |= level_up(state)
     log(state, f"absorbed {e['name']} (+{gain} Bio-Mass)")
     return out | {"you": status(state)}
 
 
-PRICE_GROWTH = 1.5   # each rank costs 1.5x the one before (an evolution may set its own "growth" in the world file)
+PRICE_GROWTH = 1.5   # each rank costs 1.5x the one before (Karl's choice; the novel says about 1.25, ch 3 and 9, but
+                     # Halon earns Bio-Mass much faster). An evolution may set its own "growth": Weaver Mother 1.5 (ch 118).
+# Each rank gives LESS than the one before (soft cap, so no single evolution runs away):
+# ranks 1-3 full effect, ranks 4-10 half, ranks 11-20 a quarter, ranks 21+ a tenth.
+# The novel does the same in spirit: after rank 10 the growth is a new trait (rank 11), not just bigger numbers.
+SOFT_STEPS = [(3, 1.0), (10, 0.5), (20, 0.25), (10 ** 9, 0.1)]
 # Ranks have no upper limit: you can always spend Bio-Mass, the price just climbs fast.
 # Rank 11 is the "qualitative evolution" of the novel (ch 80): after 10 normal ranks of ONE
 # evolution, the next rank also gives a new trait. The world file lists it under "qualitative"
@@ -414,7 +502,36 @@ PRICE_GROWTH = 1.5   # each rank costs 1.5x the one before (an evolution may set
 def rank_cost(evo, rank):
     """Rank 1 costs the base price; every rank after that costs 1.5x the one before,
     rounded half up: base 8 gives 8, 12, 18, 27, 41, 61, 91, 137..."""
+    if evo.get("linear"):                       # a weak common source: a fixed step per rank, not a multiple (book ch 135)
+        return evo["cost"] + evo["linear"] * (rank - 1)
     return int(evo["cost"] * evo.get("growth", PRICE_GROWTH) ** (rank - 1) + 0.5)
+
+
+def rank_weight(rank):
+    """How many 'full ranks' of effect you have at this rank: 1, 2, 3, 3.5, 4, ... 6.5 (rank 10), 9 (rank 20)."""
+    total, low = 0.0, 0
+    for top, factor in SOFT_STEPS:
+        total += max(0, min(rank, top) - low) * factor
+        low = top
+    return total
+
+
+def half_up(x):
+    return int(x + 0.5)
+
+
+def effect_delta(effect, rank):
+    """What rank number `rank` adds: the difference between the totals at rank and rank - 1."""
+    return {k: half_up(v * rank_weight(rank)) - half_up(v * rank_weight(rank - 1)) for k, v in effect.items()}
+
+
+def effect_total(effect, rank):
+    return {k: half_up(v * rank_weight(rank)) for k, v in effect.items()}
+
+
+def eff_rank(p, key):
+    """The rank that counts for healing and regeneration (same soft cap)."""
+    return half_up(rank_weight(evo_rank(p, key)))
 
 
 def hidden(evo):
@@ -430,8 +547,63 @@ def give_evolution(state, key, out):
         return
     p["evolutions"].append(key)
     R.apply_effect(p, evo["effect"])
-    out["new_evolution"] = f"{key.replace('_', ' ').title()} (rank 1, free): {evo['text']}"
+    out["new_evolution"] = (out["new_evolution"] + "; " if "new_evolution" in out else "") + f"{key.replace('_', ' ').title()} (rank 1, free): {evo['text']}"
     log(state, f"gained the evolution {key} (rank 1, free)")
+
+
+def add_rank(state, key):
+    """One more rank of an evolution (paid or free): its soft-capped effect, and the new trait at rank 11/21.
+    Returns the new trait as text (or None)."""
+    p, evo = state["player"], state["world"]["evolutions"][key]
+    p["evolutions"].append(key)
+    rank = p["evolutions"].count(key)
+    R.apply_effect(p, effect_delta(evo["effect"], rank))           # ranks 1-3 add it all, later ranks add less
+    qual = evo.get("qualitative", {}).get(str(rank))
+    if qual and qual["name"] not in [t["name"] for t in p["traits"]]:    # the qualitative step: a new trait
+        p["traits"].append({"name": qual["name"], "text": qual["text"]})
+        R.apply_effect(p, qual["effect"])
+        log(state, f"qualitative evolution: {key} rank {rank} gave the trait {qual['name']}")
+        return f"{qual['name']} ({qual['text']})"
+    return None
+
+
+RARITY_BONUS = {"common": 0, "uncommon": 5, "rare": 10, "epic": 20, "legendary": 30}   # prey quality sets the prize (book ch 213)
+RARITY_RANKS = {"common": 1, "uncommon": 1, "rare": 2, "epic": 3, "legendary": 4}     # Predator: sure ranks by the player's rarity
+PREDATOR = {"name": "Predator", "text": "Digesting a player you hunted always extracts an evolution (more for a rarer player). "
+            "Traits Extraction +20%.", "effect": {"free_rank_chance": 20}}
+FREE_RANK_BASE = 10      # percent: absorbing prey that gave you an evolution can raise it for free (book ch 15, 83)
+FREE_RANK_LIMIT = 15     # ... but only for the first 15 of one species (the book: "stops after about 15 kills")
+
+
+def free_rank_try(state, e, new_keys, out):
+    """Absorbing a creature whose evolution you already hold may give a free rank. Chance: 10% plus
+    the Mythical Step's Traits Extraction (+15%, +10%...). Not for evolutions it just gave you, and
+    only for the first 15 creatures of that species."""
+    p = state["player"]
+    kind = e.get("kind", e["id"])
+    counts = state.setdefault("absorb_counts", {})
+    counts[kind] = counts.get(kind, 0) + 1
+    if counts[kind] > FREE_RANK_LIMIT:
+        return
+    rarity = e.get("rarity", "common")
+    if e.get("player") and "Predator" not in [t["name"] for t in p["traits"]]:     # first hunted player: the title (book ch 110)
+        p["traits"].append({"name": PREDATOR["name"], "text": PREDATOR["text"]})
+        R.apply_effect(p, PREDATOR["effect"])
+        out["new_title"] = "Predator: " + PREDATOR["text"]
+        log(state, "earned the Predator title")
+    chance = min(90, FREE_RANK_BASE + p.get("free_rank_chance", 0) + RARITY_BONUS.get(rarity, 0))
+    gifts = e.get("evolution", [])
+    for key in ([gifts] if isinstance(gifts, str) else gifts):
+        if key in new_keys or key not in p["evolutions"]:
+            continue
+        if e.get("player"):                                    # Predator: 100%, ranks by the player's rarity
+            ranks = RARITY_RANKS.get(rarity, 1)
+        else:
+            ranks = 1 if random.random() * 100 < chance else 0
+        for _ in range(ranks):
+            trait = add_rank(state, key)
+            log(state, f"free rank of {key} ({'Predator' if e.get('player') else 'Traits Extraction'})")
+            out.setdefault("free_ranks", []).append({"evolution": key, "rank": p["evolutions"].count(key), "new_trait": trait})
 
 
 def t_evolve(state, name):
@@ -454,20 +626,13 @@ def t_evolve(state, name):
     if p["biomass"] < cost:
         return {"error": f"{key} rank {rank} costs {cost} Bio-Mass, you have {p['biomass']}"}
     p["biomass"] -= cost
-    p["evolutions"].append(key)
-    R.apply_effect(p, evos[key]["effect"])               # every rank adds the whole effect again
+    new_trait = add_rank(state, key)
     log(state, f"evolved {key} (rank {rank})")
-    qual = evos[key].get("qualitative", {}).get(str(rank))
-    new_trait = None
-    if qual and qual["name"] not in [t["name"] for t in p["traits"]]:    # the qualitative step: a new trait
-        p["traits"].append({"name": qual["name"], "text": qual["text"]})
-        R.apply_effect(p, qual["effect"])
-        new_trait = f"{qual['name']} ({qual['text']})"
-        log(state, f"qualitative evolution: {key} rank {rank} gave the trait {qual['name']}")
-    total = {k: v * rank for k, v in evos[key]["effect"].items()} if all(
-        isinstance(v, (int, float)) for v in evos[key]["effect"].values()) else None
+    total = effect_total(evos[key]["effect"], rank)
     return {"evolved": key, "rank": rank, "paid_bio_mass": cost,
             "each_rank_adds": evos[key]["text"],
+            "this_rank_adds": effect_delta(evos[key]["effect"], rank),   # smaller than rank 1's effect from rank 4 on
+            "rank_scaling": "full effect" if rank <= 3 else "half effect" if rank <= 10 else "quarter effect" if rank <= 20 else "tenth effect",
             "all_ranks_together": total,       # e.g. absorb_bonus 6 at rank 3: tell the player THIS total
             "next_rank_costs": rank_cost(evos[key], rank + 1),
             "qualitative_trait": new_trait,
@@ -475,8 +640,14 @@ def t_evolve(state, name):
 
 
 def step_def(state, level):
-    """A Mythical Step: from the world file (11, 21) or made by code (31, 41...)."""
-    return state["world"]["class_steps"].get(str(level)) or paths.generated_step(level)
+    """A Mythical Step: from the world file (11, 21) or made by code (31, 41...), named and
+    flavoured by the theme you hold the most ranks in (kept once you have taken it)."""
+    if str(level) in state["world"]["class_steps"]:
+        return state["world"]["class_steps"][str(level)]
+    p = state["player"]
+    ranks = paths.theme_ranks(p)
+    theme = p.get("step_themes", {}).get(str(level)) or max(paths.ORDER, key=lambda t: ranks[t])
+    return paths.generated_step(level, theme)
 
 
 def step_forms(state, level):
@@ -496,6 +667,15 @@ def step_levels(state):
     return sorted(levels)
 
 
+def step_risk(state, level, s=None):
+    """The chance the step fails (a 'core collapse', book ch 201: 70% at first): from your Fortitude save
+    and any Harmonizer bonus against the step's difficulty. Shown on the sheet before you try."""
+    p = state["player"]
+    s = s or step_def(state, level)
+    need = R.DIFFICULTY[s["difficulty"]] - (R.save_bonus(p, "fortitude") + p.get("step_save", 0))
+    return round(100 * (1 - max(0, min(20, 21 - need)) / 20))
+
+
 def class_steps(state):
     """The Mythical Steps (levels 11, 21, 31...), as the sheet and /step see them."""
     p = state["player"]
@@ -506,7 +686,8 @@ def class_steps(state):
         chosen = p.get("step_forms", {}).get(str(lvl))
         forms = step_forms(state, lvl)
         out.append({"level": lvl, "name": s["name"], "text": s["text"], "cost": s["cost"],
-                    "difficulty": s["difficulty"], "taken": taken,
+                    "difficulty": s["difficulty"], "taken": taken, "risk_percent": step_risk(state, lvl, s),
+                    "race": step_def(state, lvl).get("race", {}).get("text", ""), "class": step_def(state, lvl).get("class", {}).get("text", ""),
                     "available": p["level"] >= lvl and not taken,
                     "forms": [{"id": k, "name": v["name"], "text": v["text"]} for k, v in forms.items()],
                     "form": chosen, "needs_form": bool(forms) and taken and not chosen})
@@ -571,7 +752,7 @@ def take_class_step(state, form=""):
     if p["biomass"] < s["cost"]:
         return {"error": f"{s['name']} costs {s['cost']} Bio-Mass, you have {p['biomass']}"}
     dc = R.DIFFICULTY[s["difficulty"]]
-    chk = R.check(R.save_bonus(p, "fortitude"), dc)
+    chk = R.check(R.save_bonus(p, "fortitude") + p.get("step_save", 0), dc)   # the Harmonizer helps (book ch 201)
     if not chk["success"]:
         lost = p["biomass"] // 4
         p["biomass"] -= lost
@@ -580,12 +761,18 @@ def take_class_step(state, form=""):
         return {"step": s["name"], "success": False, "fortitude_save": chk["roll"], "lost_bio_mass": lost,
                 "note": "nothing was paid; rest in a safe place, then try again"}
     p["biomass"] -= s["cost"]
+    if str(s["level"]) not in state["world"]["class_steps"]:
+        ranks = paths.theme_ranks(p)
+        p.setdefault("step_themes", {})[str(s["level"])] = max(paths.ORDER, key=lambda t: ranks[t])
     p.setdefault("steps_taken", []).append(s["level"])
     R.apply_effect(p, step_data["effect"])
     p["traits"].append({"name": s["name"], "text": s["text"]})
     log(state, f"took {s['name']} (level {s['level']})")
     out = {"step": s["name"], "success": True, "fortitude_save": chk["roll"], "paid_bio_mass": s["cost"],
            "gains": s["text"]}
+    if "race" in step_data:                               # the book: race is the hardware, class the software (ch 202)
+        out["phase_1_race"] = step_data["race"]["text"]
+        out["phase_2_class"] = step_data["class"]["text"]
     if fid:
         out["form"] = add_form(state, s["level"], fid)["name"]
     return out
@@ -675,6 +862,17 @@ def t_use_item(state, item):
     use = items[i].get("use")
     if not use:
         return {"error": f"{items[i]['name']} can't be used (it is just something to carry or give away)"}
+    if "charm" in use:                                    # a magic item: taken into the body, once each
+        if i in p.setdefault("charms_used", []):
+            return {"error": f"your body already holds a {items[i]['name']}: a second one adds nothing (you can sell it)"}
+        p["charms_used"].append(i)
+        R.apply_effect(p, use["charm"])
+        p["inventory"][i] -= 1
+        if p["inventory"][i] <= 0:
+            del p["inventory"][i]
+        refresh_load(state)
+        log(state, f"took in the {items[i]['name']}")
+        return {"used": items[i]["name"], "healed": 0, "gains": items[i]["text"], "you": status(state)}
     if "biomass" in use:                                  # a Mana Stone: Bio-Mass instead of HP
         p["biomass"] += use["biomass"]
         p["inventory"][i] -= 1
@@ -751,11 +949,22 @@ def t_roll_dice(state, count, sides):
     return {"rolls": rolls, "total": total}
 
 
+def t_shop(state, action="list", item="", count="1"):
+    p = state["player"]
+    return shop.t_shop(state, action, item, count, find_item=find_item, refresh_load=refresh_load, log=log,
+                       carry_ok=lambda w: R.carried_weight(p, state["world"]["items"]) + w <= R.carry_limits(p["abilities"]["STR"])[2])
+
+
 def t_quest(state, action, quest=""):
-    return quests.t_quest(state, action, quest, log=log, level_up=level_up)
+    out = quests.t_quest(state, action, quest, log=log, level_up=level_up,
+                         give_evolution=lambda key, out: give_evolution(state, key, out))
+    if "quest_done" in out:
+        qid = next(k for k, q in state["world"]["quests"].items() if q["name"] == out["quest_done"])
+        frontier.after_quest(state, qid, out, give_evolution=give_evolution, add_rank=add_rank)
+    return out
 
 
-TOOL_FUNCS = {"quest": t_quest, "look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
+TOOL_FUNCS = {"shop": t_shop, "quest": t_quest, "look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
               "evolve": t_evolve, "rest": t_rest, "skill_check": t_skill_check,
               "saving_throw": t_saving_throw, "roll_dice": t_roll_dice,
               "biomass_heal": t_biomass_heal, "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
@@ -776,6 +985,9 @@ TOOLS = [
     tool("quest", "Quests. action: list (offers here, your active quests), accept (needs the quest giver "
          "here) or turn_in (goals done, giver here; the game pays the reward). quest = id or name.",
          action="string", quest="string"),
+    tool("shop", "Buy or sell at a market (look shows a shop). action: list, buy or sell; item = item name; "
+         "count = a number or 'all'. Only this tool moves coins; never invent prices.",
+         action="string", item="string", count="string"),
     tool("look", "See the current place: description, exits, creatures, people, your stats."),
     tool("move", "Move to a neighbouring place (an exit id or name).", to="string"),
     tool("attack", "One round of melee against a creature here: you strike, it strikes back.",
@@ -806,6 +1018,31 @@ def run_tool(state, name, raw_args):
 
 # ---------------------------------------------------------------- the model
 
+# How the game master talks. A switch to try (/style, or "Voice" in the play window). It changes ONLY the
+# wording of the story: the tools, rules and numbers are the same. Our own words, no novel text.
+STYLES = {
+    "plain": ("Plain", "Then narrate in 2-5 vivid sentences, second person, using the tool results."),
+    "dm": ("Old-school D&D", "Then narrate in 2-5 sentences, second person, as an old-school D&D dungeon master at the "
+           "table: dry, fair and a little ominous. Say what the adventurer sees, hears and smells before what it means. "
+           "Call a blow a blow and a miss a miss, give monsters habits and tells, let danger feel real, and never "
+           "flatter or coddle. When nothing is pressing, end with a short 'What do you do?'."),
+    "novel": ("Like the novel", "Then narrate in 3-6 sentences, second person, in the manner of a monster-evolution "
+              "web novel: a slime's strange senses (vibration, taste, pressure, heat), a cool, curious mind that "
+              "weighs risk and gain like a researcher, quiet hunger and delight at each new adaptation, a touch of "
+              "dry humour. When a tool result shows an evolution, trait, level or title, announce it on its own line "
+              "like a System message in [square brackets], without numbers. Never announce one the tools didn't give."),
+}
+DEFAULT_STYLE = "plain"
+
+
+def set_style(state, name):
+    key = name.lower().strip()
+    if key not in STYLES:
+        return {"error": f"choose one of: {', '.join(STYLES)}", "style": state.get("style", DEFAULT_STYLE)}
+    state["style"] = key
+    return {"style": key, "name": STYLES[key][0]}
+
+
 def system_prompt(state, lore_text=""):
     w = state["world"]
     return ("You are the game master of a text role-playing game. " + w["premise"] + "\n\n"
@@ -814,13 +1051,14 @@ def system_prompt(state, lore_text=""):
             "- To make anything happen, call a tool. Use look when unsure where things are.\n"
             "- Items: only the tools pickup, drop, use_item and inventory give or take items. Never say the\n"
             "  player has or finds an item unless a tool result says so; loot lies on the ground until picked up.\n"
+            "- Money: only the shop tool buys or sells; coins come from tool results, never invent a price.\n"
             "- Quests and allies: only the quest tool starts or finishes a quest and pays rewards; never\n"
             "  promise or hand out a reward yourself. A person offers a quest only when look lists it. Allies\n"
             "  fight beside the player only if CURRENT STATE lists them; their blows come from tool results.\n"
             "- Do ONLY what the player's last message asks, then stop and narrate. Never move, attack,\n"
             "  absorb, evolve or rest on your own to 'help'; wait for the player's next message.\n"
             "- If a tool returns an error, the action did not happen: tell the player why.\n"
-            "- Then narrate in 2-5 vivid sentences, second person, using the tool results.\n"
+            f"- {STYLES.get(state.get('style'), STYLES[DEFAULT_STYLE])[1]}\n"
             "- People (like Lisa) are yours to voice. For anything risky or uncertain (sneaking,\n"
             "  spotting, persuading, lying, climbing) call skill_check; for dangers call saving_throw.\n"
             "  Pick an honest difficulty word; never decide success yourself.\n"
@@ -837,6 +1075,12 @@ def system_prompt(state, lore_text=""):
 # It comes straight from the tool results, so it is always true.
 
 REPORT_MARK = "\u2694 "       # every report line starts with this sign
+
+
+def pack_lines(r):
+    return [f"  Pack {a['who']}: {a['enemy_attack']} -> " +
+            (f"HIT you for {a['enemy_hit_you_for']} damage" if "enemy_hit_you_for" in a else "MISS")
+            for a in r.get("pack_attacks", [])]
 
 
 def dice_report(calls):
@@ -856,15 +1100,26 @@ def dice_report(calls):
             for ally in r.get("ally_attacks", []):
                 lines.append(f"  {ally['who']}: {ally['attack']} -> " +
                              (f"HIT for {ally['hit_for']} damage" if "hit_for" in ally else "MISS"))
+            for ab in r.get("ally_abilities", []):
+                got = (f"{ab['damage']} extra damage" if "damage" in ab else f"heals you {ab['healed']} HP" if "healed" in ab else
+                       f"+{ab['biomass_gained']} Bio-Mass" if "biomass_gained" in ab else ab["effect"])
+                lines.append(f"  {ab['who']}'s {ab['ability']}: {got}")
             if "enemy" in r:
                 lines.append(f"  Result: {r['enemy']}. +{r['xp_gained']} XP" +
                              (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else "") +
                              (", +1 ability point to spend" if "new_ability_point" in r else "") +
                              (", +1 feat to choose" if "new_feat" in r else ""))
+                if "coins_found" in r:
+                    lines.append(f"  Coins: +{r['coins_found']}")
+                lines.extend(pack_lines(r))
                 if "loot_dropped" in r:
                     lines.append(f"  Loot dropped: {', '.join(r['loot_dropped'])} (pick it up)")
                 continue
             lines.append(f"  Enemy HP left: {r['enemy_hp_left']}")
+            lines.extend(pack_lines(r))
+            if r.get("enemy_lost_its_strike"):
+                lines.append("  Enemy: loses its strike (ally ability)")
+                continue
             hit = r.get("enemy_hit_you_for")
             lines.append(f"  Enemy: {r['enemy_attack']} -> " +
                          (f"HIT you for {hit} damage" if hit is not None else "MISS"))
@@ -880,15 +1135,32 @@ def dice_report(calls):
                 f"accepted '{r['accepted']}'" if "accepted" in r else
                 f"'{r['quest_done']}' done" + (f", +{r['xp_gained']} XP" if "xp_gained" in r else "") +
                 (f", +{r['biomass_gained']} Bio-Mass" if "biomass_gained" in r else "") +
+                (f", +{r['coins_gained']}" if "coins_gained" in r else "") +
                 (f", {r['ally_joined']} joins you" if "ally_joined" in r else "") +
                 (f", received {', '.join(r['items_received'])}" if "items_received" in r else "") +
-                (f", LEVEL UP to {r['level_up']}" if "level_up" in r else "")))
+                (f", LEVEL UP to {r['level_up']}" if "level_up" in r else "") +
+                "".join(f"\n  {r[k]}" for k in ("free_rank", "core_upgrade", "ally_learned", "new_land") if k in r) +
+                (f"\n  New evolution: {r['new_evolution']}" if "new_evolution" in r else "")))
         elif name in ("pickup", "drop", "use_item", "inventory"):
             lines.append(f"{REPORT_MARK}{name.replace('_', ' ').title()} {args.get('item', '')}: " + (
                 r["error"] if "error" in r else
                 f"{r['picked_up']}" + f" (load {r['load']})" if "picked_up" in r else
                 f"dropped {r['dropped']}" if "dropped" in r else
                 f"used {r['used']}, healed {r['healed']} HP" if "used" in r else f"carrying {r['carrying']}, {r['load']}"))
+        elif name == "shop" and args.get("action", "list") in ("buy", "sell"):
+            lines.append(f"{REPORT_MARK}Shop {args.get('action')} {args.get('item', '')}: " + (
+                r["error"] if "error" in r else
+                f"bought {r['count']} x {r['bought']} for {r['paid']} ({r['coins_left']} left)" if "bought" in r else
+                f"sold {r['count']} x {r['sold']} for {r['received']} ({r['coins']} now)"))
+        elif name == "absorb" and any(k in r for k in ("new_title", "core_upgrade", "free_ranks", "memory_xp")):
+            if "new_title" in r:
+                lines.append(f"{REPORT_MARK}Title earned: {r['new_title']}")
+            if "core_upgrade" in r:
+                lines.append(f"{REPORT_MARK}{r['core_upgrade']}")
+            for f in r.get("free_ranks", []):
+                lines.append(f"{REPORT_MARK}Free rank: {f['evolution'].replace('_', ' ')} is now rank {f['rank']}" + (f" (new trait {f['new_trait']})" if f.get("new_trait") else ""))
+            if "memory_xp" in r:
+                lines.append(f"{REPORT_MARK}Memory Resonance: +{r['memory_xp']} XP")
         elif name == "biomass_heal":
             lines.append(f"{REPORT_MARK}Biomass heal: " + (r["error"] if "error" in r else
                          f"{r['paid_bio_mass']} Bio-Mass -> +{r['healed']} HP" + (f"\n  Enemy: {r['enemy_attack']} -> " + (f"HIT you for {r['enemy_hit_you_for']} damage" if "enemy_hit_you_for" in r else "MISS") if "enemy_attack" in r else "")))
@@ -1028,7 +1300,8 @@ HELP = """Type what Halon does, in your own words. Commands:
   /step <form>  take the Mythical Step as a form (bulwark, stalker, mender); /form <form> chooses one for a step you already took (levels 11, 21...)
   /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
   /log     recent events                         /help  this text      /quit  save and leave
-  /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it"""
+  /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it
+  /style <plain|dm|novel>  how the game master talks"""
 
 MANUAL_HELP = """Manual mode: you call the tools yourself, no model. Examples:
   look | move mossy_path | attack ant | absorb ant | evolve list | evolve efficient_digestion
@@ -1066,14 +1339,20 @@ def manual_call(state, line):
     params = {"move": ["to"], "attack": ["target"], "absorb": ["target"], "evolve": ["name"],
               "roll_dice": ["count", "sides"], "skill_check": ["skill", "difficulty"],
               "saving_throw": ["save", "difficulty"], "pickup": ["item"], "drop": ["item"],
-              "use_item": ["item"], "biomass_heal": ["amount"], "quest": ["action", "quest"]}.get(name, [])
+              "use_item": ["item"], "biomass_heal": ["amount"], "quest": ["action", "quest"],
+              "shop": ["action", "item", "count"]}.get(name, [])
     if name in ("skill_check", "saving_throw"):          # last word(s) = difficulty
         words = rest.split()
         n = 2 if " ".join(words[-2:]).lower() == "nearly impossible" or \
                  " ".join(words[-2:]).lower() == "very easy" else 1
         values = [" ".join(words[:-n]), " ".join(words[-n:])]
     else:
-        values = rest.split() if name == "roll_dice" else (rest.split(" ", 1) if name == "quest" else [rest] if rest else [])
+        if name == "shop":                                   # shop sell rabbit foot 2 / shop buy mana stone
+            w = rest.split()
+            cnt = w.pop() if len(w) > 2 and (w[-1].isdigit() or w[-1].lower() == "all") else "1"
+            values = [w[0] if w else "list", " ".join(w[1:]), cnt]
+        else:
+            values = rest.split() if name == "roll_dice" else (rest.split(" ", 1) if name == "quest" else [rest] if rest else [])
     return run_tool(state, name, dict(zip(params, values)))[1]
 
 
@@ -1178,6 +1457,11 @@ def main():
             continue
         if line.startswith("/train"):
             print(R.train(state["player"], line[6:]))
+            save_game(state)
+            continue
+        if line.startswith("/style"):
+            r = set_style(state, line[6:])
+            print(r.get("error") or f"Voice: {r['name']}")
             save_game(state)
             continue
         if line == "/lore":

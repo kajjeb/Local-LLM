@@ -18,6 +18,9 @@ THEME_OF = {
     "explosive_steps": "hunter", "partial_division": "hunter",
     "hemolymphatic_tissue": "healer", "hive_mother": "healer", "weaver_mother": "healer",
     "passive_digestion": "devourer", "magical_weaving": "devourer",
+    "obsidian_scales": "tank", "obsidian_exoskeleton": "tank", "biological_elasticity": "tank",
+    "selective_viscosity": "hunter", "harmonizer": "hunter", "sharpened_instinct": "hunter", "vacuum_detonation": "hunter",
+    "poison_production": "hunter", "superior_magic_core": "hunter", "memory_resonance": "devourer", "hydrophobic_coating": "tank", "mark_of_rupture": "hunter", "natural_energy_core": "healer",
 }
 ORDER = ["tank", "hunter", "healer", "devourer"]      # also the tie-break and the padding
 ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X"}
@@ -40,14 +43,33 @@ def theme_ranks(p):
     return out
 
 
-def generated_step(level):
-    """A step that is not in the world file: price x10 per step, harder save, bigger gains."""
+# What a later step is called and adds, by your strongest theme (our design).
+FLAVOR = {"tank": (["Worldshell", "Mountain Heart", "Unbroken"], {"natural_armor": 1}, "natural armor +1"),
+          "hunter": (["Endless Hunger", "Star Fang", "Silent End"], {"attack_bonus": 1}, "attack +1"),
+          "healer": (["Spring Tide", "Undying Bloom", "Wellspring"], {"regen_bonus": 2}, "regeneration +2"),
+          "devourer": (["Great Maw", "Devouring Sky", "All-Eater"], {"absorb_bonus": 10}, "absorbing gives 10 more Bio-Mass")}
+
+
+def generated_step(level, theme=None):
+    """A step that is not in the world file: price x10 per step, harder save, bigger gains.
+    Like the book, in two phases: race (the hardware) and class (the software)."""
     n = step_number(level)
-    return {"name": "Mythical Step" + (f" {ROMAN.get(n, n)}" if n > 1 else ""),
-            "text": f"Another change of kind. Absorbing gives 50% more again. One more adaptation slot. Max HP +{10 * n}.",
+    race = {"name": "Mythical Race Evolution " + ROMAN.get(n, str(n)), "text": f"Max HP +{10 * n}.", "effect": {"max_hp": 10 * n}}
+    cls = {"name": "Mythical Class Evolution " + ROMAN.get(n, str(n)),
+           "text": "Absorbing gives 50% more again, Traits Extraction +5%, one more adaptation slot.",
+           "effect": {"absorb_pct": 50, "offer_slots": 1, "free_rank_chance": 5}}
+    name = "Mythical Step " + ROMAN.get(n, str(n))
+    if theme:
+        epithets, extra, says = FLAVOR[theme]
+        epithet = epithets[(n - 3) % len(epithets)]
+        name += f": {epithet}"
+        race = {"name": race["name"], "text": f"{race['text']} The {epithet} form: {says}.", "effect": race["effect"] | extra}
+    return {"name": name,
+            "text": f"Another change of kind. Race: {race['text']} Class: {cls['text']}",
             "cost": 10 ** (n + 2),
             "difficulty": {2: "formidable", 3: "heroic"}.get(n, "nearly impossible"),
-            "effect": {"absorb_pct": 50, "offer_slots": 1, "max_hp": 10 * n}}
+            "race": race, "class": cls,
+            "effect": race["effect"] | cls["effect"]}
 
 
 def path(theme, n, ranks):

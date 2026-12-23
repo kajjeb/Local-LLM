@@ -706,12 +706,134 @@ Tests, no model: `py scripts\\test_rpg_novel_evolutions.py` (9 tests).
 
 **Quick check on Eli:** in the manual game, `move mossy_path`, `evolve list` (no exoskeleton yet), `attack giant ant` until it falls, `absorb giant ant`: the result says "new evolution: Reinforced Exoskeleton (rank 1, free)", and `evolve list` now offers its next rank. Try the wolf in Wolf Hollow next (Pack Instinct).
 
+### Quick buttons and the New game button (play window)
+
+Under the chat there is now a row of **buttons for the things you can do right now**, built from the place you stand in: Look, Inventory, Quests, Rest (in safe places), Attack / Absorb for each creature here, Pick up for items on the ground, Go for every exit, Accept / Turn in for quests, Talk to for each person. A click sends the same text you could type ("I attack the Giant Ant."), so the model still decides the story and code still decides the numbers. In `--manual` mode the buttons send the tool lines instead (`attack ant`, `move mossy_path`). The row changes after every turn.
+
+**New game** (top right) asks first: it turns into "Delete this game and start over? **Yes, new game** / Cancel". Only the second click deletes the save and starts fresh. Tested in the cloud in a real browser: buttons, move, cancel, confirm.
+
+### Ally abilities (random chance, unlocked by level)
+
+Allies now do more than swing. After each of your blows, every ally rolls its normal attack and then **a percent chance for each of its abilities** (Python rolls, the model only tells it). The dice report shows each one, for example `Lisa's Spirit Fire: 5 extra damage`.
+
+| Effect | What happens |
+|---|---|
+| damage | extra damage to the creature |
+| daze | the creature loses its next strike this round |
+| guard | your AC rises against its strike |
+| focus | your next attack gets a bonus (used up once) |
+| heal | the ally heals you |
+| bio | the ally gives you Bio-Mass |
+
+**Abilities unlock with your level, following the novel** (the Level 11 jump is the book's big one; an upgrade replaces the older version):
+
+| Ally | Abilities (chance) | Level 11 |
+|---|---|---|
+| **Lisa** (spirit fox, from the start) | Spirit Fire (25%, 1d6+2 fire), Spectral Step (15%, daze), Illusion Weaver (15%, guard +3), Telepathic Warning (15%, focus +2) | **Two-Tail Spirit Fire** (30%, 2d6+4) replaces Spirit Fire: her second tail |
+| **Pip** (fairy sentinel; quest "Pip's Pride" at the base: defeat 2 Glass Beetles) | Glass-Blade Wing (25%, 1d8+2), Wind Gust (15%, daze) | Gale Surge (25%, 2d8+4) |
+| **Elle** (fairy sentinel; quest "Elle's Blooms" at the base: bring 3 Healing Moss) | Flower Mend (30%, heals 1d6+3), Thorn Vines (15%, daze), Petal Spores (10%, +4 Bio-Mass) | Revival Bloom (25%, heals 2d6+6) |
+
+**Weaver Mother** (the fusion) now also adds **+5% chance** to every ally ability, per rank. The Quests tab lists each ally's abilities and the ones still locked ("Later: ..."). Numbers are mine; the abilities come from the novel notes (Lisa's Spirit Fire, dash and illusions, Pip's glass-blade wings, Elle's flowers). More allies (Alice, Dylan...) are one world-file entry each.
+
+Tests, no model: `py scripts\\test_rpg_ally_abilities.py` (13 tests, chances set by the test so they never flake).
+
+**Quick check on Eli:** `py scripts\\rpg_game.py --manual --new --xp 1000`, finish Lisa's Test, then fight a few rounds in Wolf Hollow (`attack grey wolf`). Roughly every other round Lisa should add a line like `Lisa's Spirit Fire` or `loses its strike (ally ability)`.
+
+### Enemies keep coming (grinding), and the rank tuning redone with it
+
+You were right: my first rank maths assumed every creature could be killed **once**, which is why rank 11 looked out of reach. Now **every creature respawns**: a defeated one (absorbed or not) is replaced after a number of game turns (a turn is one thing you do). Ants, wolves and most things come back after **5 turns**, the bear after 12, elites after 20, bosses (the Queen, the Sovereign) after 60, weaver spiders after 15. Items you left on the ground stay. Old saves start the clock when they first see the creature.
+
+To stop ants from levelling you forever, **XP shrinks when a creature is far below you** (3.5 does this too): up to 2 levels below you full XP, 3-4 below half, 5-6 a quarter, 7+ a tenth. Every creature now has a level in the world file. Bio-Mass is not reduced, so grinding stays worth it for evolutions. The result says `xp_note: reduced` when it happens.
+
+**What the novel does** (ch 3, 9, 80, 118, 204, 262): each rank about **x1.25**, most effects about **+10% per level**, Weaver Mother **x1.5**, and after rank 10 a new **trait** instead of bigger numbers. Halon grinds all day and reaches ranks 16, 36, 42.
+
+**What the game does now:**
+
+1. **Price per evolution, like the novel** (default x1.5, your choice): the notes show Magic Weaving 100 then 140 (x1.4), Weaver Mother 500 then 750 (x1.5), Natural Energy Core 200 per level, basics under 10 to about 40 per level, and Sharpened Instinct *linear* because its source was a weak common monster. So now: **basics x1.25** (Efficient Digestion, Hardened Membrane, the movement and senses ones), **strong or magic x1.4** (Acid Spit, Dense Core, Magic Core, Pack Instinct, Magical Weaving, Partial Division...), **rare or boss-sourced x1.5** (Hive Mother, Weaver Mother, Natural Energy Core, fusions, Vacuum Detonation), and Sharpened Instinct +20 per rank. A basic base-8 evolution needs 343 Bio-Mass in total for rank 11, a x1.5 one 1,369. Every evolution's totals are in [evolution-list.md](evolution-list.md).
+2. **Soft cap on effects:** ranks 1-3 full effect, 4-10 half, 11-20 a quarter, 21+ a tenth (rank 10 is worth 6.5 full ranks, rank 20 is 9). Later ranks are mostly about the **new traits at 11 and 21**, like the book. Healing and Regeneration use the same cap.
+3. **Hardened Membrane and Armored Core: +1 AC per rank** (was +2), and natural armor is **capped at +10** in total (3.5 has a similar cap).
+4. **Creatures give twice the Bio-Mass** (the step 17 doubling stays).
+
+**How long is the grind?** My estimate (a player with an ally deals about 3 + 1.2 x level damage per round; one fight plus the absorb is about 4-5 turns; counted per turn, with the creature's respawn time as the limit), at x1.5:
+
+| Where | Bio-Mass per turn | Turns to rank 11 (1,369) | Turns to rank 21 (79,791) |
+|---|---|---|---|
+| Wolf Hollow (one wolf, 5-turn respawn) | about 2.4 | about 570 | out of reach |
+| Clover Meadow (3 rabbits) | about 7 | about 195 | about 11,000 |
+| Beetle Tree floors (beetles + elite) | about 8-12 | about 115-170 | about 6,600-10,000 |
+
+So at x1.5 **rank 11 is a long mid-to-late game goal, and rank 21 is effectively out of reach** (that is how the ranks 11 and 21 traits stay rare). Levers if you want it faster, without touching the price: the Bio-Mass creatures give (now x2 the original), shorter `respawn_turns`, or more creatures per place. `PRICE_GROWTH` in `rpg_game.py` is the one-line switch (1.3 gave rank 11 in about 65-190 turns, 1.25 is the novel).
+
+Not changed: Mythical Step prices (1,000 at level 11, 10,000 at 21), skill prices, quest rewards.
+
+Tests: `py scripts\\test_rpg_respawn.py` (9 tests: respawn timing, old saves, bosses wait longer, XP falloff) and `test_rpg_evolve.py` (16: prices, soft cap, totals match the weights up to rank 30, armor cap). **Test on Eli:** `py scripts\\rpg_game.py --manual --new`, kill and absorb the ant, wait 5 turns (`look` a few times), the ant is back. `evolve` shows `this_rank_adds` shrinking after rank 3.
+
+### Novel check of the evolution list (after reading all the notes)
+
+I first built from `world-guide.md` only. After going through every chapter file for evolutions, prices and Lisa, I fixed: **per-evolution prices** (above); **rank-21 traits marked "our design"** (the book says there is no second qualitative jump at skill level 20; the Level 21 Mythical Step is your own rule); **Lisa's kit** (Spirit Fire, Spectral Step, Translucent Stealth, a Telepathic Link, a Spirit Fire Barrier at level 6, Plasma Claws at level 10, the second tail at 11); and **10 new evolutions**: Natural Energy Core (the book's ally-feeding core, from a Basic Life Seed, now a reward of "The Beetle Tree": it raises your allies' ability chance and damage), Obsidian Scales and the **Obsidian Exoskeleton** fusion, Poison Production (swamp slugs), Selective Viscosity, Biological Elasticity (chameleon), the Artificial Magic Core Harmonizer (Aeliana's gift), Sharpened Instinct (a new Ambush Ocelot), Vacuum Detonation (a new Elite Explosive Rabbit), and **Mark of Rupture** (a new Elite Kobold: Halon marks, Lisa strikes, so it raises allies' damage). Mass Expansion's rank-11 trait is now called Super Mass Expansion, as in the book. Full list: [evolution-list.md](evolution-list.md) (regenerate with `py scripts\\make_evolution_list.py`).
+
 ### What this step leaves out on purpose
 
 - No shops or money yet (the novel's coins are real money; loot is for quests for now).
 - Allies other than Lisa are only named; a second ally is one entry in the world file plus a quest.
 - Kroak Village's real twist (the frogs betray travellers) is in the text and the Kroak Warriors who fight you; no scripted event.
 - Chapters 306 and later were not read, so the world stops at the Cave of Whispers fight (the novel is still fighting it at chapter 305).
+
+### The Mythical Step, redone from the book's level 11 jump
+
+The book (ch 195-204) shows what level 11 really is: the line between ordinary players and the elite. It happens in **two phases**, and the notes say "race is the hardware, class is the software". Our step now follows that. The name stays "Mythical Step".
+
+- **Phase 1, race:** the body changes. Here: max HP +10 and natural armor +1 (step 21: +20 and +1).
+- **Phase 2, class:** the class gains something new. Here: absorbing gives 50% more Bio-Mass, one more adaptation offer, and **Traits Extraction** (the book gives +15% chance of rare evolutions from prey; we give a +15% chance of a **free rank** when you absorb prey whose evolution you already hold. Step 21: +10%, later steps +5%).
+- **Risk shown up front:** the book warns of a core collapse (70% at first, lowered by the Natural Magic Core Harmonizer). The sheet now shows "about N% risk of failing". The **Harmonizer** evolution (Aeliana's gift) now gives +2 to the step's save. Failing still loses a quarter of your Bio-Mass.
+- **Free ranks in general:** every absorb of prey that gave you an evolution has a 10% chance (plus Traits Extraction) of a free rank, but only for the first 15 creatures of the same kind (the book says the trick stops after about 15). 
+- **Our design, not the book:** repeating every 10 levels (the book shows only level 11), and the 21+ numbers. The forms (Bulwark, Stalker, Mender) are unchanged.
+- **Not copied:** the 1000:1 Bio-unit rescale, tripled Bio capacity and the Uncontrolled Natural Injection skill. Our Bio-Mass has no cap, so they would add nothing.
+
+Tests: `python scripts/test_rpg_step_novel.py` (5 tests, no model).
+
+### Predator, prey quality, the core upgrade, three more evolutions, coins and shops
+
+Karl asked for items 1-4 and 6 from the notes. All of it is data in the world file plus a little code.
+
+- **Predator title (ch 110, 118, 155).** New place **Eagle-Cloak Camp** (level 7, off Mythlorien Depths) with three *players*: Silas (common), Rick (uncommon), Gideon (rare). Players give **no XP** (book), but they carry coins and drop loot. The first one you absorb gives the **Predator** title (Traits Extraction +20%). Absorbing a player is then a **sure** extraction: a free rank of each evolution you already hold from their list, 1 rank for common/uncommon, 2 for rare, 3 epic, 4 legendary. They come back only after 200 turns.
+- **Prey quality (ch 213).** Every creature has a `rarity` (default common). The free-rank chance when you absorb known prey is now 10% + Traits Extraction + a bonus: uncommon +5, rare +10, epic +20, legendary +30 (at most 90%). Still only for the first 15 of one kind.
+- **Core upgrade (ch 200).** Gideon's High Elf essence turns a **Magic Core** into a **Superior Magic Core** (new evolution: attack +1, natural armor +1, rank-11 trait "Mana Highways"). No Magic Core, no upgrade. It also finishes the new quest **The Eagle Cloaks** (Edgar, level 7: kill and absorb Gideon, pays 2,500 XP and 400 copper because players give no EXP).
+- **Memory Resonance (ch 25, 101, 213).** From the first Kroak warrior you absorb. Every absorb now also gives 10% of the creature's XP (soft-capped like all ranks). Rank 11: "Memory Absorption" (+25% and +5% free-rank chance). Rank 21 is our design.
+- **Hydrophobic Coating (ch 88).** From swamp slugs: Swim +2 and max HP +2 per rank, traits at 11 and 21 (21 ours).
+- **Coins and shops (ch 55, 78, 89, 145).** Money is copper (100 copper = 1 silver). New tool `shop` (`list`, `buy`, `sell`, with a count or `all`; manual line `shop sell rabbit foot 2`). Only the Great Horizon Bazaar has a shop (buys anything with a price, sells healing moss 15, Alchemist's Tonic 120, Mana Stone 400). Prices follow the book where it gives them (rabbit tendon 50, pure serpent acid 1 silver, bear hide 3 silver). Coins come from selling loot, from people (players) and from quest rewards. Sheet: coins on the Inventory tab, Shop buttons in the quick bar.
+- **Not copied:** the dollar exchange of coins (the System converts at 1:1 or 2.5:1), guild banking, shop stock limits.
+
+Tests: `python scripts/test_rpg_predator_shop.py` (15 tests, no model).
+
+### Past the notes: the frontier (our design)
+
+The notes stop around chapter 305, so from there the game is built by code (`scripts/rpg_frontier.py`). Nothing here comes from the book.
+
+- **Opens** at level 14, or when you beat the Web Sovereign. Look around and a road appears from the Thalendor Gate. Quick test: `py scripts/rpg_web.py --new --xp 91000` (that replaces your save).
+- **Each zone:** a camp (safe, shop, warden), wilds, deeps and a lair; two new creatures, an elite and a boss; three new evolutions; four quests. Turning in the **main quest** opens the next zone. After six lands the themes repeat as deeper versions, so it never ends.
+- **Random once:** your save gets a seed; a zone is built once and kept in the save. Its numbers come from your AC, attack, damage and HP that day.
+- **Packs:** hit one wolf-pack style creature and up to two packmates bite too.
+- **Group buffs:** the hunt quest teaches Collective Synapse, Living Armor or War Chorus (a free rank if you hold it). The main quest teaches one ally a new ability.
+- **Cores:** the core quest (two shards from the elite) raises your core: Magic, Superior, Radiant, Astral, World.
+- **Magic items:** the camp shop sells three; use one and your body takes it in, permanently (once each). It also sells mana stones and a strong draught.
+- **Mythical Steps 31+** get a name and an extra bonus from your strongest theme.
+
+### The map
+
+The **Map** tab draws the places you know: your pointer, green safe and red dangerous places (dashed = not visited), `!` quest offered, `?` turn in, a star for quest goals, `$` shop, bosses, hunters and locked doors. Click a neighbouring place to walk there. Positions are the `"pos"` entries in the world file.
+
+Tests: `python scripts/test_rpg_frontier.py` and `python scripts/test_rpg_map.py`.
+
+### Voice switch (how the game master talks)
+
+A test switch: **Voice** at the top of the play window, or `/style plain|dm|novel` in the terminal. It is kept in your save (a new game in the play window keeps it).
+
+- **Plain:** as before.
+- **Old-school D&D:** a dry, fair dungeon master at the table who ends with "What do you do?".
+- **Like the novel:** slime senses, a cool curious mind, `[System]`-style lines for new evolutions. Written from our notes and in our own words, so it is an imitation of the tone, not of the author's writing.
+
+It changes only the story's wording. Tools, dice, numbers and the story checker are the same. To compare, play the same move in each voice. Test: `python scripts/test_rpg_style.py`.
 
 ## About the novel and the rules
 

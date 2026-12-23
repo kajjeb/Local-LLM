@@ -16,6 +16,7 @@
   button { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px;
            padding:6px 12px; font:inherit; cursor:pointer; }
   button.on { border-color:var(--gold); color:var(--gold); }
+  select { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px; font:inherit; max-width:12em; }
   main { flex:1; display:flex; min-height:0; }
   #chatPane { flex:1.3; display:flex; flex-direction:column; min-width:0; border-right:1px solid var(--line); }
   #chat { flex:1; overflow-y:auto; padding:14px; }
@@ -27,6 +28,11 @@
   form { display:flex; gap:8px; padding:10px; border-top:1px solid var(--line); }
   #input { flex:1; background:var(--panel); color:var(--ink); border:1px solid var(--line);
            border-radius:6px; padding:9px; font:inherit; }
+  #quick { display:flex; flex-wrap:wrap; gap:5px; padding:8px 10px 0; border-top:1px solid var(--line); }
+  #quick button { font-size:13px; padding:3px 9px; }
+  #quick .grp { color:var(--dim); font:11px monospace; align-self:center; margin-left:6px; }
+  #newBox .ask { color:var(--red); font-size:13px; margin-right:6px; }
+  button.danger { border-color:var(--red); color:var(--red); }
   #sheetPane { flex:1; display:flex; flex-direction:column; min-width:0; }
   #tabs { display:flex; flex-wrap:wrap; gap:4px; padding:8px; border-bottom:1px solid var(--line); }
   #sheet { flex:1; overflow-y:auto; padding:14px; }
@@ -43,6 +49,20 @@
   table.skills th { width:auto; }
   .abil td { text-align:center; border:1px solid var(--line); }
   button.plus { padding:0 8px; }
+  #mapBox { overflow:auto; max-height:65vh; border:1px solid var(--line); border-radius:8px; background:#14110d; }
+  #mapBox svg { display:block; }
+  .path { stroke:var(--line); stroke-width:3; } .path.near { stroke:var(--gold); }
+  .place circle.safe { fill:#35532c; stroke:var(--green); stroke-width:2; }
+  .place circle.danger { fill:#4d251f; stroke:var(--red); stroke-width:2; }
+  .place circle.unseen { fill:var(--panel); stroke-dasharray:4 3; }
+  .place.go { cursor:pointer; } .place.go:hover circle { stroke:var(--gold); }
+  circle.pulse { fill:none; stroke:var(--gold); stroke-width:2; animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.2; } }
+  .you-pointer { fill:var(--gold); }
+  .name { fill:var(--ink); font-size:11px; text-anchor:middle; } .name.here { fill:var(--gold); font-weight:bold; }
+  .mark { font-weight:bold; font-size:14px; fill:var(--ink); }
+  .mark.offer { fill:var(--gold); color:var(--gold); } .mark.done { fill:var(--green); color:var(--green); }
+  .mark.target, .mark.boss { fill:var(--red); color:var(--red); } .mark.shop { fill:var(--blue); color:var(--blue); }
   .thinking { color:var(--dim); font-style:italic; }
   @media (max-width: 800px) {
     #mobileTabs { display:flex; }
@@ -57,11 +77,14 @@
 <header>
   <h1 id="title">Slime RPG</h1>
   <span id="mini" class="status"></span>
+  <select id="style" title="How the game master talks"></select>
+  <span id="newBox"><button id="newBtn" title="Start a new game (asks first)">New game</button></span>
   <div id="mobileTabs"><button id="mChat" class="on">Chat</button><button id="mSheet">Sheet</button></div>
 </header>
 <main>
   <section id="chatPane">
     <div id="chat"></div>
+    <div id="quick"></div>
     <form id="form"><input id="input" autocomplete="off" placeholder="What does Halon do?"><button>Send</button></form>
   </section>
   <section id="sheetPane">
@@ -87,7 +110,7 @@ const VIEWS = {
       <tr><th>Bio-Mass</th><td>${p.biomass}</td></tr>
     </table>
     <h2>Abilities</h2>${p.ability_points > 0 ? `<p class="note">${p.ability_points} ability point${p.ability_points === 1 ? "" : "s"} to spend: press + under an ability.</p>` : ""}${raiseMsg ? `<p class="note">${esc(raiseMsg)}</p>` : ""}<table class="abil"><tr>${Object.entries(p.abilities).map(([a, v]) => `<td><b>${a}</b><br>${v} <span class="note">(${sg(Math.floor((v - 10) / 2))})</span>${p.ability_points > 0 ? `<br><button class="plus" data-ability="${a}">+</button>` : ""}</td>`).join("")}</tr></table>
-    ${S.class_steps.some(s => s.available || s.taken) || stepMsg ? `<h2>Mythical Step</h2>${stepMsg ? `<p class="note">${esc(stepMsg)}</p>` : ""}` + S.class_steps.filter(s => s.available || s.taken).map(s => s.taken ? `<span class="tag owned">${esc(s.name)} (level ${s.level}) ✓${s.form ? ": " + esc(s.forms.find(f => f.id === s.form).name) : ""}</span>` + (s.needs_form ? `<p class="note">Choose a form for this step (free):</p>` + s.forms.map(f => `<p><b>${esc(f.name)}</b><br><span class="note">${esc(f.text)}</span><br><button class="plus" data-form="${f.id}">Choose ${esc(f.name)}</button></p>`).join("") : "") : `<p><b>${esc(s.name)}</b> is ready (level ${s.level}). ${esc(s.text)}<br><span class="note">Costs ${s.cost} Bio-Mass and a Fortitude save (${esc(s.difficulty)}). Failing loses a quarter of your Bio-Mass; rest, then try again.${s.forms.length ? " Pick one form, like a prestige class:" : ""}</span></p>` + (s.forms.length ? s.forms.map(f => `<p><b>${esc(f.name)}</b><br><span class="note">${esc(f.text)}</span><br><button class="plus" data-step="${f.id}">Take the step as ${esc(f.name)}</button></p>`).join("") : `<p><button class="plus" data-step="1">Take the step</button></p>`)).join("") : ""}
+    ${S.class_steps.some(s => s.available || s.taken) || stepMsg ? `<h2>Mythical Step</h2>${stepMsg ? `<p class="note">${esc(stepMsg)}</p>` : ""}` + S.class_steps.filter(s => s.available || s.taken).map(s => s.taken ? `<span class="tag owned">${esc(s.name)} (level ${s.level}) ✓${s.form ? ": " + esc(s.forms.find(f => f.id === s.form).name) : ""}</span>` + (s.needs_form ? `<p class="note">Choose a form for this step (free):</p>` + s.forms.map(f => `<p><b>${esc(f.name)}</b><br><span class="note">${esc(f.text)}</span><br><button class="plus" data-form="${f.id}">Choose ${esc(f.name)}</button></p>`).join("") : "") : `<p><b>${esc(s.name)}</b> is ready (level ${s.level}). ${esc(s.text)}<br><br><span class="note">Race phase: ${esc(s.race)}<br>Class phase: ${esc(s.class)}</span><br><span class="note">Costs ${s.cost} Bio-Mass and a Fortitude save (${esc(s.difficulty)}): about ${s.risk_percent}% risk of failing (a Harmonizer helps). Failing loses a quarter of your Bio-Mass; rest, then try again.${s.forms.length ? " Pick one form, like a prestige class:" : ""}</span></p>` + (s.forms.length ? s.forms.map(f => `<p><b>${esc(f.name)}</b><br><span class="note">${esc(f.text)}</span><br><button class="plus" data-step="${f.id}">Take the step as ${esc(f.name)}</button></p>`).join("") : `<p><button class="plus" data-step="1">Take the step</button></p>`)).join("") : ""}
     ${p.feats.length || p.feat_points > 0 ? `<h2>Feats</h2>` : ""}${p.feat_points > 0 ? `<p class="note">${p.feat_points} feat${p.feat_points === 1 ? "" : "s"} to choose (you get one at level 1 and at levels 3, 6, 9...).</p>` : ""}${featMsg ? `<p class="note">${esc(featMsg)}</p>` : ""}
     ${p.feats.map(f => `<span class="tag owned">${esc(f)}</span>`).join("")}
     ${p.feat_points > 0 ? "<table>" + S.feat_choices.map(f => `<tr><td class="${f.locked ? "cant" : ""}"><b>${esc(f.name)}</b>${f.taken ? " ✓" : ""}<br><span class="note">${esc(f.text)}${f.locked ? " <b>(" + esc(f.locked) + ")</b>" : ""}</span></td><td>${f.locked ? "" : f.needs_skill ? `<select id="focusSkill">${S.skill_names.map(n => `<option>${esc(n)}</option>`).join("")}</select> ` : ""}${f.locked ? "" : `<button class="plus" data-feat="${esc(f.name)}">Take</button>`}</td></tr>`).join("") + "</table>" : ""}
@@ -119,12 +142,12 @@ const VIEWS = {
   },
   "Inventory": () => {
     const I = S.inventory, ld = I.load;
-    return `<h2>Inventory</h2><p class="note">Load: <b>${ld.category}</b>, ${ld.weight} of ${ld.heavy_max} lb max (light up to ${ld.light_max}, medium up to ${ld.medium_max}). Medium load: -3 and heavy load: -6 on Strength and Dexterity skills. Ask the game master: "I pick up the pelt", "I use healing moss".</p>
+    return `<h2>Inventory</h2><p class="note">Coins: <b>${S.coins}</b> copper (100 copper = 1 silver). Load: <b>${ld.category}</b>, ${ld.weight} of ${ld.heavy_max} lb max (light up to ${ld.light_max}, medium up to ${ld.medium_max}). Medium load: -3 and heavy load: -6 on Strength and Dexterity skills. Ask the game master: "I pick up the pelt", "I use healing moss".</p>
     ${I.items.length ? "<table>" + I.items.map(i => `<tr><td><b>${esc(i.name)}</b>${i.count > 1 ? " x" + i.count : ""}${i.usable ? " ⚕" : ""}<br><span class="note">${esc(i.text)}</span></td><td>${i.weight} lb</td></tr>`).join("") + "</table>" : '<p class="note">You carry nothing.</p>'}
     <h2>Lying here</h2>${I.ground.length ? I.ground.map(x => `<span class="tag">${esc(x)}</span>`).join("") : '<p class="note">Nothing.</p>'}`;
   },
-  "Map": () => `<h2>Places</h2><p class="note">Only places you have seen or can reach from here.</p><table>${S.map.map(m => `<tr><td class="${m.here ? "here" : ""}">${m.here ? "▶ " : ""}${esc(m.name)}</td><td>${m.safe ? "safe" : "danger"}</td><td>${m.here ? "you are here" : m.locked ? "locked for now" : m.exit ? "path from here" : m.visited ? "visited" : ""}</td></tr>`).join("")}</table>`,
-  "Quests": () => `<h2>Allies</h2>${S.allies.length ? "<table>" + S.allies.map(a => `<tr><td><b>${esc(a.name)}</b><br><span class="note">${esc(a.text)}</span></td></tr>`).join("") + "</table>" : '<p class="note">No allies yet. Talk to people and ask what they need.</p>'}
+  "Map": () => drawMap(),
+  "Quests": () => `<h2>Allies</h2>${S.allies.length ? "<table>" + S.allies.map(a => `<tr><td><b>${esc(a.name)}</b><br><span class="note">${esc(a.text)}</span>${a.abilities.map(x => `<br><span class="note">✦ ${esc(x)}</span>`).join("")}${a.later.length ? `<br><span class="note">Later: ${a.later.map(esc).join(", ")}</span>` : ""}</td></tr>`).join("") + "</table>" : '<p class="note">No allies yet. Talk to people and ask what they need.</p>'}
     <h2>Quests</h2>${S.quest_log.length ? "<table>" + S.quest_log.map(q => `<tr><td><b>${esc(q.name)}</b>${q.status === "done" ? " ✓" : q.ready ? " (ready: go back to " + esc(q.giver) + ")" : ""}<br><span class="note">${esc(q.giver)}: ${esc(q.text)}</span>${q.goals.map(g => `<br><span class="note">• ${esc(g)}</span>`).join("")}</td></tr>`).join("") + "</table>" : '<p class="note">None yet. When someone asks you for something, tell the game master you accept.</p>'}`,
   "Lorebook": () => {
     const L = S.lorebook, wait = L.journal.length;
@@ -139,20 +162,136 @@ const VIEWS = {
 };
 let trainMsg = "", noteMsg = "", raiseMsg = "", featMsg = "", stepMsg = "", fuseMsg = "", adaptMsg = "";
 
+// ---- The map: each known place is a dot on a grid, paths are lines, markers say what is there.
+function drawMap() {
+  const W = 112, H = 88, M = S.map, xs = M.map(m => m.pos[0]), ys = M.map(m => m.pos[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), by = Object.fromEntries(M.map(m => [m.id, m]));
+  const X = m => (m.pos[0] - x0) * W + W / 2, Y = m => (m.pos[1] - y0) * H + 40;
+  const width = (Math.max(...xs) - x0 + 1) * W, height = (Math.max(...ys) - y0 + 1) * H + 20;
+  const drawn = new Set();
+  let lines = "", dots = "";
+  M.forEach(m => m.links.forEach(id => {
+    const n = by[id], key = [m.id, id].sort().join();
+    if (!n || drawn.has(key)) return;
+    drawn.add(key);
+    lines += `<line x1="${X(m)}" y1="${Y(m)}" x2="${X(n)}" y2="${Y(n)}" class="path${m.here || n.here ? " near" : ""}"/>`;
+  }));
+  M.forEach(m => {
+    const q = m.quests, x = X(m), y = Y(m);
+    const marks = [q.turn_in ? ["?", "done"] : q.offer ? ["!", "offer"] : null, q.target ? ["★", "target"] : null,
+                   m.boss ? ["☠", "boss"] : null, m.players ? ["⚔", "boss"] : null, m.shop ? ["$", "shop"] : null,
+                   m.locked ? ["🔒", ""] : null].filter(Boolean);
+    const words = [m.name, m.safe ? "safe" : "danger", m.here ? "you are here" : m.exit ? "click to go" : ""]
+      .concat((q.turn_in || []).map(n => "Turn in: " + n), (q.offer || []).map(n => "Quest offered: " + n), (q.target || []).map(n => "Quest goal: " + n))
+      .filter(Boolean).join("\n");
+    const short = m.name.length > 18 ? m.name.slice(0, 17) + "…" : m.name;
+    dots += `<g class="place${m.exit ? " go" : ""}" data-go="${m.exit ? esc(m.id) : ""}"><title>${esc(words)}</title>
+      <circle cx="${x}" cy="${y}" r="14" class="${m.safe ? "safe" : "danger"}${m.visited ? "" : " unseen"}"/>
+      ${m.here ? `<circle cx="${x}" cy="${y}" r="19" class="pulse"/><path d="M${x} ${y - 16} l-9 -17 h18 z" class="you-pointer"/>` : ""}
+      ${marks.map((k, i) => `<text x="${x + 17}" y="${y - 6 + i * 14}" class="mark ${k[1]}">${k[0]}</text>`).join("")}
+      <text x="${x}" y="${y + 30}" class="name${m.here ? " here" : ""}">${esc(short)}</text></g>`;
+  });
+  return `<h2>Map</h2><p class="note">▼ you · <span class="mark offer">!</span> quest offered · <span class="mark done">?</span> turn in · <span class="mark target">★</span> quest goal · <span class="mark shop">$</span> shop · ☠ boss · ⚔ hunters · 🔒 locked. Green is safe, red is dangerous, dashed is not visited yet. Click a neighbouring place to walk there.</p>
+    <div id="mapBox"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${lines}${dots}</svg></div>`;
+}
+function centerMap() {                                   // keep your pointer in view
+  const box = document.getElementById("mapBox"), me = box && box.querySelector(".you-pointer");
+  if (!me) return;
+  const a = me.getBoundingClientRect(), b = box.getBoundingClientRect();
+  box.scrollLeft += a.left - b.left - b.width / 2;
+  box.scrollTop += a.top - b.top - b.height / 2;
+}
+
 function render() {
   document.getElementById("title").textContent = S.title;
   document.getElementById("mini").textContent = S.status_line;
+  document.getElementById("style").innerHTML = Object.entries(S.styles).map(([k, v]) => `<option value="${k}" ${k === S.style ? "selected" : ""}>Voice: ${esc(v)}</option>`).join("");
   document.getElementById("tabs").innerHTML = TABS.map(t => `<button class="${t === tab ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
   document.getElementById("sheet").innerHTML = VIEWS[tab]();
+  if (tab === "Map") centerMap();
   const chat = document.getElementById("chat");
   chat.innerHTML = (S.chat.length ? "" : '<p class="note">Type what Halon does, in your own words. Try: "I wake up in the pool. Where am I?"</p>') +
     S.chat.map(c => c.role === "user" ? `<div class="msg you">${esc(c.text)}</div>` :
       `<div class="msg">${esc(c.text)}<div class="status">${esc(c.status || "")}</div>${c.steps && c.steps.length ? `<details><summary>${c.steps.length} game steps</summary>${c.steps.map(esc).join("<br>")}</details>` : ""}</div>`).join("") +
     (busy ? '<div class="msg thinking">The game master is thinking…</div>' : "");
   chat.scrollTop = chat.scrollHeight;
+  renderQuick();
 }
 
+// ---- quick command buttons: they send the same text you could type. Built from what is here now.
+function quickButtons() {
+  const L = S.look, man = S.manual, b = [];
+  const add = (group, label, say, tool) => b.push({group, label, text: man ? tool : say});
+  add("", "Look", "I look around.", "look");
+  add("", "Inventory", "What am I carrying?", "inventory");
+  add("", "Quests", "Which quests do I have?", "quest list");
+  if (L.safe) add("", "Rest", "I rest.", "rest");
+  L.creatures.forEach(c => {
+    if (c.state === "alive") add("Fight", "Attack " + c.name, "I attack the " + c.name + ".", "attack " + c.id);
+    else add("Fight", "Absorb " + c.name, "I absorb the defeated " + c.name + ".", "absorb " + c.id);
+  });
+  if (L.shop) { add("Shop", "Shop list", "I look at what the shop sells.", "shop list");
+    L.shop.buys.forEach(x => add("Shop", "Sell " + x.name + " (" + x.price + ")", "I sell my " + x.name + " to the shop.", "shop sell " + x.name + " all")); }
+  L.items_here.forEach(i => add("Items", "Pick up " + i, "I pick up the " + i + ".", "pickup " + i));
+  Object.entries(L.exits).forEach(([id, name]) => add("Go", name, "I go to " + name + ".", "move " + id));
+  L.quests.offered_here.forEach(q => add("Quests", "Accept: " + q.name, "I accept the quest " + q.name + ".", "quest accept " + q.id));
+  L.quests.active.filter(q => q.ready_to_turn_in).forEach(q => add("Quests", "Turn in: " + q.name, "I report back about " + q.name + ".", "quest turn_in " + q.id));
+  L.people.forEach(p => { const n = p.split(" (")[0]; add("Talk", "Talk to " + n, "I talk to " + n + ".", ""); });
+  return b.filter(x => x.text);
+}
+function renderQuick() {
+  let last = null;
+  document.getElementById("quick").innerHTML = quickButtons().map((x, i) => {
+    const g = x.group !== last && x.group ? `<span class="grp">${x.group}</span>` : "";
+    last = x.group || last;
+    return g + `<button data-q="${i}" ${busy ? "disabled" : ""}>${esc(x.label)}</button>`;
+  }).join("");
+}
+async function playTurn(text) {
+  if (!text || busy) return;
+  busy = true;
+  S.chat.push({role: "user", text}); render();
+  try {
+    const r = await fetch("/api/turn", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})});
+    S = await r.json();
+  } catch (err) { S.chat.push({role: "assistant", text: "(lost contact with the game: is rpg_web.py still running?)"}); }
+  busy = false; render(); document.getElementById("input").focus();
+}
+document.getElementById("quick").onclick = e => {
+  const q = e.target.dataset && e.target.dataset.q;
+  if (q !== undefined) playTurn(quickButtons()[+q].text);
+};
+
+// ---- New game: two clicks, so one slip doesn't delete the save
+function newBox(asking) {
+  document.getElementById("newBox").innerHTML = asking
+    ? '<span class="ask">Delete this game and start over?</span><button class="danger" id="newYes">Yes, new game</button> <button id="newNo">Cancel</button>'
+    : '<button id="newBtn" title="Start a new game (asks first)">New game</button>';
+}
+document.getElementById("style").onchange = async e => {
+  if (busy) { render(); return; }
+  const r = await fetch("/api/style", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({style: e.target.value})});
+  S = await r.json(); render();
+};
+
+document.getElementById("newBox").onclick = async e => {
+  if (e.target.id === "newBtn") newBox(true);
+  else if (e.target.id === "newNo") newBox(false);
+  else if (e.target.id === "newYes" && !busy) {
+    const r = await fetch("/api/new", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"});
+    S = await r.json();
+    trainMsg = noteMsg = raiseMsg = featMsg = stepMsg = fuseMsg = adaptMsg = "";
+    tab = "Character"; newBox(false); render();
+  }
+};
+
 document.getElementById("sheet").onclick = async e => {
+  const spot = e.target.closest && e.target.closest("[data-go]");
+  if (spot && spot.dataset.go) {
+    const m = S.map.find(p => p.id === spot.dataset.go);
+    playTurn(S.manual ? "move " + m.id : "I go to " + m.name + ".");
+    return;
+  }
   const formChoice = e.target.dataset && e.target.dataset.form;
   if (((e.target.dataset && e.target.dataset.step) || formChoice) && !busy) {
     const st = e.target.dataset.step;
@@ -215,17 +354,12 @@ document.getElementById("tabs").onclick = e => { if (e.target.dataset.t) { tab =
 document.getElementById("mChat").onclick = () => { document.body.classList.remove("showSheet"); mChat.classList.add("on"); mSheet.classList.remove("on"); };
 document.getElementById("mSheet").onclick = () => { document.body.classList.add("showSheet"); mSheet.classList.add("on"); mChat.classList.remove("on"); };
 
-document.getElementById("form").onsubmit = async e => {
+document.getElementById("form").onsubmit = e => {
   e.preventDefault();
   const box = document.getElementById("input"), text = box.value.trim();
   if (!text || busy) return;
-  box.value = ""; busy = true;
-  S.chat.push({role: "user", text}); render();
-  try {
-    const r = await fetch("/api/turn", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})});
-    S = await r.json();
-  } catch (err) { S.chat.push({role: "assistant", text: "(lost contact with the game: is rpg_web.py still running?)"}); }
-  busy = false; render(); box.focus();
+  box.value = "";
+  playTurn(text);
 };
 
 fetch("/api/state").then(r => r.json()).then(s => { S = s; render(); });

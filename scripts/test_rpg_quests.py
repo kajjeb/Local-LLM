@@ -172,6 +172,16 @@ class TestLockedPlaces(unittest.TestCase):
         self.assertNotIn("The Web's Heart", names)
 
 
+class TestQuickButtons(unittest.TestCase):
+    def test_the_sheet_has_what_the_buttons_need(self):
+        import rpg_web
+        sh = rpg_web.sheet(at("fox_clearing"))
+        self.assertIn("manual", sh)
+        L = sh["look"]
+        self.assertTrue({"creatures", "items_here", "exits", "quests", "people", "safe"} <= set(L))
+        self.assertEqual(L["quests"]["offered_here"][0]["id"], "lisa_test")
+
+
 class TestAllyAndCreatures(unittest.TestCase):
     def test_lisa_strikes_after_your_blow(self):
         st = at("mossy_path")
