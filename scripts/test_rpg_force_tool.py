@@ -46,6 +46,12 @@ class TestForceTool(unittest.TestCase):
         self.assertEqual(self.tools, [True, False])
         self.assertTrue(story.startswith("Rested."))
 
+    def test_a_refused_action_is_narrated_only_and_raw_calls_are_cut(self):
+        raw = "You cannot.\n<tool_call>\n<function=look>\n</function>\n</tool_call>"
+        story, _ = self.turn("I absorb the ant.", [call("absorb", '{"target": "ant"}'), {"content": raw}])
+        self.assertEqual(self.tools, [True, False])
+        self.assertEqual(story.split("\n\n")[0], "You cannot.")
+
     def test_two_actions_keep_the_tools(self):
         self.turn("I rest and then look around.", [call("rest"), call("look"), {"content": "Done."}])
         self.assertEqual(self.tools, [True, True, True])

@@ -1307,6 +1307,10 @@ def one_action(player_text):
     return not re.search(r"\b(?:and|then|until|all|every|both|twice|times|keep)\b|[,;]", player_text.strip(), re.I)
 
 
+# A model with no tools on offer sometimes writes the call as plain text: cut it from the story.
+RAW_CALL = re.compile(r"<tool_call>.*?(?:</tool_call>|\Z)|<function=.*?(?:</function>|\Z)", re.S)
+
+
 def add_report(story, calls_done):
     report = dice_report(calls_done)
     return story + ("\n\n" + report if report else "")
@@ -1328,7 +1332,7 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
     results, rewrites = [], 0                     # this turn's tool results, for the checker
     calls_done = []                               # (tool, args, result) for the dice report
     need, forced, force = action_needed(player_text), 0, None
-    done = False                                  # the one action asked for has run: only narrate now
+    done = False                                  # the one action asked for was tried: only narrate now
     for step in range(1, MAX_STEPS + checker.MAX_REWRITES + FORCE_TRIES + 1):
         t0 = time.time()
         if done:                                  # no tools offered, so it can't keep playing
@@ -1356,7 +1360,7 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
                                       "Send it again.)", calls_done)
                 forced, force = forced + 1, need
                 continue
-            story = reply.get("content") or "(the model said nothing)"
+            story = RAW_CALL.sub("", reply.get("content") or "").strip() or "(the model said nothing)"
             problems = checker.find_problems(story, state["player"], results) if check else []
             if not problems:
                 if report and check:
@@ -1380,7 +1384,7 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
                 report(f"  [step {step}] tool {name}({args}) -> {json.dumps(result)[:200]}")
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": json.dumps(result)})
-            if name == need and "error" not in result and one_action(player_text):
+            if name == need and one_action(player_text):     # worked or refused: that was the turn
                 done = True
     return add_report(f"(That was too many actions for one turn: the game stopped after {step} model calls "
                       "before the game master wrote a story. The actions below DID happen. "
