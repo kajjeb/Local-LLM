@@ -137,8 +137,8 @@ const VIEWS = {
     return `<h2>Traits (from absorbing)</h2>${t.length ? t.map(x => `<span class="tag owned">${esc(x.name)}: ${esc(x.text)}</span>`).join("") : '<p class="note">None yet. Defeat and absorb a creature to gain its trait.</p>'}
     ${S.offers.length || adaptMsg ? `<h2>Adaptations</h2><p class="note">The slime adapts to what keeps hurting it. Offers wait here until you pay or dismiss them. ${esc(adaptMsg)}</p><table>` + S.offers.map(o => `<tr><td><b>${esc(o.name)}</b><br><span class="note">${esc(o.text)}${o.story ? ". " + esc(o.story) : ""}. Costs ${o.cost} Bio-Mass.</span></td><td><button class="plus" data-adapt="${esc(o.id)}">Adapt</button> <button class="plus" data-dismiss="${esc(o.id)}">No</button></td></tr>`).join("") + "</table>" : ""}
     ${S.fusions.some(f => f.parent_ranks && Object.values(f.parent_ranks).some(r => r > 0)) || fuseMsg ? `<h2>Fusion</h2><p class="note">Two evolutions at rank 11 can fuse into a new one (it restarts at rank 1; the stats they gave you stay). ${esc(fuseMsg)}</p><table>` + S.fusions.map(f => `<tr><td><b>${nice(f.id)}</b>${f.done ? " ✓" : ""}<br><span class="note">${esc(f.text)}: ${Object.entries(f.parent_ranks).map(([k, r]) => nice(k) + " rank " + r).join(", ")} (need ${f.min_rank}). Costs ${f.cost} Bio-Mass.<br>${esc(f.result)}</span></td><td>${f.ready ? `<button class="plus" data-fuse="${f.id}">Fuse</button>` : ""}</td></tr>`).join("") + "</table>" : ""}
-    <h2>Evolutions</h2><p class="note">You have ${S.player.biomass} Bio-Mass. Ask the game master to evolve, e.g. "I evolve hardened membrane".</p><table>
-    ${S.evolutions.map(e => `<tr><td class="${e.owned ? "owned" : e.cost > S.player.biomass ? "cant" : ""}">${nice(e.id)}${e.rank ? " ✓ rank " + e.rank : ""}</td><td>${e.cost}</td><td>${esc(e.text)}${Object.entries(e.qualitative || {}).map(([r, n]) => `<br><span class="note">Rank ${r}: new trait ${esc(n)}${e.rank >= +r ? " ✓" : ""}</span>`).join("")}</td></tr>`).join("")}</table>`;
+    <h2>Evolutions</h2><p class="note">You have ${S.player.biomass} Bio-Mass. Press + to buy the next rank, or ask the game master, e.g. "I evolve hardened membrane". ${esc(evolveMsg)}</p><table>
+    ${S.evolutions.map(e => `<tr><td class="${e.owned ? "owned" : e.cost > S.player.biomass ? "cant" : ""}">${nice(e.id)}${e.rank ? " ✓ rank " + e.rank : ""}</td><td>${e.cost}</td><td>${esc(e.text)}${Object.entries(e.qualitative || {}).map(([r, n]) => `<br><span class="note">Rank ${r}: new trait ${esc(n)}${e.rank >= +r ? " ✓" : ""}</span>`).join("")}</td><td>${S.player.biomass >= e.cost ? `<button class="plus" data-evolve="${e.id}">+</button>` : ""}</td></tr>`).join("")}</table>`;
   },
   "Inventory": () => {
     const I = S.inventory, ld = I.load;
@@ -160,7 +160,7 @@ const VIEWS = {
   },
   "Log": () => `<h2>Recent events</h2>${S.log.length ? "<table>" + S.log.slice().reverse().map(l => `<tr><td>${esc(l)}</td></tr>`).join("") + "</table>" : '<p class="note">Nothing yet.</p>'}`,
 };
-let trainMsg = "", noteMsg = "", raiseMsg = "", featMsg = "", stepMsg = "", fuseMsg = "", adaptMsg = "";
+let trainMsg = "", evolveMsg = "", noteMsg = "", raiseMsg = "", featMsg = "", stepMsg = "", fuseMsg = "", adaptMsg = "";
 
 // ---- The map: each known place is a dot on a grid, paths are lines, markers say what is there.
 function drawMap() {
@@ -280,7 +280,7 @@ document.getElementById("newBox").onclick = async e => {
   else if (e.target.id === "newYes" && !busy) {
     const r = await fetch("/api/new", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"});
     S = await r.json();
-    trainMsg = noteMsg = raiseMsg = featMsg = stepMsg = fuseMsg = adaptMsg = "";
+    trainMsg = evolveMsg = noteMsg = raiseMsg = featMsg = stepMsg = fuseMsg = adaptMsg = "";
     tab = "Character"; newBox(false); render();
   }
 };
@@ -330,6 +330,14 @@ document.getElementById("sheet").onclick = async e => {
     const r = await fetch("/api/raise", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ability})});
     S = await r.json();
     raiseMsg = S.raise.error ? "⚠ " + S.raise.error : `${S.raise.raised} is now ${S.raise.now}` + (S.raise.extra_max_hp ? `, max HP +${S.raise.extra_max_hp}.` : ".");
+    render();
+    return;
+  }
+  const evo = e.target.dataset && e.target.dataset.evolve;
+  if (evo && !busy) {
+    const r = await fetch("/api/evolve", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({evolution: evo})});
+    S = await r.json();
+    evolveMsg = S.evolve.error ? "⚠ " + S.evolve.error : `${nice(S.evolve.evolved)} is now rank ${S.evolve.rank} (paid ${S.evolve.paid_bio_mass} Bio-Mass).${S.evolve.qualitative_trait ? " New trait: " + S.evolve.qualitative_trait : ""}`;
     render();
     return;
   }

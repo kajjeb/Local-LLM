@@ -188,6 +188,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = R.train(st["player"], str(body.get("skill", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"train": result})
+        if self.path == "/api/evolve":                    # the + button on an evolution
+            result = game.t_evolve(st, str(body.get("evolution", "")))
+            game.save_game(st)
+            return self.send(200, sheet(st) | {"evolve": result})
         if self.path == "/api/raise":                     # YOU spend ability points too
             result = R.raise_ability(st["player"], str(body.get("ability", "")))
             game.save_game(st)
