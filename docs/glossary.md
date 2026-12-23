@@ -113,3 +113,7 @@ Words and abbreviations used in this repo, in plain terms. Added to as we go.
 | VPN, WireGuard, Tailscale | A VPN is a private, encrypted link between your own devices over the internet. WireGuard is an open-source VPN; Tailscale is a service built on it that needs no router change but needs an account. |
 | CGNAT | When the internet provider shares one public address between many homes. Then nothing from outside can reach home by port forwarding at all. |
 | JIT loading, TTL | LM Studio loads a model "just in time", on the first request, and unloads it after a time to live (TTL) with no requests. |
+| mixture-of-experts (MoE), A3B | A model made of many small expert blocks where only a few work on each word. "35B-A3B" = 35 billion numbers in total, about 3 billion active per word: fast like a small model, memory-hungry like a big one. |
+| quant (quantization) | Storing the model's numbers with fewer bits (for example 3 instead of 16) so the file is smaller, at a small cost in quality. |
+| thinking mode | The model writes its reasoning first and then the answer. Better on hard questions, slower per answer. |
+| llama.cpp | The open-source engine that runs GGUF models. LM Studio uses it inside; you can also run it directly (`llama-server`). |

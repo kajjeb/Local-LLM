@@ -78,11 +78,15 @@ def main():
     ap.add_argument("task")
     ap.add_argument("--model", default="qwen/qwen3-14b")
     ap.add_argument("--url", default="http://127.0.0.1:1234/v1/chat/completions")
+    ap.add_argument("--instructions", help="text file with your own fixed instructions (system prompt)")
     a = ap.parse_args()
 
+    system = ("You are the game master of a small fantasy tavern game. "
+              "Use roll_dice for every chance. Use read_note to look up places and people. Be brief.")
+    if a.instructions:                                     # same rules for every run: easy to compare models
+        system = pathlib.Path(a.instructions).read_text(encoding="utf-8").strip()
     messages = [
-        {"role": "system", "content": "You are the game master of a small fantasy tavern game. "
-         "Use roll_dice for every chance. Use read_note to look up places and people. Be brief."},
+        {"role": "system", "content": system},
         {"role": "user", "content": a.task},
     ]
     for step in range(1, MAX_STEPS + 1):
