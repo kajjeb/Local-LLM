@@ -19,10 +19,11 @@ def call(name, args="{}"):
 
 class TestForceTool(unittest.TestCase):
     def turn(self, text, replies):
-        asked = []
+        asked, self.tools = [], []
 
         def fake(url, model, messages, tools=True, only=None):
             asked.append((only, [m.get("content") for m in messages]))
+            self.tools.append(tools)
             return replies.pop(0)
         with mock.patch.object(game, "ask_model", fake), mock.patch.object(game, "save_game"):
             story = game.model_turn(game.load_game(True), [], text, "", "m", check=False, use_lore=False)
@@ -39,6 +40,15 @@ class TestForceTool(unittest.TestCase):
         self.assertEqual(len(asked), 3)
         self.assertNotIn("You win!", story)
         self.assertIn("did not happen", story)
+
+    def test_one_action_then_only_narration(self):
+        story, _ = self.turn("I rest.", [call("rest"), call("move", '{"to": "mossy_path"}') | {"content": "Rested."}])
+        self.assertEqual(self.tools, [True, False])
+        self.assertTrue(story.startswith("Rested."))
+
+    def test_two_actions_keep_the_tools(self):
+        self.turn("I rest and then look around.", [call("rest"), call("look"), {"content": "Done."}])
+        self.assertEqual(self.tools, [True, True, True])
 
     def test_questions_and_talk_are_left_alone(self):
         for text in ("Can I attack the ant?", "I look around.", "I talk to Lisa.", "I don't attack."):

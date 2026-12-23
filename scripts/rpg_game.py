@@ -1301,6 +1301,12 @@ def action_needed(player_text):
     return next((tool for tool, pattern in ACTION_TOOLS if pattern.match(player_text)), None)
 
 
+def one_action(player_text):
+    """True when the message asks for a single thing: nothing that joins a second action or asks
+    for repeats ("and", "then", a comma, "until", "twice"...)."""
+    return not re.search(r"\b(?:and|then|until|all|every|both|twice|times|keep)\b|[,;]", player_text.strip(), re.I)
+
+
 def add_report(story, calls_done):
     report = dice_report(calls_done)
     return story + ("\n\n" + report if report else "")
@@ -1322,9 +1328,16 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
     results, rewrites = [], 0                     # this turn's tool results, for the checker
     calls_done = []                               # (tool, args, result) for the dice report
     need, forced, force = action_needed(player_text), 0, None
+    done = False                                  # the one action asked for has run: only narrate now
     for step in range(1, MAX_STEPS + checker.MAX_REWRITES + FORCE_TRIES + 1):
         t0 = time.time()
-        reply = ask_model(url, model, messages, only=force) if force else ask_model(url, model, messages)
+        if done:                                  # no tools offered, so it can't keep playing
+            reply = ask_model(url, model, messages, tools=False)
+            reply = {"content": reply.get("content")}
+        elif force:
+            reply = ask_model(url, model, messages, only=force)
+        else:
+            reply = ask_model(url, model, messages)
         force = None
         if report:
             report(f"  [step {step}] model answered in {time.time() - t0:.1f} s")
@@ -1367,6 +1380,8 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
                 report(f"  [step {step}] tool {name}({args}) -> {json.dumps(result)[:200]}")
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": json.dumps(result)})
+            if name == need and "error" not in result and one_action(player_text):
+                done = True
     return add_report(f"(That was too many actions for one turn: the game stopped after {step} model calls "
                       "before the game master wrote a story. The actions below DID happen. "
                       "Next time ask for one thing at a time, e.g. \"attack the ant\".)", calls_done)
