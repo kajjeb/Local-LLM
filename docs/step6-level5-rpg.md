@@ -835,6 +835,10 @@ A test switch: **Voice** at the top of the play window, or `/style plain|dm|nove
 
 It changes only the story's wording. Tools, dice, numbers and the story checker are the same. To compare, play the same move in each voice. Test: `py scripts/test_rpg_style.py`.
 
+### Switching Biomass Regeneration off
+
+If you have Biomass Regeneration, the **Character** tab shows **Turn off / Turn on** (terminal: `/regen off` or `/regen on`). Off means fights spend no Bio-Mass on it; Biomass Healing still works. The setting is kept in your save.
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.

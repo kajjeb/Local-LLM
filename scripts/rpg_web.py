@@ -103,6 +103,7 @@ def sheet(state):
                          "cost": game.rank_cost(v, p["evolutions"].count(k) + 1), "text": v["text"], "qualitative": {r: q["name"] + (" (our design, not in the book)" if q.get("ours") else "") for r, q in v.get("qualitative", {}).items()},
                          "owned": p["evolutions"].count(k) > 0}
                        for k, v in w["evolutions"].items() if not game.hidden(v) or p["evolutions"].count(k)],
+        "regen": {"have": "biomass_regen" in p["evolutions"], "on": not p.get("regen_off")},
         "style": state.get("style", game.DEFAULT_STYLE),
         "styles": {k: v[0] for k, v in game.STYLES.items()},
         "map": rpg_map.places(state),                         # only places you know: no spoilers
@@ -192,6 +193,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = game.t_evolve(st, str(body.get("evolution", "")))
             game.save_game(st)
             return self.send(200, sheet(st) | {"evolve": result})
+        if self.path == "/api/regen":                     # Biomass Regeneration on/off
+            game.set_regen(st, str(body.get("regen", "")))
+            game.save_game(st)
+            return self.send(200, sheet(st))
         if self.path == "/api/raise":                     # YOU spend ability points too
             result = R.raise_ability(st["player"], str(body.get("ability", "")))
             game.save_game(st)
