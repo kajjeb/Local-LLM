@@ -94,7 +94,7 @@
 </main>
 <script>
 let S = null, tab = "Character", busy = false;
-const TABS = ["Character", "Skills", "Traits & Evolutions", "Inventory", "Map", "Quests", "Lorebook", "Log"];
+const TABS = ["Character", "Skills", "Traits & Evolutions", "Inventory", "Map", "Allies", "Quests", "Lorebook", "Log"];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nice = s => String(s).replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 const sg = n => (n >= 0 ? "+" : "") + n;
@@ -148,8 +148,19 @@ const VIEWS = {
     <h2>Lying here</h2>${I.ground.length ? I.ground.map(x => `<span class="tag">${esc(x)}</span>`).join("") : '<p class="note">Nothing.</p>'}`;
   },
   "Map": () => drawMap(),
-  "Quests": () => `<h2>Allies</h2>${S.allies.length ? "<table>" + S.allies.map(a => `<tr><td><b>${esc(a.name)}</b><br><span class="note">${esc(a.text)}</span>${a.abilities.map(x => `<br><span class="note">✦ ${esc(x)}</span>`).join("")}${a.later.length ? `<br><span class="note">Later: ${a.later.map(esc).join(", ")}</span>` : ""}</td></tr>`).join("") + "</table>" : '<p class="note">No allies yet. Talk to people and ask what they need.</p>'}
-    <h2>Quests</h2>${S.quest_log.length ? "<table>" + S.quest_log.map(q => `<tr><td><b>${esc(q.name)}</b>${q.status === "done" ? " ✓" : q.ready ? " (ready: go back to " + esc(q.giver) + ")" : ""}<br><span class="note">${esc(q.giver)}: ${esc(q.text)}</span>${q.goals.map(g => `<br><span class="note">• ${esc(g)}</span>`).join("")}</td></tr>`).join("") + "</table>" : '<p class="note">None yet. When someone asks you for something, tell the game master you accept.</p>'}`,
+  "Allies": () => {
+    const b = S.ally_boosts;
+    const boosts = [b.ally_attack && `attack +${b.ally_attack}`, b.ally_damage && `damage +${b.ally_damage}`,
+                    b.ally_chance && `abilities +${b.ally_chance}%`, b.ally_ward && `your AC +${b.ally_ward} with an ally beside you`].filter(Boolean);
+    return `<h2>Allies</h2>` + (S.allies.length ? S.allies.map(a => `<h2>${esc(a.name)}</h2><p class="note">${esc(a.text)}</p><table>
+      <tr><th>Attack</th><td>${sg(a.attack)}</td></tr>
+      <tr><th>Damage</th><td>${esc(a.damage)}${a.damage_bonus ? sg(a.damage_bonus) : ""}</td></tr>
+      <tr><th>Abilities</th><td>${a.abilities.map(x => "✦ " + esc(x)).join("<br>") || "none yet"}</td></tr>
+      ${a.later.length ? `<tr><th>Later</th><td class="note">${a.later.map(esc).join(", ")}</td></tr>` : ""}</table>`).join("")
+      : '<p class="note">No allies yet. Talk to people and ask what they need.</p>')
+      + (boosts.length ? `<h2>Your boosts to allies</h2><p>${boosts.join(" · ")}</p>` : "");
+  },
+  "Quests": () => `<h2>Quests</h2>${S.quest_log.length ? "<table>" + S.quest_log.map(q => `<tr><td><b>${esc(q.name)}</b>${q.status === "done" ? " ✓" : q.ready ? " (ready: go back to " + esc(q.giver) + ")" : ""}<br><span class="note">${esc(q.giver)}: ${esc(q.text)}</span>${q.goals.map(g => `<br><span class="note">• ${esc(g)}</span>`).join("")}</td></tr>`).join("") + "</table>" : '<p class="note">None yet. When someone asks you for something, tell the game master you accept.</p>'}`,
   "Lorebook": () => {
     const L = S.lorebook, wait = L.journal.length;
     const kinds = ["promise", "note", "person", "place", "event", "thing"];

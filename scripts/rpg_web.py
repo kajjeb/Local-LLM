@@ -114,9 +114,15 @@ def sheet(state):
                        "text": q["text"]}
                       for k, q in w["quests"].items() if k in state["quests"]],
         "allies": [{"name": w["allies"][a]["name"], "text": w["allies"][a]["text"],
-                    "abilities": [game.quests.ability_text(x) for x in game.quests.active_abilities(state, w["allies"][a])],
+                    # the same numbers ally_strikes() rolls with, your boosts included
+                    "attack": w["allies"][a]["attack"] + p["level"] // 2 + p.get("ally_attack", 0),
+                    "damage": w["allies"][a]["damage"],
+                    "damage_bonus": w["allies"][a].get("damage_bonus", 0) + p["level"] // 3 + p.get("ally_damage", 0),
+                    "abilities": [game.quests.ability_text(x | {"chance": x["chance"] + p.get("ally_chance", 0)})
+                                  for x in game.quests.active_abilities(state, w["allies"][a])],
                     "later": [f"{x['name']} (level {x['min_level']})" for x in w["allies"][a].get("abilities", []) if x.get("min_level", 1) > p["level"]]}
                    for a in p.get("allies", [])],
+        "ally_boosts": {k: p.get(k, 0) for k in ("ally_attack", "ally_damage", "ally_chance", "ally_ward")},
         "look": game.t_look(state),
         "manual": bool(getattr(getattr(Handler, "args", None), "manual", False)),
         "log": state["log"][-30:],
