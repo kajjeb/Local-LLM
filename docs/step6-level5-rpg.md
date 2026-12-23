@@ -790,7 +790,7 @@ The book (ch 195-204) shows what level 11 really is: the line between ordinary p
 - **Our design, not the book:** repeating every 10 levels (the book shows only level 11), and the 21+ numbers. The forms (Bulwark, Stalker, Mender) are unchanged.
 - **Not copied:** the 1000:1 Bio-unit rescale, tripled Bio capacity and the Uncontrolled Natural Injection skill. Our Bio-Mass has no cap, so they would add nothing.
 
-Tests: `python scripts/test_rpg_step_novel.py` (5 tests, no model).
+Tests: `py scripts/test_rpg_step_novel.py` (5 tests, no model).
 
 ### Predator, prey quality, the core upgrade, three more evolutions, coins and shops
 
@@ -804,7 +804,7 @@ Karl asked for items 1-4 and 6 from the notes. All of it is data in the world fi
 - **Coins and shops (ch 55, 78, 89, 145).** Money is copper (100 copper = 1 silver). New tool `shop` (`list`, `buy`, `sell`, with a count or `all`; manual line `shop sell rabbit foot 2`). Only the Great Horizon Bazaar has a shop (buys anything with a price, sells healing moss 15, Alchemist's Tonic 120, Mana Stone 400). Prices follow the book where it gives them (rabbit tendon 50, pure serpent acid 1 silver, bear hide 3 silver). Coins come from selling loot, from people (players) and from quest rewards. Sheet: coins on the Inventory tab, Shop buttons in the quick bar.
 - **Not copied:** the dollar exchange of coins (the System converts at 1:1 or 2.5:1), guild banking, shop stock limits.
 
-Tests: `python scripts/test_rpg_predator_shop.py` (15 tests, no model).
+Tests: `py scripts/test_rpg_predator_shop.py` (15 tests, no model).
 
 ### Past the notes: the frontier (our design)
 
@@ -823,7 +823,7 @@ The notes stop around chapter 305, so from there the game is built by code (`scr
 
 The **Map** tab draws the places you know: your pointer, green safe and red dangerous places (dashed = not visited), `!` quest offered, `?` turn in, a star for quest goals, `$` shop, bosses, hunters and locked doors. Click a neighbouring place to walk there. Positions are the `"pos"` entries in the world file.
 
-Tests: `python scripts/test_rpg_frontier.py` and `python scripts/test_rpg_map.py`.
+Tests: `py scripts/test_rpg_frontier.py` and `py scripts/test_rpg_map.py`.
 
 ### Voice switch (how the game master talks)
 
@@ -833,7 +833,7 @@ A test switch: **Voice** at the top of the play window, or `/style plain|dm|nove
 - **Old-school D&D:** a dry, fair dungeon master at the table who ends with "What do you do?".
 - **Like the novel:** slime senses, a cool curious mind, `[System]`-style lines for new evolutions. Written from our notes and in our own words, so it is an imitation of the tone, not of the author's writing.
 
-It changes only the story's wording. Tools, dice, numbers and the story checker are the same. To compare, play the same move in each voice. Test: `python scripts/test_rpg_style.py`.
+It changes only the story's wording. Tools, dice, numbers and the story checker are the same. To compare, play the same move in each voice. Test: `py scripts/test_rpg_style.py`.
 
 ## About the novel and the rules
 
