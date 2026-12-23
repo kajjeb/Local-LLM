@@ -18,6 +18,8 @@ import rpg_lorebook as lore
 BASE_SLOTS = 2          # offers waiting at the same time; each Mythical Step adds one (offer_slots)
 BASE_PRICE = 10         # Bio-Mass for the first adaptation, +5 for each one you already took
 BASE_SIZE = 2           # the bonus; +2 for each Mythical Step you took
+MAX_VS_AC = 10          # the most AC you can adapt against ONE kind of creature
+STACKED = re.compile(r"\+(\d+) (AC against .+?|on .+? checks|on .+? saves)(?: \(x(\d+)\))?")
 
 TEMPLATES = {
     "hit_by": {"threshold": 3, "name": "{target} Wariness", "text": "+{n} AC against {target}"},
@@ -45,6 +47,30 @@ def price(p):
     return BASE_PRICE + 5 * p.get("adapt_taken", 0)
 
 
+def stack_traits(p):
+    """Adaptations of the same kind become one trait line: the bonuses add up, "(x3)" counts them.
+    The first name is kept. Also tidies saves made before stacking."""
+    seen, traits = {}, []
+    for t in p["traits"]:
+        m = STACKED.fullmatch(t["text"])
+        if not m:
+            traits.append(t)
+            continue
+        n, what, times = int(m[1]), m[2], int(m[3] or 1)
+        if what in seen:
+            row = seen[what]
+            row[1] += n
+            row[2] += times
+        else:
+            seen[what] = [dict(t), n, times]
+            traits.append(seen[what][0])
+    for what, (t, n, times) in seen.items():
+        if what.startswith("AC "):
+            n = min(n, MAX_VS_AC)
+        t["text"] = f"+{n} {what}" + (f" (x{times})" if times > 1 else "")
+    p["traits"] = traits
+
+
 def note(state, template, target, label=None):
     """Count one piece of pressure. Makes an offer when the counter reaches the threshold and
     there is room; the counter then starts again. `label` is the target as the player reads it."""
@@ -59,9 +85,14 @@ def note(state, template, target, label=None):
         return None
     p["pressure"][key] = 0
     label = label or target
-    offer = {"id": key, "template": template, "target": target, "label": label, "n": size(p),
+    n = size(p)
+    if template == "hit_by":                             # fully adapted to this creature: nothing left to offer
+        n = min(n, MAX_VS_AC - p.get("vs_ac", {}).get(target, 0))
+        if n <= 0:
+            return None
+    offer = {"id": key, "template": template, "target": target, "label": label, "n": n,
              "cost": price(p), "name": t["name"].format(target=label.title()),
-             "text": t["text"].format(n=size(p), target=label), "story": "", "named": False}
+             "text": t["text"].format(n=n, target=label), "story": "", "named": False}
     p["offers"].append(offer)
     state["log"].append(f"adaptation offered: {offer['name']}")
     return offer
@@ -77,7 +108,7 @@ def accept(state, offer_id):
         return {"error": f"{o['name']} costs {o['cost']} Bio-Mass, you have {p['biomass']}"}
     p["biomass"] -= o["cost"]
     if o["template"] == "hit_by":
-        p.setdefault("vs_ac", {})[o["target"]] = p.get("vs_ac", {}).get(o["target"], 0) + o["n"]
+        p.setdefault("vs_ac", {})[o["target"]] = min(MAX_VS_AC, p.get("vs_ac", {}).get(o["target"], 0) + o["n"])
     elif o["template"] == "fail_skill":
         p["skill_bonus"][o["target"]] = p["skill_bonus"].get(o["target"], 0) + o["n"]
     else:
@@ -87,6 +118,7 @@ def accept(state, offer_id):
     for other in p["offers"]:                              # the price rises with every adaptation you take
         other["cost"] = price(p)
     p["traits"].append({"name": o["name"], "text": o["text"]})
+    stack_traits(p)
     state["log"].append(f"adapted: {o['name']}")
     return {"adapted": o["name"], "gains": o["text"], "paid_bio_mass": o["cost"]}
 

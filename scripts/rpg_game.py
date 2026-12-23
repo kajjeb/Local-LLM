@@ -105,6 +105,7 @@ def add_new_world(state):
     state.setdefault("quests", {})
     state["player"].setdefault("allies", [])
     frontier.apply(state)
+    adapt.stack_traits(state["player"])
     if "ground_timers" not in state:            # older save: what you left lying around starts the clock now
         state["ground_timers"] = []
         for place, lying in state["ground"].items():
@@ -288,7 +289,7 @@ def enemy_strikes(state, e, out, regen_on=True):
     Bio-Mass Regeneration (if you evolved it) pays its upkeep. Fills `out`, may kill you."""
     p = state["player"]
     d = random.randint(1, 20)                                 # the enemy strikes back
-    ac = (R.ac(p) + p.get("vs_ac", {}).get(e["id"], 0) + out.get("ally_guard", 0)   # adaptation, ally ability,
+    ac = (R.ac(p) + min(adapt.MAX_VS_AC, p.get("vs_ac", {}).get(e["id"], 0)) + out.get("ally_guard", 0)   # adaptation, ally ability,
           + (p.get("ally_ward", 0) if p.get("allies") else 0))                      # group buff
     out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {ac}"
     if d != 1 and (d == 20 or d + e["attack"] >= ac):
