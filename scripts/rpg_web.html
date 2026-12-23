@@ -108,6 +108,7 @@ const VIEWS = {
       <tr><th>Class / level</th><td>${esc(p.cls.name)} ${p.level} (d${p.cls.hit_die} hit die)</td></tr>
       <tr><th>XP</th><td>${p.xp} / ${m.next_level_at}${bar(p.xp, m.next_level_at, "var(--blue)")}</td></tr>
       <tr><th>Bio-Mass</th><td>${p.biomass}</td></tr>
+      ${S.regen.have ? `<tr><th>Regeneration</th><td>${S.regen.on ? "On (1 Bio-Mass per fight round)" : "Off"} <button class="plus" data-regen="${S.regen.on ? "off" : "on"}">Turn ${S.regen.on ? "off" : "on"}</button></td></tr>` : ""}
     </table>
     <h2>Abilities</h2>${p.ability_points > 0 ? `<p class="note">${p.ability_points} ability point${p.ability_points === 1 ? "" : "s"} to spend: press + under an ability.</p>` : ""}${raiseMsg ? `<p class="note">${esc(raiseMsg)}</p>` : ""}<table class="abil"><tr>${Object.entries(p.abilities).map(([a, v]) => `<td><b>${a}</b><br>${v} <span class="note">(${sg(Math.floor((v - 10) / 2))})</span>${p.ability_points > 0 ? `<br><button class="plus" data-ability="${a}">+</button>` : ""}</td>`).join("")}</tr></table>
     ${S.class_steps.some(s => s.available || s.taken) || stepMsg ? `<h2>Mythical Step</h2>${stepMsg ? `<p class="note">${esc(stepMsg)}</p>` : ""}` + S.class_steps.filter(s => s.available || s.taken).map(s => s.taken ? `<span class="tag owned">${esc(s.name)} (level ${s.level}) ✓${s.form ? ": " + esc(s.forms.find(f => f.id === s.form).name) : ""}</span>` + (s.needs_form ? `<p class="note">Choose a form for this step (free):</p>` + s.forms.map(f => `<p><b>${esc(f.name)}</b><br><span class="note">${esc(f.text)}</span><br><button class="plus" data-form="${f.id}">Choose ${esc(f.name)}</button></p>`).join("") : "") : `<p><b>${esc(s.name)}</b> is ready (level ${s.level}). ${esc(s.text)}<br><br><span class="note">Race phase: ${esc(s.race)}<br>Class phase: ${esc(s.class)}</span><br><span class="note">Costs ${s.cost} Bio-Mass and a Fortitude save (${esc(s.difficulty)}): about ${s.risk_percent}% risk of failing (a Harmonizer helps). Failing loses a quarter of your Bio-Mass; rest, then try again.${s.forms.length ? " Pick one form, like a prestige class:" : ""}</span></p>` + (s.forms.length ? s.forms.map(f => `<p><b>${esc(f.name)}</b><br><span class="note">${esc(f.text)}</span><br><button class="plus" data-step="${f.id}">Take the step as ${esc(f.name)}</button></p>`).join("") : `<p><button class="plus" data-step="1">Take the step</button></p>`)).join("") : ""}
@@ -338,6 +339,13 @@ document.getElementById("sheet").onclick = async e => {
     const r = await fetch("/api/evolve", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({evolution: evo})});
     S = await r.json();
     evolveMsg = S.evolve.error ? "⚠ " + S.evolve.error : `${nice(S.evolve.evolved)} is now rank ${S.evolve.rank} (paid ${S.evolve.paid_bio_mass} Bio-Mass).${S.evolve.qualitative_trait ? " New trait: " + S.evolve.qualitative_trait : ""}`;
+    render();
+    return;
+  }
+  const regen = e.target.dataset && e.target.dataset.regen;
+  if (regen && !busy) {
+    const r = await fetch("/api/regen", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({regen})});
+    S = await r.json();
     render();
     return;
   }

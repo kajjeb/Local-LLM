@@ -316,13 +316,25 @@ def regen_round(state):
     rank (plus trait bonus). Stops by itself when you have no Bio-Mass or are at full HP."""
     p = state["player"]
     rank = eff_rank(p, "biomass_regen")
-    if not rank or p["biomass"] < 1 or p["hp"] >= p["max_hp"]:
+    if not rank or p.get("regen_off") or p["biomass"] < 1 or p["hp"] >= p["max_hp"]:
         return {}
     gain = min(rank + p.get("regen_bonus", 0), p["max_hp"] - p["hp"])
     p["biomass"] -= 1
     p["hp"] += gain
     log(state, f"regeneration: +{gain} HP for 1 Bio-Mass")
     return {"regen_hp": gain, "regen_paid": 1}
+
+
+def set_regen(state, word):
+    """The PLAYER switches Biomass Regeneration off or on (the sheet button or /regen), never the model."""
+    p = state["player"]
+    word = word.lower().strip()
+    if word not in ("", "on", "off"):
+        return {"error": "use /regen on or /regen off"}
+    if word:
+        p["regen_off"] = word == "off"
+        log(state, f"switched Biomass Regeneration {word}")
+    return {"regen": "off" if p.get("regen_off") else "on", "have_it": p["evolutions"].count("biomass_regen") > 0}
 
 
 def t_biomass_heal(state, amount):
@@ -1301,7 +1313,8 @@ HELP = """Type what Halon does, in your own words. Commands:
   /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
   /log     recent events                         /help  this text      /quit  save and leave
   /lore    the lorebook (long-term memory)       /remember <text>  add your own note to it
-  /style <plain|dm|novel>  how the game master talks"""
+  /style <plain|dm|novel>  how the game master talks
+  /regen <on|off>  Biomass Regeneration on or off"""
 
 MANUAL_HELP = """Manual mode: you call the tools yourself, no model. Examples:
   look | move mossy_path | attack ant | absorb ant | evolve list | evolve efficient_digestion
@@ -1462,6 +1475,11 @@ def main():
         if line.startswith("/style"):
             r = set_style(state, line[6:])
             print(r.get("error") or f"Voice: {r['name']}")
+            save_game(state)
+            continue
+        if line.startswith("/regen"):
+            r = set_regen(state, line[6:])
+            print(r.get("error") or f"Biomass Regeneration is {r['regen']}" + ("" if r["have_it"] else " (you don't have it yet)"))
             save_game(state)
             continue
         if line == "/lore":
