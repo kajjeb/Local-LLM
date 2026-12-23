@@ -5,6 +5,8 @@ A fake model, no server needed.
     py scripts\\test_rpg_force_tool.py        (python3 scripts/test_rpg_force_tool.py on Ubuntu)
 """
 
+import io
+import json
 import unittest
 from unittest import mock
 
@@ -41,6 +43,17 @@ class TestForceTool(unittest.TestCase):
     def test_questions_and_talk_are_left_alone(self):
         for text in ("Can I attack the ant?", "I look around.", "I talk to Lisa.", "I don't attack."):
             self.assertIsNone(game.action_needed(text), text)
+
+    def test_answers_have_a_length_limit(self):
+        sent = []
+
+        def fake_urlopen(req, timeout):
+            sent.append(json.loads(req.data))
+            return io.BytesIO(b'{"choices": [{"message": {"content": "ok"}}]}')
+        with mock.patch.object(game.urllib.request, "urlopen", fake_urlopen):
+            game.ask_model("http://x", "m", [])
+            game.ask_model("http://x", "m", [], only="rest")
+        self.assertEqual([a["max_tokens"] for a in sent], [1500, 600])
 
     def test_button_texts(self):
         for text, tool in (("I rest.", "rest"), ("I attack the ant.", "attack"), ("go to sleep", "rest"),

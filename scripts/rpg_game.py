@@ -1242,12 +1242,18 @@ def strip_report(text):
     return "\n".join(keep).rstrip()
 
 
+# Longest answer the model may write, in tokens. Without a limit a small model can ramble for
+# minutes. The retry only needs a tool call, so it gets less. (Hidden "thinking" counts too.)
+MAX_TOKENS, MAX_TOKENS_RETRY = 1500, 600
+
+
 def ask_model(url, model, messages, tools=True, only=None):
     """tools=False: a plain answer, no tools (used for the lorebook summary).
     only="attack": offer just that tool and tell the server the model must call it."""
-    ask = {"model": model, "messages": messages} | ({"tools": TOOLS} if tools else {})
+    ask = {"model": model, "messages": messages, "max_tokens": MAX_TOKENS} | ({"tools": TOOLS} if tools else {})
     if only:
-        ask |= {"tools": [t for t in TOOLS if t["function"]["name"] == only], "tool_choice": "required"}
+        ask |= {"tools": [t for t in TOOLS if t["function"]["name"] == only], "tool_choice": "required",
+                "max_tokens": MAX_TOKENS_RETRY}
     body = json.dumps(ask).encode()
     req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
     for attempt in range(1, ASK_TRIES + 1):
