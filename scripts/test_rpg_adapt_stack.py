@@ -34,6 +34,17 @@ class TestStack(unittest.TestCase):
         self.assertIsNone(adapt_once(self.st))
         self.assertEqual(self.texts(), ["+10 AC against Giant Ant (x5)"])
 
+    def test_skills_and_saves_stop_at_ten(self):
+        for template, label in (("fail_skill", "Hide"), ("fail_save", "fortitude")):
+            for _ in range(8):
+                for _ in range(3):
+                    offer = adapt.note(self.st, template, label)
+                    if offer:
+                        adapt.accept(self.st, offer["id"])
+        self.assertEqual(self.texts(), ["+10 on Hide checks (x5)", "+10 on fortitude saves (x5)"])
+        self.assertEqual(self.st["player"]["skill_bonus"]["Hide"], 10)
+        self.assertEqual(self.st["player"]["save_adapt"]["fortitude"], 10)
+
     def test_old_save_is_tidied_and_other_traits_stay(self):
         self.st["player"]["traits"] = [{"name": "Ant Grip", "text": "Climb +2"}] + [
             {"name": n, "text": "+2 AC against Giant Ant"} for n in ("A", "B", "C")]

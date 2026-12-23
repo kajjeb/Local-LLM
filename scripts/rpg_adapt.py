@@ -19,6 +19,7 @@ BASE_SLOTS = 2          # offers waiting at the same time; each Mythical Step ad
 BASE_PRICE = 10         # Bio-Mass for the first adaptation, +5 for each one you already took
 BASE_SIZE = 2           # the bonus; +2 for each Mythical Step you took
 MAX_VS_AC = 10          # the most AC you can adapt against ONE kind of creature
+MAX_CHECK = 10          # ... and the most bonus on one skill or one kind of save
 STACKED = re.compile(r"\+(\d+) (AC against .+?|on .+? checks|on .+? saves)(?: \(x(\d+)\))?")
 
 TEMPLATES = {
@@ -67,8 +68,19 @@ def stack_traits(p):
     for what, (t, n, times) in seen.items():
         if what.startswith("AC "):
             n = min(n, MAX_VS_AC)
+        else:
+            n = min(n, MAX_CHECK)
         t["text"] = f"+{n} {what}" + (f" (x{times})" if times > 1 else "")
     p["traits"] = traits
+
+
+def room(p, template, target, label):
+    """How much more you can still adapt against this. Zero = fully adapted, no more offers."""
+    if template == "hit_by":
+        return MAX_VS_AC - p.get("vs_ac", {}).get(target, 0)
+    what = f"on {label} {'checks' if template == 'fail_skill' else 'saves'}"
+    have = sum(int(m[1]) for t in p["traits"] if (m := STACKED.fullmatch(t["text"])) and m[2] == what)
+    return MAX_CHECK - have
 
 
 def note(state, template, target, label=None):
@@ -85,11 +97,9 @@ def note(state, template, target, label=None):
         return None
     p["pressure"][key] = 0
     label = label or target
-    n = size(p)
-    if template == "hit_by":                             # fully adapted to this creature: nothing left to offer
-        n = min(n, MAX_VS_AC - p.get("vs_ac", {}).get(target, 0))
-        if n <= 0:
-            return None
+    n = min(size(p), room(p, template, target, label))
+    if n <= 0:                                           # fully adapted: nothing left to offer
+        return None
     offer = {"id": key, "template": template, "target": target, "label": label, "n": n,
              "cost": price(p), "name": t["name"].format(target=label.title()),
              "text": t["text"].format(n=n, target=label), "story": "", "named": False}

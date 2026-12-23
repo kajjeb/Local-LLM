@@ -845,7 +845,7 @@ Loot from a fight, and anything you drop, is gone after **5 turns** (each messag
 
 ### Adaptations stack
 
-Several adaptations against the same thing show as **one trait** with the total, for example "+6 AC against Giant Ant (x3)". Against one kind of creature the most is **+10 AC**; after that no more are offered for it. This is separate from the +10 cap on natural armor.
+Several adaptations against the same thing show as **one trait** with the total, for example "+6 AC against Giant Ant (x3)". Against one kind of creature the most is **+10 AC**; after that no more are offered for it. Each skill and each kind of save also stops at +10 from adaptations. This is separate from the +10 cap on natural armor.
 
 ## About the novel and the rules
 
