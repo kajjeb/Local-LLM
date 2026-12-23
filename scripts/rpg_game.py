@@ -22,7 +22,7 @@ Standard library only: nothing to install. Talks to LM Studio on this PC.
 (`py` on Windows, `python3` on Ubuntu.)
 """
 
-import argparse, json, pathlib, random, sys, time, urllib.error, urllib.request
+import argparse, json, pathlib, random, re, sys, time, urllib.error, urllib.request
 import rpg_rules as R      # the d20 maths (3.5 SRD style)
 import rpg_checker as checker   # checks the numbers in each story
 import rpg_lorebook as lore
@@ -1242,9 +1242,18 @@ def strip_report(text):
     return "\n".join(keep).rstrip()
 
 
-def ask_model(url, model, messages, tools=True):
-    """tools=False: a plain answer, no tools (used for the lorebook summary)."""
-    ask = {"model": model, "messages": messages} | ({"tools": TOOLS} if tools else {})
+# Longest answer the model may write, in tokens. Without a limit a small model can ramble for
+# minutes. The retry only needs a tool call, so it gets less. (Hidden "thinking" counts too.)
+MAX_TOKENS, MAX_TOKENS_RETRY = 1500, 600
+
+
+def ask_model(url, model, messages, tools=True, only=None):
+    """tools=False: a plain answer, no tools (used for the lorebook summary).
+    only="attack": offer just that tool and tell the server the model must call it."""
+    ask = {"model": model, "messages": messages, "max_tokens": MAX_TOKENS} | ({"tools": TOOLS} if tools else {})
+    if only:
+        ask |= {"tools": [t for t in TOOLS if t["function"]["name"] == only], "tool_choice": "required",
+                "max_tokens": MAX_TOKENS_RETRY}
     body = json.dumps(ask).encode()
     req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
     for attempt in range(1, ASK_TRIES + 1):
@@ -1268,6 +1277,40 @@ def ask_model(url, model, messages, tools=True):
                      "Is LM Studio's server running? Model Server page > server on.")
 
 
+# Some models narrate an action without calling its tool, so nothing happens in the game (and,
+# seeing that in the history, they keep doing it). When the player's message plainly orders one of
+# these actions, the game makes the model call the tool.
+ACTION_TOOLS = [(tool, re.compile(r"\s*(?:(?:ok|okay|now|then|and)[,\s]+)*(?:(?:i|let'?s)\s+(?:(?:will|want to|try to)\s+)?)?"
+                                  r"(?:" + verbs + r")\b", re.I)) for tool, verbs in (
+    ("rest", r"rest|sleep|go to sleep|take a (?:rest|nap)"),
+    ("attack", r"attack|hit|strike|slam|fight"),
+    ("absorb", r"absorb|devour"),
+    ("move", r"(?:go|walk|head|travel|move|return)\s+(?:back\s+)?(?:to|into|toward|towards)"),
+    ("pickup", r"pick up"),
+    ("drop", r"drop"),
+    ("shop", r"buy|sell"),
+    ("quest", r"accept the quest|turn in|report back"),
+)]
+FORCE_TRIES = 2          # how often the game insists on the tool before giving up on the turn
+
+
+def action_needed(player_text):
+    """The tool the player's message asks for, or None (questions and talk need no tool)."""
+    if player_text.strip().endswith("?"):
+        return None
+    return next((tool for tool, pattern in ACTION_TOOLS if pattern.match(player_text)), None)
+
+
+def one_action(player_text):
+    """True when the message asks for a single thing: nothing that joins a second action or asks
+    for repeats ("and", "then", a comma, "until", "twice"...)."""
+    return not re.search(r"\b(?:and|then|until|all|every|both|twice|times|keep)\b|[,;]", player_text.strip(), re.I)
+
+
+# A model with no tools on offer sometimes writes the call as plain text: cut it from the story.
+RAW_CALL = re.compile(r"<tool_call>.*?(?:</tool_call>|\Z)|<function=.*?(?:</function>|\Z)", re.S)
+
+
 def add_report(story, calls_done):
     report = dice_report(calls_done)
     return story + ("\n\n" + report if report else "")
@@ -1288,9 +1331,18 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
                [{"role": "user", "content": player_text}]
     results, rewrites = [], 0                     # this turn's tool results, for the checker
     calls_done = []                               # (tool, args, result) for the dice report
-    for step in range(1, MAX_STEPS + checker.MAX_REWRITES + 1):
+    need, forced, force = action_needed(player_text), 0, None
+    done = False                                  # the one action asked for was tried: only narrate now
+    for step in range(1, MAX_STEPS + checker.MAX_REWRITES + FORCE_TRIES + 1):
         t0 = time.time()
-        reply = ask_model(url, model, messages)
+        if done:                                  # no tools offered, so it can't keep playing
+            reply = ask_model(url, model, messages, tools=False)
+            reply = {"content": reply.get("content")}
+        elif force:
+            reply = ask_model(url, model, messages, only=force)
+        else:
+            reply = ask_model(url, model, messages)
+        force = None
         if report:
             report(f"  [step {step}] model answered in {time.time() - t0:.1f} s")
         keep = {"role": "assistant", "content": reply.get("content") or ""}
@@ -1299,7 +1351,16 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
         messages.append(keep)                     # (drops the model's hidden reasoning)
         calls = reply.get("tool_calls") or []
         if not calls:
-            story = reply.get("content") or "(the model said nothing)"
+            if need and not any(name == need for name, _, _ in calls_done):
+                messages.pop()                    # never let the model see its made-up story
+                if report:
+                    report(f"  [step {step}] no '{need}' tool call, so nothing happened: asking again")
+                if forced == FORCE_TRIES:         # the made-up story is not shown or remembered
+                    return add_report(f"(The game master did not carry out your '{need}', so it did not happen. "
+                                      "Send it again.)", calls_done)
+                forced, force = forced + 1, need
+                continue
+            story = RAW_CALL.sub("", reply.get("content") or "").strip() or "(the model said nothing)"
             problems = checker.find_problems(story, state["player"], results) if check else []
             if not problems:
                 if report and check:
@@ -1323,6 +1384,8 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
                 report(f"  [step {step}] tool {name}({args}) -> {json.dumps(result)[:200]}")
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": json.dumps(result)})
+            if name == need and one_action(player_text):     # worked or refused: that was the turn
+                done = True
     return add_report(f"(That was too many actions for one turn: the game stopped after {step} model calls "
                       "before the game master wrote a story. The actions below DID happen. "
                       "Next time ask for one thing at a time, e.g. \"attack the ant\".)", calls_done)
