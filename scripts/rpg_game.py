@@ -347,6 +347,11 @@ def set_regen(state, word):
     return {"regen": "off" if p.get("regen_off") else "on", "have_it": p["evolutions"].count("biomass_regen") > 0}
 
 
+def fighting_as(e, live):
+    """The creature as it fights now: a boss with "enraged" numbers uses them at half HP or less."""
+    return e | e["enraged"] if e.get("enraged") and 0 < live["hp"] <= e["hp"] // 2 else e
+
+
 def t_biomass_heal(state, amount):
     """Biomass Healing: spend Bio-Mass to close wounds. Takes your action: if a creature here
     is still alive, it gets its swing at you. Spends only what is needed."""
@@ -371,7 +376,7 @@ def t_biomass_heal(state, amount):
     foes = [(e, live) for e in state["world"]["locations"][p["location"]]["enemies"]
             for live in [state["enemies"][p["location"]][e["id"]]] if live["hp"] > 0]
     if foes:                                                   # healing takes your action
-        enemy_strikes(state, foes[0][0], out)
+        enemy_strikes(state, fighting_as(*foes[0]), out)
     return out | {"you": status(state)}
 
 
@@ -388,6 +393,7 @@ def t_attack(state, target):
     p = state["player"]
     out = {}
     d, atk = random.randint(1, 20), R.attack_bonus(p) + p.pop("next_attack_bonus", 0)   # an ally's "focus" is used up here
+    calm = fighting_as(e, live) is e
     out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {e['ac']}"
     if d != 1 and (d == 20 or d + atk >= e["ac"]):
         _, dmg = roll("1d6")
@@ -428,6 +434,10 @@ def t_attack(state, target):
         pack_strikes(state, e, out)
         return out | {"you": status(state)}
     out["enemy_hp_left"] = live["hp"]
+    if calm and fighting_as(e, live) is not e:                # second stage: said once
+        out["enemy_changes"] = e["enraged"]["text"]
+        log(state, f"{e['name']} entered its second stage")
+    e = fighting_as(e, live)
     if out.get("enemy_dazed"):                                # an ally's ability: it loses this strike
         out["enemy_lost_its_strike"] = True
         log(state, f"fought {e['name']}, it lost its strike")
@@ -892,6 +902,8 @@ def t_drop(state, item):
     i = find_item(list(p["inventory"]), item, items)
     if not i:
         return {"error": f"you don't carry '{item}'", "carrying": [items[x]["name"] for x in p["inventory"]]}
+    if items[i].get("keep"):
+        return {"error": f"{items[i]['name']} is quest proof: you keep hold of it"}
     p["inventory"][i] -= 1
     if p["inventory"][i] <= 0:
         del p["inventory"][i]
@@ -1164,6 +1176,8 @@ def dice_report(calls):
                     lines.append(f"  Loot dropped: {', '.join(r['loot_dropped'])} (pick it up)")
                 continue
             lines.append(f"  Enemy HP left: {r['enemy_hp_left']}")
+            if "enemy_changes" in r:
+                lines.append(f"  {r['enemy_changes']}")
             lines.extend(pack_lines(r))
             if r.get("enemy_lost_its_strike"):
                 lines.append("  Enemy: loses its strike (ally ability)")

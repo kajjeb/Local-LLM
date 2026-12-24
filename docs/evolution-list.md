@@ -36,7 +36,7 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 | **Partial Division** | shop | 12 x1.4 | Attack +1, Search +2: a small clone of you flanks and scouts. | 132 / 1185 / 35111 | Mental Connection: Attack +2 and Wisdom +2: the clone shares what it sees. | Hive of One: Attack +3. |
 | **Selective Viscosity** | shop | 8 x1.25 | Climb +3: you stick where you choose (Halon rides on Lisa's back this way). | 67 / 343 / 3439 | Living Glue: Climb +4 and Escape Artist +4. | Perfect Grip: Climb +6. |
 
-## Evolutions that come from prey or items (19)
+## Evolutions that come from prey or items (24)
 
 | Evolution | Where from | Base x growth | Effect per full rank | Total Bio-Mass to rank 5 / 11 / 21 | Rank 11 trait | Rank 21 trait (ours) |
 |---|---|---|---|---|---|---|
@@ -59,8 +59,13 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 | **Superior Magic Core** | Absorb Gideon (a High Elf player) while holding a Magic Core | 40 x1.5 | Attack +1 and natural armor +1: wider mana channels, a tougher membrane (book ch 200). Starts when you digest a High Elf player while you hold a Magic Core. | 528 / 6841 / 398953 | Mana Highways: Attack +2 and max HP +10. | Heart of the Forest: Slam damage +4. |
 | **Memory Resonance** | Absorb a Kroak warrior | 8 x1.25 | Absorbing a creature also gives you 10% of the XP it was worth: you relive its memories (book ch 25). Comes from eating a Kroak warrior's brain. | 67 / 343 / 3439 | Memory Absorption: Absorbing gives 25% more of its XP, and +5% chance of a free rank (book ch 213: keep one chosen memory forever). | Library of Lives: Absorbing gives 25% more of its XP. |
 | **Hydrophobic Coating** | Absorb a swamp slug | 6 x1.25 | Swim +2, max HP +2: water can no longer dilute your mass (book ch 88-90). | 50 / 257 / 2578 | Water Shedding: Swim +4 and max HP +8. | Dry as Dust: Max HP +12. |
+| **Sacred Light Core** | Absorb the Web Sovereign | 90 x1.5 | Biomass healing +1, max HP +6: a core of holy light, fed by what you take from the corrupted queen (ch 312). | 1188 / 15391 / 897641 | Purifying Light: Regeneration +2. | White Flame: Slam damage +5. |
+| **Pressurized Acid Detonation** | Absorb the Sentinel of Rot | 80 x1.5 | Slam damage +3: a silk cocoon of acid with a tiny clone inside that bursts on the target (ch 319). | 1055 / 13679 / 797902 | Corroding Blast: Attack +2. | Melting Storm: Slam damage +5. |
+| **Wind Blade** | Absorb a gale falcon | 60 x1.4 | Attack +1, slam damage +1: a blade of hard air from a gale falcon (ch 360). | 657 / 5925 / 175555 | Twin Blades: Slam damage +3. | Cutting Gale: Attack +3. |
+| **Rock Shell** | Absorb an ironshell litho-crab | 60 x1.4 | Natural armor +1, max HP +4: the hard shell of a crab that hides as a rock (ch 365-367). | 657 / 5925 / 175555 | Stone Skin: Max HP +12. | Living Boulder: Max HP +20. |
+| **White Wood** | Absorb the Arboreal Guardian | 90 x1.5 | Max HP +10, Hide +1: a shell of white wood you raise and pull back at will (ch 336-337). | 1188 / 15391 / 897641 | Deep Roots: Regeneration +2. | Heartwood: Natural armor +1. |
 
-## Fusions (4)
+## Fusions (5)
 
 | Evolution | Where from | Base x growth | Effect per full rank | Total Bio-Mass to rank 5 / 11 / 21 | Rank 11 trait | Rank 21 trait (ours) |
 |---|---|---|---|---|---|---|
@@ -68,6 +73,7 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 | **Armored Core** | **fusion** (see below) | 16 x1.5 | Fusion of Hardened Membrane and Dense Core. Each rank: AC +1, Strength +1, max HP +6. | 211 / 2736 / 159579 | Bastion Body: Natural armor +3 more and max HP +15. | Living Fortress: Natural armor +4 more and Strength +3. |
 | **Weaver Mother** | **fusion** (see below) | 24 x1.5 | Fusion of Hive Mother and Magical Weaving (book ch 118). Each rank: allies' attack +1 and damage +1 (Bio-Mass and mana flow into them), ally abilities +5% chance, max HP +4. | 317 / 4104 / 239369 | Emergency Drip: Allies' attack +2 and damage +2 more. | Mother Weaver: Allies' attack +3 and damage +3 more. |
 | **Obsidian Exoskeleton** | **fusion** (see below) | 24 x1.5 | Fusion of Reinforced Exoskeleton and Obsidian Scales (book ch 40). Each rank: natural armor +2, max HP +4. Costly. | 317 / 4104 / 239369 | Scatter Damage: Natural armor +2 more (blows scatter, like the book's trait at rank 11). | Basalt Shell: Natural armor +3 more. |
+| **Purifying Venom** | **fusion** (see below) | 80 x1.5 | Fusion of Poison Production and Sacred Light Core (ch 374-375). Each rank: slam damage +3, Biomass healing +1. | 1055 / 13679 / 797902 | Bane of the Dead: Attack +2 and damage +3. | Cleansing Fang: Regeneration +3. |
 
 ### Fusion recipes
 
@@ -77,6 +83,7 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 | Armored Core | Hardened Membrane + Dense Core | 11 | 600 Bio-Mass |
 | Weaver Mother | Hive Mother + Magical Weaving | 3 | 300 Bio-Mass |
 | Obsidian Exoskeleton | Reinforced Exoskeleton + Obsidian Scales | 3 | 250 Bio-Mass |
+| Purifying Venom | Poison Production + Sacred Light Core | 3 | 300 Bio-Mass |
 
 ## Other rank steps
 
@@ -102,7 +109,7 @@ Ranks use the same soft cap: healing is 2 HP per Bio-Mass per *counted* rank, re
 
 ### Which theme each evolution counts for (the Mythical Step paths)
 
-- **tank:** hardened membrane, dense core, armored core, reinforced exoskeleton, body density, mass expansion, structural stability, obsidian scales, obsidian exoskeleton, biological elasticity, hydrophobic coating
-- **hunter:** acid spit, pigment mimicry, corrosive digestion, viscous flow, instinctive perception, pack instinct, magic core, explosive steps, partial division, selective viscosity, harmonizer, sharpened instinct, vacuum detonation, poison production, superior magic core, mark of rupture
-- **healer:** biomass healing, biomass regen, hemolymphatic tissue, hive mother, weaver mother, natural energy core
+- **tank:** hardened membrane, dense core, armored core, reinforced exoskeleton, body density, mass expansion, structural stability, obsidian scales, obsidian exoskeleton, biological elasticity, hydrophobic coating, rock shell, white wood
+- **hunter:** acid spit, pigment mimicry, corrosive digestion, viscous flow, instinctive perception, pack instinct, magic core, explosive steps, partial division, selective viscosity, harmonizer, sharpened instinct, vacuum detonation, poison production, superior magic core, mark of rupture, pressurized acid detonation, wind blade
+- **healer:** biomass healing, biomass regen, hemolymphatic tissue, hive mother, weaver mother, natural energy core, sacred light core, purifying venom
 - **devourer:** efficient digestion, passive digestion, magical weaving, memory resonance
