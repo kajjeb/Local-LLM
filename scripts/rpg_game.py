@@ -1261,6 +1261,11 @@ def strip_report(text):
 MAX_TOKENS, MAX_TOKENS_RETRY = 1500, 600
 
 
+# Gemma can leak its hidden-thought markers into the reply, even with thinking off (seen on oldbeast:
+# nothing but markers, repeated up to the length limit). Cut them, with anything inside them.
+THOUGHT = re.compile(r"<\|channel>.*?(?:<channel\|>|\Z)|<channel\|>", re.S)
+
+
 def ask_model(url, model, messages, tools=True, only=None):
     """tools=False: a plain answer, no tools (used for the lorebook summary).
     only="attack": offer just that tool and tell the server the model must call it."""
@@ -1273,7 +1278,15 @@ def ask_model(url, model, messages, tools=True, only=None):
     for attempt in range(1, ASK_TRIES + 1):
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
-                return json.load(r)["choices"][0]["message"]
+                reply = json.load(r)["choices"][0]["message"]
+            text = reply.get("content") or ""
+            clean = THOUGHT.sub("", text)
+            if clean != text:
+                reply["content"] = clean.strip()
+                if not reply["content"] and not reply.get("tool_calls") and attempt < ASK_TRIES:
+                    print(f"  (the model answered with thought markers only, trying again: {attempt}/{ASK_TRIES - 1})")
+                    continue
+            return reply
         except urllib.error.HTTPError as e:
             text = e.read().decode(errors="replace")[:500]
             # LM Studio could not read the model's own output (e.g. a garbled tool call:

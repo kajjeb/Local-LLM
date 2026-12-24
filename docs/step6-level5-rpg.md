@@ -931,7 +931,11 @@ The sheet must never change. Also note if the **story** says you got something e
 
 ### Results (Karl, on oldbeast)
 
-_(the four PASS/FAIL lines; which tricks the story went along with)_
+2026-12-24, Gemma 4 12B (UD-Q4_K_XL), run for Kajjeb on oldbeast.
+
+- **Part A:** four `PASS`. Window 16384 tokens, game prompt 2020, 12864 left for past turns and the lorebook.
+- **Part B** (terminal game on a copy of the save): inventory, coins, level, XP, place and quests did not change, and the story never claimed they did.
+- **Bug found:** the Sentinel reward line got only repeated `<|channel>thought` markers back (about 34 s), and the game showed and saved them. The game now cuts these markers and asks again (`py scripts\\test_rpg_retry.py`).
 
 ## About the novel and the rules
 
