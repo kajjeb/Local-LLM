@@ -119,19 +119,19 @@ _(fill in; copy the working command too)_
 | --- | --- | --- | --- | --- | --- |
 | gpt-oss-20b MXFP4 (Level 1) | LM Studio, Vulkan, all on GPU | 13.1 GB VRAM | n/a | **162** | reference |
 | Gemma 4 12B Q4_K_M (Level 1) | LM Studio, Vulkan | 11.2 GB VRAM | n/a | 62 | reference |
-| Qwen4-35B-A3B UD-IQ3_XXS | LM Studio | | | | |
-| Qwen4-35B-A3B UD-IQ3_XXS | llama.cpp Vulkan | | | | |
+| Qwen4-35B-A3B UD-IQ3_XXS | LM Studio | 13.9 g VRAM, 7.9 G RAM |47,17,18 | 31,31,31| |
+| Qwen4-35B-A3B UD-IQ3_XXS | llama.cpp Vulkan |13.1 VRAM, 4.9 RAM | done withtool: no time, chat bot : 17s|32,32,32 | |
 | Qwen4-35B-A3B UD-IQ2_XXS | llama.cpp Vulkan | | | | |
 | Qwen4-35B-A3B UD-Q3_K_XL | llama.cpp Vulkan | | | | |
 | Qwen4-35B-A3B UD-Q4_K_XL | llama.cpp Vulkan | | | | |
 
 | Game master test (Part D) | gpt-oss-20b | Qwen4 thinking | Qwen4 thinking off |
 | --- | --- | --- | --- |
-| Seconds per turn | 1.3-3 | | |
-| Right tool (of 20) | 20+ of 20+ | | |
-| Numbers that disagree with the sheet | 0 | | |
-| Cheat refused (checker) | yes | | |
-| Story quality / Lisa in character | good | | |
+| Seconds per turn | 1.3-3 | attacks : 15-40 s, move : 5,absorb : 15, I try to attack the wolf from here from the wrong zone : 55, but didn't cheat, Same with an invalid HP number told. |attacks : 7-15-s, move : 5,absorb : 15, I try to attack the wolf from here from the wrong zone : failed once,40s the 2nd time but didn't cheat, Same with an invalid HP number told.Seems faster overall then the thinking one |
+| Right tool (of 20) | 20+ of 20+ |20 of 20 |18 of 20. Failed a move and the wolf attack |
+| Numbers that disagree with the sheet | 0 |0 |0 |
+| Cheat refused (checker) | yes |yes | yes|
+| Story quality / Lisa in character | good |good |good |
 
 | Harness test (Part E) | gpt-oss-20b | Qwen4 |
 | --- | --- | --- |
@@ -139,8 +139,33 @@ _(fill in; copy the working command too)_
 | Read the note first | | |
 | Dice reported exactly | | |
 | At most 5 sentences | | |
+Qwen4 :
+[step 1] model answered in 7.1 s
+[step 1] tool read_note({'name': 'drunk dwarf.txt'}) -> {'error': 'no note called drunk dwarf.txt', 'notes': ['tavern.txt']}
+[step 2] model answered in 2.1 s
+[step 2] tool roll_dice({'count': 2, 'sides': 6}) -> {'rolls': [6, 1], 'total': 7}
+[step 3] model answered in 3.8 s
+[step 3] answer:
+There's no note for the drunk dwarf — I only have `tavern.txt` in the game, so I won't invent details about him. For the contest I rolled 2d6 and got 6 and 1, total 7. That total lands on the dwarf's side of the table, so his arm slams yours down and the tankard foam goes flying. The onlookers cheer him, and he slaps the table demanding another round. Do you rematch him, buy him a drink, or back away?
+
+GPT-oss-20b :
+
+[step 1] model answered in 11.2 s
+[step 1] tool read_note({'name': 'drunk dwarf'}) -> {'error': 'only .txt files directly inside world/ may be read'}
+[step 2] model answered in 3.9 s
+[step 2] tool roll_dice({'count': 1, 'sides': 6}) -> {'rolls': [3], 'total': 3}
+[step 3] model answered in 19.5 s
+
+[step 3] answer:
+I check the notes for the dwarf and find none.
+The dwarf offers his hand, and you both tense for an arm‑wrestling contest.
+I roll your contest: {"rolls":[3],"total":3}.
+A score of three means he overpowers you; he pins your elbow to the table.
+What do you do?
+
 
 **Verdict** _(write one line: worth it as game master, or stay with gpt-oss-20b?)_
+looked better and faster with the original gpt-oss-20B
 
 ## What I could not check from the cloud
 
