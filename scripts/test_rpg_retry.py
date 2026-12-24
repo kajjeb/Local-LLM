@@ -13,7 +13,10 @@ BAD = {"error": "Engine protocol predict stream returned an error: The model pro
                 "output that does not match the expected peg-native format"}
 
 
-def server(fail_times):
+MARKERS = "<|channel>thought\n<channel|>" * 3
+
+
+def server(fail_times, leak=False):
     calls = {"n": 0}
 
     class H(http.server.BaseHTTPRequestHandler):
@@ -21,8 +24,10 @@ def server(fail_times):
             self.rfile.read(int(self.headers["Content-Length"]))
             calls["n"] += 1
             bad = calls["n"] <= fail_times
-            body = json.dumps(BAD if bad else {"choices": [{"message": {"content": "ok"}}]}).encode()
-            self.send_response(400 if bad else 200)
+            good = {"choices": [{"message": {"content": "ok"}}]}
+            worse = {"choices": [{"message": {"content": MARKERS}}]} if leak else BAD
+            body = json.dumps(worse if bad else good).encode()
+            self.send_response(400 if bad and not leak else 200)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -35,8 +40,8 @@ def server(fail_times):
 
 
 class TestRetry(unittest.TestCase):
-    def ask(self, fail_times):
-        srv, calls, url = server(fail_times)
+    def ask(self, fail_times, leak=False):
+        srv, calls, url = server(fail_times, leak)
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 return game.ask_model(url, "m", [{"role": "user", "content": "hi"}]), calls["n"]
@@ -52,6 +57,17 @@ class TestRetry(unittest.TestCase):
         with self.assertRaises(SystemExit) as cm:
             self.ask(fail_times=99)
         self.assertIn("garbled", str(cm.exception))
+
+    def test_marker_only_answer_is_retried(self):
+        reply, calls = self.ask(fail_times=1, leak=True)
+        self.assertEqual((reply["content"], calls), ("ok", 2))
+
+    def test_markers_never_reach_the_player(self):
+        reply, calls = self.ask(fail_times=99, leak=True)
+        self.assertEqual((reply["content"], calls), ("", 3))
+
+    def test_markers_are_cut_from_a_real_story(self):
+        self.assertEqual(game.THOUGHT.sub("", "<|channel>thought\nhm<channel|>You rest."), "You rest.")
 
 
 if __name__ == "__main__":
