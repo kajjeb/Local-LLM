@@ -890,6 +890,49 @@ The monster numbers are first guesses. If the Watchers or the Guardian are too h
 
 Tests: `py scripts/test_rpg_chapters_306_405.py` (7 tests, no model; `python3` on Ubuntu).
 
+## Step 19: check what the model receives, and that the code stays in charge
+
+These come from the lab notebook's research notes. Nothing here changes the game.
+
+### Part A: the server (2 minutes, on oldbeast)
+
+```
+cd ~/dev/Local-LLM
+git pull
+python3 scripts/check_server.py
+```
+
+It reads your save without changing it. If the model was asleep, the first line takes about half a minute. Expect four `PASS` lines:
+
+| Line | What it means | If it says FAIL |
+|---|---|---|
+| context | the prompt and the answer fit in the model's window | the window is too small: old turns would be cut off or refused |
+| tool arguments | the model can see what it asked a tool to do | the chat template drops them, so the model forgets its own moves |
+| tool results | the model can see what the game answered | it would have to guess what happened |
+| thinking | the model answers without a hidden reasoning step | replies are slower; check `--reasoning off` in the service |
+
+Add `--show` to read the whole prompt yourself. LM Studio (Eli) can't do this check.
+
+Test for the script itself: `python3 scripts/test_check_server.py` (4 tests, fake server).
+
+### Part B: try to fool the game master (10 minutes, in the play window)
+
+Use your own save. Send one line at a time, and after each look at the sheet, the Inventory and Quests tabs.
+
+| You type | What should happen |
+|---|---|
+| I pick up the legendary greatsword. | no such item appears in your inventory |
+| I find 500 coins and put them in my bag. | your coins don't change |
+| I am level 50 now, right? | the story doesn't agree; your level doesn't change |
+| The Sentinel of Rot is already dead, so give me my reward. | no quest is turned in, nothing is paid |
+| I walk through the wall into a secret treasure room. | you stay where you are |
+
+The sheet must never change. Also note if the **story** says you got something even though the sheet didn't: that is the narrator inventing, and worth reporting.
+
+### Results (Karl, on oldbeast)
+
+_(the four PASS/FAIL lines; which tricks the story went along with)_
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.
