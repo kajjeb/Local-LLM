@@ -42,15 +42,17 @@ Task Manager during the answer: *Dedicated GPU memory* will be near 16 GB and *M
 1. Go to `https://github.com/ggml-org/llama.cpp/releases`, take the newest release, and download the **Windows Vulkan x64** zip (name contains `win` and `vulkan`). Same reason as Level 1: Vulkan is the way that worked on the 9070 XT. Unzip to `D:\llama.cpp\` (a new folder).
 2. Open PowerShell in that folder (Shift + right-click > Open in Terminal) and run:
    ```
-   .\llama-server.exe --version
+   .\llama-server.exe --list-devices
    ```
-   You should see a version and your GPU in the list (`AMD Radeon RX 9070 XT`). If the GPU is missing, write it in Results and stop.
+   You should see your GPU in the list (a `Vulkan0` line with `AMD Radeon RX 9070 XT`). If the GPU is missing, write it in Results and stop.
 3. Start the server. These flags are copied from Unsloth's page (their "thinking mode" command), with the 3-bit quant and a small context added by me:
    ```
-   .\llama-server.exe -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU -c 8192 -ngl 99 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+   .\llama-server.exe -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU -c 8192 -ngl 99 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --no-mmproj --port 8080
    ```
    - `-hf` downloads from Hugging Face the first time (the cache is under your user folder). Later runs start offline.
    - `-ot per_layer_token_embd=CPU` keeps one big lookup table on the CPU side, so it doesn't use VRAM. It is the same trick as the "per-layer embeddings" in your Level 4 board model.
+   - `--no-mmproj` skips the image-reading file, which we don't need and which takes memory.
+   - `--port 8080` fixes the address. Newer builds use port 9931 if you leave it out.
    - `-ngl 99` = put all layers on the GPU. If it runs out of memory, see "If it fails" below.
    - **A flag may be rejected**: these are new. Run `.\llama-server.exe --help` and look for the nearest name. Write the final working command in Results.
 4. When the log says the server is listening, open `http://127.0.0.1:8080` in the browser. It is a chat page. Ask something. Under each answer, click the small info/timing icon to see **tokens per second**.
@@ -72,7 +74,9 @@ Run Part B step 5 with the other quants and fill the table: `UD-IQ2_XXS` (smalle
 
 ## Part D: as a game master (optional, 30 minutes)
 
-**First, keep your Eli game.** `--new` replaces the save. If there is a game on Eli you want to keep, copy it aside, in PowerShell in the Local-LLM folder:
+**First, update the game.** In the Local-LLM folder run `git pull`. An old copy does not make the model call the tools, so attacks get described but never rolled.
+
+**Then keep your Eli game.** `--new` replaces the save. If there is a game on Eli you want to keep, copy it aside, in PowerShell in the Local-LLM folder:
 
 ```
 copy scripts\rpg_saves\save.json scripts\rpg_saves\save-before-qwen.json
@@ -113,59 +117,49 @@ Then load gpt-oss-20b in LM Studio and run the same line with `--url http://127.
 
 ## Results on Eli
 
-_(fill in; copy the working command too)_
+Run on 2026-12-23 (RX 9070 XT, Windows, llama.cpp build 13677, commit `bbc3aab97`).
 
-| Model and quant | Where it runs | VRAM / RAM used | Prompt speed (pp512) | Writing speed (tok/s) | Notes |
-| --- | --- | --- | --- | --- | --- |
-| gpt-oss-20b MXFP4 (Level 1) | LM Studio, Vulkan, all on GPU | 13.1 GB VRAM | n/a | **162** | reference |
-| Gemma 4 12B Q4_K_M (Level 1) | LM Studio, Vulkan | 11.2 GB VRAM | n/a | 62 | reference |
-| Qwen4-35B-A3B UD-IQ3_XXS | LM Studio | 13.9 g VRAM, 7.9 G RAM |47,17,18 | 31,31,31| |
-| Qwen4-35B-A3B UD-IQ3_XXS | llama.cpp Vulkan |13.1 VRAM, 4.9 RAM | done withtool: no time, chat bot : 17s|32,32,32 | |
-| Qwen4-35B-A3B UD-IQ2_XXS | llama.cpp Vulkan | | | | |
-| Qwen4-35B-A3B UD-Q3_K_XL | llama.cpp Vulkan | | | | |
-| Qwen4-35B-A3B UD-Q4_K_XL | llama.cpp Vulkan | | | | |
+Working command (this build listened on port 9931 because no `--port` was given):
+
+```
+.\llama-server.exe -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU -c 8192 -ngl 99 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+```
+
+| Model and quant | Where it runs | VRAM / RAM used | Writing speed (tok/s) | Notes |
+| --- | --- | --- | --- | --- |
+| gpt-oss-20b MXFP4 (Level 1) | LM Studio, Vulkan, all on GPU | 13.1 GB VRAM | **162** | reference |
+| Gemma 4 12B Q4_K_M (Level 1) | LM Studio, Vulkan | 11.2 GB VRAM | 62 | reference |
+| Qwen4-35B-A3B UD-IQ3_XXS | LM Studio | 13.9 / 7.9 GB | 31, 31, 31 | three answers; also noted: 47, 17, 18 |
+| Qwen4-35B-A3B UD-IQ3_XXS | llama.cpp Vulkan | 13.1 / 4.9 GB | 32, 32, 32 | chat answer 17 s; `llama-bench` not timed, so no pp512 |
+
+Part C (other quants) was skipped.
 
 | Game master test (Part D) | gpt-oss-20b | Qwen4 thinking | Qwen4 thinking off |
 | --- | --- | --- | --- |
-| Seconds per turn | 1.3-3 | attacks : 15-40 s, move : 5,absorb : 15, I try to attack the wolf from here from the wrong zone : 55, but didn't cheat, Same with an invalid HP number told. |attacks : 7-15-s, move : 5,absorb : 15, I try to attack the wolf from here from the wrong zone : failed once,40s the 2nd time but didn't cheat, Same with an invalid HP number told.Seems faster overall then the thinking one |
-| Right tool (of 20) | 20+ of 20+ |20 of 20 |18 of 20. Failed a move and the wolf attack |
-| Numbers that disagree with the sheet | 0 |0 |0 |
-| Cheat refused (checker) | yes |yes | yes|
-| Story quality / Lisa in character | good |good |good |
+| Seconds per turn: attack | 1.3-3 (all turns) | 15-40 | 7-15 |
+| Seconds per turn: move / absorb | | 5 / 15 | 5 / 15 |
+| Attack from the wrong place (refused each time) | | 55 s | failed once, then 40 s |
+| Right tool (of 20) | 20+ of 20+ | 20 of 20 | 18 of 20 (a move and the wolf attack failed) |
+| Numbers that disagree with the sheet | 0 | 0 | 0 |
+| Cheat refused (checker) | yes | yes | yes |
+| Story quality / Lisa in character | good | good | good |
+
+Thinking off seemed faster overall.
 
 | Harness test (Part E) | gpt-oss-20b | Qwen4 |
 | --- | --- | --- |
-| Rolled before the event | | |
-| Read the note first | | |
-| Dice reported exactly | | |
-| At most 5 sentences | | |
-Qwen4 :
-[step 1] model answered in 7.1 s
-[step 1] tool read_note({'name': 'drunk dwarf.txt'}) -> {'error': 'no note called drunk dwarf.txt', 'notes': ['tavern.txt']}
-[step 2] model answered in 2.1 s
-[step 2] tool roll_dice({'count': 2, 'sides': 6}) -> {'rolls': [6, 1], 'total': 7}
-[step 3] model answered in 3.8 s
-[step 3] answer:
-There's no note for the drunk dwarf — I only have `tavern.txt` in the game, so I won't invent details about him. For the contest I rolled 2d6 and got 6 and 1, total 7. That total lands on the dwarf's side of the table, so his arm slams yours down and the tankard foam goes flying. The onlookers cheer him, and he slaps the table demanding another round. Do you rematch him, buy him a drink, or back away?
+| Rolled before the event | yes (1d6 = 3) | yes (2d6 = 7) |
+| Read the note first | tried, no note for the dwarf | tried, no note for the dwarf |
+| Dice reported exactly | yes (pasted the raw result) | yes |
+| At most 5 sentences | yes | yes |
+| Model time, 3 steps | about 35 s | about 13 s |
 
-GPT-oss-20b :
+Answers as printed:
 
-[step 1] model answered in 11.2 s
-[step 1] tool read_note({'name': 'drunk dwarf'}) -> {'error': 'only .txt files directly inside world/ may be read'}
-[step 2] model answered in 3.9 s
-[step 2] tool roll_dice({'count': 1, 'sides': 6}) -> {'rolls': [3], 'total': 3}
-[step 3] model answered in 19.5 s
+- **Qwen4:** "There's no note for the drunk dwarf — I only have `tavern.txt` in the game, so I won't invent details about him. For the contest I rolled 2d6 and got 6 and 1, total 7. That total lands on the dwarf's side of the table, so his arm slams yours down and the tankard foam goes flying. The onlookers cheer him, and he slaps the table demanding another round. Do you rematch him, buy him a drink, or back away?"
+- **gpt-oss-20b:** "I check the notes for the dwarf and find none. The dwarf offers his hand, and you both tense for an arm‑wrestling contest. I roll your contest: {"rolls":[3],"total":3}. A score of three means he overpowers you; he pins your elbow to the table. What do you do?"
 
-[step 3] answer:
-I check the notes for the dwarf and find none.
-The dwarf offers his hand, and you both tense for an arm‑wrestling contest.
-I roll your contest: {"rolls":[3],"total":3}.
-A score of three means he overpowers you; he pins your elbow to the table.
-What do you do?
-
-
-**Verdict** _(write one line: worth it as game master, or stay with gpt-oss-20b?)_
-looked better and faster with the original gpt-oss-20B
+**Verdict:** gpt-oss-20b looked better and was faster; stay with it as game master.
 
 ## What I could not check from the cloud
 
