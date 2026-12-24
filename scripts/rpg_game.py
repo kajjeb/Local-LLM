@@ -1345,7 +1345,8 @@ def model_turn(state, history, player_text, url, model, report=None, check=True,
                [{"role": "user", "content": player_text}]
     results, rewrites = [], 0                     # this turn's tool results, for the checker
     calls_done = []                               # (tool, args, result) for the dice report
-    need, forced, force = action_needed(player_text), 0, None
+    need, forced = action_needed(player_text), 0
+    force = need                                  # a plain order: require its tool from the first call
     done = False                                  # the one action asked for was tried: only narrate now
     for step in range(1, MAX_STEPS + checker.MAX_REWRITES + FORCE_TRIES + 1):
         t0 = time.time()

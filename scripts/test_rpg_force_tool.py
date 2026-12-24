@@ -1,5 +1,6 @@
 """
-test_rpg_force_tool.py: a model that describes an action without calling its tool is made to call it.
+test_rpg_force_tool.py: a plain order requires its tool from the first call, and a model that still
+only describes the action is asked again.
 A fake model, no server needed.
 
     py scripts\\test_rpg_force_tool.py        (python3 scripts/test_rpg_force_tool.py on Ubuntu)
@@ -29,9 +30,17 @@ class TestForceTool(unittest.TestCase):
             story = game.model_turn(game.load_game(True), [], text, "", "m", check=False, use_lore=False)
         return story, asked
 
+    def test_a_plain_order_requires_the_tool_first(self):
+        _, asked = self.turn("I rest.", [call("rest"), {"content": "Rested."}])
+        self.assertEqual([only for only, _ in asked], ["rest", None])
+
+    def test_talk_does_not_require_a_tool(self):
+        _, asked = self.turn("I talk to Lisa.", [{"content": "She nods."}])
+        self.assertEqual([only for only, _ in asked], [None])
+
     def test_made_up_rest_is_redone_with_the_tool(self):
         story, asked = self.turn("I rest.", [{"content": "You sleep deeply."}, call("rest"), {"content": "Rested."}])
-        self.assertEqual([only for only, _ in asked], [None, "rest", None])
+        self.assertEqual([only for only, _ in asked], ["rest", "rest", None])
         self.assertNotIn("You sleep deeply.", asked[1][1])          # the fake story is not shown back
         self.assertTrue(story.startswith("Rested."))
 
