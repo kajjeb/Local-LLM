@@ -1,10 +1,10 @@
 # Slime Evolution: world guide for the RPG
 
-Our own summary of chapters 1-305 of *Slime Evolution* (NunuXD, Webnovel), sorted for building the next, bigger world of the slime RPG ([step6-level5-rpg.md](../step6-level5-rpg.md), "A bigger world from the novel notes"). Names come from the novel; every sentence here is ours. Chapter-by-chapter notes are in the `chapters-*.md` files next to this one. Numbers in brackets are chapters.
+Our own summary of chapters 1-405 of *Slime Evolution* (NunuXD, Webnovel), sorted for building the next, bigger world of the slime RPG ([step6-level5-rpg.md](../step6-level5-rpg.md), "A bigger world from the novel notes"). Names come from the novel; every sentence here is ours. Chapter-by-chapter notes are in the `chapters-*.md` files next to this one. Numbers in brackets are chapters.
 
-Read up to chapter 305 (Volume 4 starts at 332). Chapters 306-579 are locked on Karl's account (14-18 coins each) and were not read.
+Read up to chapter 405 (Volume 4 starts at 332). Chapters 406 and later are locked on Karl's account and were not read.
 
-## The story in ten lines
+## The story in short
 
 - Lohan, a man who spent his first life paralysed in a hospital, wakes in a poor student's body on Eden-3, a polluted planet of a human Federation. The body's owner had tried to die over a $30k loan taken for an Elysium helmet [1].
 - In the VR game Elysium the Oracle AI made him Halon: Slime (Mythical) race, Devourer (Mythical) class. Guilds laugh at slimes [1, 21].
@@ -15,7 +15,11 @@ Read up to chapter 305 (Volume 4 starts at 332). Chapters 306-579 are locked on 
 - Level 11 is a big "qualitative" jump: Lisa becomes a two-tailed Legendary fox; Halon's race and class evolve at a 70% risk of core collapse [195-203].
 - The guild grows (Alice's mercenaries, Dylan, the fairies Pip and Elle as NPC sentinels) and runs a Biomass Bank and shop contracts [158-246].
 - In the real world Lohan's debt is paid by Lisa's friends [264], he fights gangs with weaker slime powers, and corporations hunt high-rarity "Potentials" [165-280].
-- At chapter 305 the guild (all near Level 13) is raiding the Level 15 Cave of Whispers against the Sovereign of the Corrupted Web.
+- They kill the Sovereign of the Corrupted Web in the Cave of Whispers, the first Level 15 Elite kill, then clear the first Level 15 dungeon and lose two members (both respawn) [306-331].
+- The second Dungeon Core is fed to the tree base, raising it to Level 2 [335-336]. The guild goes public and recruits [332-351].
+- Silver Lotus joins, Pip evolves to an Uncommon race, Halon reaches Level 16 [351-378].
+- Archmage Yrneha hires them to check a rival player guild, Broken Sun, whose "fix" of a magic rift looks faked [380-396].
+- At chapter 405 Halon's clones are spying on Broken Sun while the guild interviews new recruits [397-405].
 
 ## Places (roughly by danger)
 
@@ -33,6 +37,13 @@ Read up to chapter 305 (Volume 4 starts at 332). Chapters 306-579 are locked on 
 | Shadow Cliffs | Gremlin nests past the Valley of the Bears. | 9-13 | 219-222 |
 | Cave of Hungry Roots | Hidden dungeon on the east edge of Mythlorien; purple pulsing roots that drain Mana. | 15 | 240 |
 | Cave of Whispers | Damp cave with stalactites and mould: Weaver Spiders, metal-shelled centipedes, dark beetles, cursed glyphs and a sacrificial altar. Boss: Sovereign of the Corrupted Web. | 11-15 | 303-305 |
+| Sealed temple under the Cave of Whispers | Black altar with a gem like Holy Light turned inside out; touching it corrupted the spider queen. Halon suspects there are more sites like it. | - | 312-313 |
+| Level 15 root dungeon | Cave of corrupted root creatures, elite sentinels and a tree boss; its core later upgrades the base. | 15 | 316-328 |
+| Astralis headquarters (Silent Star Garden) | The Beetle Tree, turned white and healthy: flower garden, main hall, guild aura. | base | 335-339, 369 |
+| Aethelgard east gate | Where player thugs shake down newcomers. | 11+ | 362-364 |
+| Yrneha's tower | Crystal tower in Thalendor where the guild gets its contracts. | city | 341, 378-381 |
+| Northern rift of Thalendor | Magic corruption tied to the void; Broken Sun claims it is sealed. Not yet visited. | ? | 342, 380, 393 |
+| Volcanic region | Harsh solo grinding far from Thalendor; where Dan and Sam come from. | ~15 | 311, 402 |
 | Novice (Novata) Villages | Thousands of numbered pocket-dimension starter villages, safe up to Level 10; harsh for poor players. | 1-10 | 46, 112, 167 |
 | Oakhaven | Neutral human trade city with magic academies, not run by corporations. | city | 132, 299 |
 | Silverport | Level 2 human city; Silverport Cathedral (respawn) and the Hogue guild's mansion. | city | 129, 164 |
@@ -68,7 +79,16 @@ Read up to chapter 305 (Volume 4 starts at 332). Chapters 306-579 are locked on 
 | Giant Earthworm | 8-9, elite 11 | Digs with mana vibration. | Resonance Excavation | 209-214 |
 | Gremlin | 9-13 | Huge rotating mana eyes (sell 7 silver), traps, bone spears. | - | 219-222 |
 | Metal and Fire Lizards | ? | Puppeted by enemy players. | - | 253-258 |
-| Sovereign of the Corrupted Web | 15 elite boss | Spider-mantis-wasp hybrid; corruption is the opposite of Holy Light; -20% defence to anyone under Level 14; buffs its swarm through black web links. | (fight still going at 305) | 303-305 |
+| Sovereign of the Corrupted Web | 15 elite boss | Spider-mantis-wasp hybrid; corruption is the opposite of Holy Light; -20% defence to anyone under Level 14; buffs its swarm through black web links. | Killed: 12,500 EXP, Sacred Light Core Lv 1 to 2, a memory of its corruption | 303-313 |
+| Corrupted Root Mutant | 15 | Bursts from the floor; green slime regrows it. Clean nature magic and holy light counter it. | Bio | 316-317 |
+| Sentinel of Rot | 15 elite | Huge tree with a face and insect legs; roots and pressurized acid cocoons. Weak point: the acid chamber in its chest. 20,000 EXP. | Pressurized Acid Detonation (acid bomb) | 317-319 |
+| Black Core Sentinel and Watchers | 15 elite | Guards, some in vine-linked pairs; split them up. | - | 321-322 |
+| Arboreal Guardian | 15 dungeon boss | Slow twisted tree backed by three insects. Second stage rips up its own roots: loses healing, whips everyone. | Huge Mana Stone: white-wood shell, about 4x wood control | 323-337 |
+| Gale Falcon | ? | Wind attacks. | Wind Blade spell | 360 |
+| Ironshell Litho-Crab | 12-13 | Hides as a rock; very hard shell, weak to wind and ice; sells well. | - | 365-367 |
+| Shadow Serpent (grown) | 11 | Venom sells well. | - | 378 |
+| Crystal Fang Panther | 12 | Prowls streams in groups. | - | 371 |
+| Unicorn | ? | Shy, flees from corrupt or ghostly auras. | - | 315, 403 |
 | Void creatures | - | The enemy the goddess brought players to fight; Holy Light hurts them. | - | 114, 172 |
 
 ## People
@@ -81,6 +101,10 @@ Read up to chapter 305 (Volume 4 starts at 332). Chapters 306-579 are locked on 
 - **Alice Muller** (LittleCrow): pugilist, Lisa's best friend; brings five Level 11 mercenaries: Samantha (rogue), Dee (warrior tank), Tunder (electric mage), Justin (half-elf Veil Hunter archer), WyrmWood (druid) [158-181].
 - **Dylan** (PrettyBoy): Dhampir race and Blood Aristocrat class; smells lies in blood; runs real-world ads; brings four soldiers [205-243].
 - **Silver Lotus**: a Lower Zone gang sharing one helmet: Skye (Epic, smells mana), Devon Baker (Rare), Jenny (Berserker), Kai, Zach, Sara [124-128, 189-192, 300-302].
+- **Silver Lotus in the guild**: seven scouts from Sector 4. In game: Skye is Lotus (two swords), Devon is Vonde (void magic), Jenny (axe), Kai, Zach (shield), Sara (mana sense, water), Jay [345-372].
+- **Dylan's five**: Grant (cleric), Richard (assassin), Vonb (axe), Palana (wizard), Ascalon (berserker); Richard and Vex (Vex: assassin) also dig up data in the real world [316, 385].
+- **Pip after evolving**: Natural Fairy (Uncommon), Sylvan Warrior, Level 11, blade wings; **Elle** is about Level 6 and fights despite her fear [367, 389].
+- **Dan and Sam**: outcast brothers, a warlock eaten by his own corrosive magic and a ghost, both Epic and Level 15, applying to join [311, 402-405].
 - **Thalendor merchants**: Intervar (alchemy shop The Silver Crucible), Edgar (wolf-eared Mana Stone seller), Kora (tiger-eared leatherworker in a carved oak), Tiarsus (sweet shop), Elidyr (Eternal Essence); gate guard Theodas, 400 years old [76-91, 174, 206-225].
 
 **Rivals and enemies**
@@ -89,6 +113,9 @@ Read up to chapter 305 (Volume 4 starts at 332). Chapters 306-579 are locked on 
 - **Valerius**: arrogant young elf Elite Tamer with a Shadow Cougar named Nero [91, 134].
 - **Gideon's party**: corporate players in eagle cloaks who burned the forest; killed, they lose their High Elf race [198-199].
 - **Varkas, Brant, Stig**: lizard players who puppet lizards and attack Petal Village for the Tear of Flowers [253-259].
+- **Ignis**: showy Legendary "dragon" (really a draconian) leading the Dragon Soul guild, backed by the Soul Group; mocks Astralis on TV [386-387].
+- **Broken Sun**: player guild backed by minor nobles (the Eldamar) and a biotech firm, Aurora. Recruits with cash bonuses, promises no fees, is running out of money. Leaders: **Gideon** (back as a plain human after losing his elf race) and **Garius** [380-396].
+- **Apex**: small guild that extorts newcomers at Aethelgard's gate; Silver Lotus and Pip wipe it out [362-364].
 - Real world: landlord **Oscar**, the bully **Julian Neal**, the Asphyxia Gang.
 
 ## Game rules worth copying
@@ -108,6 +135,14 @@ Read up to chapter 305 (Volume 4 starts at 332). Chapters 306-579 are locked on 
 - **Money.** 1 gold = 100 silver = 10,000 copper. Coins sell to the System for real credits, never the other way. No inventory: Halon carries things inside his body [48, 88, 224].
 - **Healing others.** Weaver Mother threads can drip Bio and Mana into allies; a slow drip works, a fast one overloads small beings [118, 229].
 
+- **Guild skills from first kills.** Stellar Lament: +15% stats and regeneration for 5 minutes, then -15% for 15 minutes (leaders only). Star Walking: +10% movement out of combat [326-331].
+- **Base upgrades.** Feeding a second Dungeon Core to the base's core raises its level: more mana and stamina regeneration, a monster barrier, stronger guild skills [335-336].
+- **Sharing loot.** 10% to the guild, then shares weighted by role: member 1x, team lead 2x, raid leader and deputy 4x. Merit points buy items or power-ups [329, 333, 350].
+- **Companions that level.** A clone worn as armour links the wearer to Halon; natives earn EXP only when the clone joins the fight. A native fed enough energy can even change race and rarity [359-361, 367].
+- **Boosts have limits.** An outside buff (Sacred Light) raises a skill by about one level [368].
+- **Clashing evolutions.** Venom and Sacred Light fight when raised together; a large Bio-Mass burn forces them to coexist, and each gains a trait [374-375].
+- **Traits at 11.** Magic Core gives magic sense, the Harmonizer instant casting, Sharpened Instinct projectile prediction, Telescopic Vision identification, Vacuum Detonation a 3-second pull [374-375].
+
 ## From the novel to our game
 
 The four items the step-6 guide names, with what the novel offers for each:
@@ -116,5 +151,13 @@ The four items the step-6 guide names, with what the novel offers for each:
 2. **Aeliana and the elves.** Aeliana gives Mana Stones at the meeting clearing (a natural daily-gift event) and later opens Thalendor (ID card, Bazaar, shops that buy materials). Thalendor is a safe hub with merchants: a good second map.
 3. **Weaver spiders.** Weaver Spider stone gives Magic Weaving; the Cave of Whispers (Levels 11-15) is the late zone, with the Sovereign of the Corrupted Web as a boss.
 4. **A first dungeon.** The Level 10 Beetle Tree with Glass Beetles, elites and the Queen, which then becomes the player's base.
+
+Ideas from chapters 306-405, beyond those four:
+
+- A two-stage boss that gives up healing for a stronger attack.
+- A guild or base level that the player raises with dungeon cores.
+- A companion (like Pip) who can wear the slime as armour and learns from shared fights.
+- A spying quest: send small clones to listen, with the main body unable to leave while they work.
+- A rival guild as a story enemy, beaten with proof instead of a fight.
 
 These are only ideas from the book. The game's numbers stay ours.
