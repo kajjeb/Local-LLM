@@ -1048,6 +1048,168 @@
           "ours": true
         }
       }
+    },
+    "sacred_light_core": {
+      "cost": 90,
+      "growth": 1.5,
+      "effect": {
+        "heal_bonus": 1,
+        "max_hp": 6
+      },
+      "text": "Biomass healing +1, max HP +6: a core of holy light, fed by what you take from the corrupted queen (ch 312).",
+      "from_prey": "Absorb the Web Sovereign",
+      "qualitative": {
+        "11": {
+          "name": "Purifying Light",
+          "text": "Regeneration +2.",
+          "effect": {
+            "regen_bonus": 2
+          }
+        },
+        "21": {
+          "name": "White Flame",
+          "text": "Slam damage +5.",
+          "effect": {
+            "damage_bonus": 5
+          },
+          "ours": true
+        }
+      }
+    },
+    "pressurized_acid_detonation": {
+      "cost": 80,
+      "growth": 1.5,
+      "effect": {
+        "damage_bonus": 3
+      },
+      "text": "Slam damage +3: a silk cocoon of acid with a tiny clone inside that bursts on the target (ch 319).",
+      "from_prey": "Absorb the Sentinel of Rot",
+      "qualitative": {
+        "11": {
+          "name": "Corroding Blast",
+          "text": "Attack +2.",
+          "effect": {
+            "attack_bonus": 2
+          }
+        },
+        "21": {
+          "name": "Melting Storm",
+          "text": "Slam damage +5.",
+          "effect": {
+            "damage_bonus": 5
+          },
+          "ours": true
+        }
+      }
+    },
+    "wind_blade": {
+      "cost": 60,
+      "growth": 1.4,
+      "effect": {
+        "attack_bonus": 1,
+        "damage_bonus": 1
+      },
+      "text": "Attack +1, slam damage +1: a blade of hard air from a gale falcon (ch 360).",
+      "from_prey": "Absorb a gale falcon",
+      "qualitative": {
+        "11": {
+          "name": "Twin Blades",
+          "text": "Slam damage +3.",
+          "effect": {
+            "damage_bonus": 3
+          }
+        },
+        "21": {
+          "name": "Cutting Gale",
+          "text": "Attack +3.",
+          "effect": {
+            "attack_bonus": 3
+          },
+          "ours": true
+        }
+      }
+    },
+    "rock_shell": {
+      "cost": 60,
+      "growth": 1.4,
+      "effect": {
+        "natural_armor": 1,
+        "max_hp": 4
+      },
+      "text": "Natural armor +1, max HP +4: the hard shell of a crab that hides as a rock (ch 365-367).",
+      "from_prey": "Absorb an ironshell litho-crab",
+      "qualitative": {
+        "11": {
+          "name": "Stone Skin",
+          "text": "Max HP +12.",
+          "effect": {
+            "max_hp": 12
+          }
+        },
+        "21": {
+          "name": "Living Boulder",
+          "text": "Max HP +20.",
+          "effect": {
+            "max_hp": 20
+          },
+          "ours": true
+        }
+      }
+    },
+    "white_wood": {
+      "cost": 90,
+      "growth": 1.5,
+      "effect": {
+        "max_hp": 10,
+        "skill:Hide": 1
+      },
+      "text": "Max HP +10, Hide +1: a shell of white wood you raise and pull back at will (ch 336-337).",
+      "from_prey": "Absorb the Arboreal Guardian",
+      "qualitative": {
+        "11": {
+          "name": "Deep Roots",
+          "text": "Regeneration +2.",
+          "effect": {
+            "regen_bonus": 2
+          }
+        },
+        "21": {
+          "name": "Heartwood",
+          "text": "Natural armor +1.",
+          "effect": {
+            "natural_armor": 1
+          },
+          "ours": true
+        }
+      }
+    },
+    "purifying_venom": {
+      "cost": 80,
+      "growth": 1.5,
+      "fused_only": true,
+      "effect": {
+        "damage_bonus": 3,
+        "heal_bonus": 1
+      },
+      "text": "Fusion of Poison Production and Sacred Light Core (ch 374-375). Each rank: slam damage +3, Biomass healing +1.",
+      "qualitative": {
+        "11": {
+          "name": "Bane of the Dead",
+          "text": "Attack +2 and damage +3.",
+          "effect": {
+            "attack_bonus": 2,
+            "damage_bonus": 3
+          }
+        },
+        "21": {
+          "name": "Cleansing Fang",
+          "text": "Regeneration +3.",
+          "effect": {
+            "regen_bonus": 3
+          },
+          "ours": true
+        }
+      }
     }
   },
   "locations": {
@@ -1538,7 +1700,8 @@
       "text": "A market built into the roots of one huge tree. Root shelves, glowing lamps (no electricity here, only magic), shopkeepers of every race.",
       "safe": true,
       "exits": [
-        "thalendor_gate"
+        "thalendor_gate",
+        "aethelgard_gate"
       ],
       "enemies": [],
       "npcs": [
@@ -1568,7 +1731,8 @@
       "text": "A tower of crystal and white wood where space folds in on itself. An ancient archmage lives at the top.",
       "safe": true,
       "exits": [
-        "thalendor_gate"
+        "thalendor_gate",
+        "broken_sun_hall"
       ],
       "enemies": [],
       "npcs": [
@@ -1655,7 +1819,8 @@
       "text": "Sweet clover and tiny craters everywhere. Grey rabbits with hard legs watch you. Then the ground blasts apart.",
       "safe": false,
       "exits": [
-        "mythlorien_depths"
+        "mythlorien_depths",
+        "ironshell_flats"
       ],
       "enemies": [
         {
@@ -1871,13 +2036,16 @@
       "safe": true,
       "exits": [
         "beetle_tree_gate",
-        "cave_of_whispers"
+        "cave_of_whispers",
+        "root_cave"
       ],
       "enemies": [],
       "npcs": [
         "Pip (fairy sentinel, wind and a glass-blade wing, proud)",
         "Elle (fairy sentinel, paints flowers, shy, revives plants)",
-        "Lisa (guild master, white spirit fox, ally)"
+        "Lisa (guild master, white spirit fox, ally)",
+        "Skye (Silver Lotus, two swords, smells mana, blunt)",
+        "Dan and Sam (outcast brothers, a warlock and a ghost, hoping to join)"
       ],
       "items": [
         "healing_moss"
@@ -1968,7 +2136,8 @@
       "text": "A hall of black silk. The air tastes of rot. The Sovereign of the Corrupted Web hangs in the middle.",
       "safe": false,
       "exits": [
-        "cave_of_whispers"
+        "cave_of_whispers",
+        "sealed_temple"
       ],
       "enemies": [
         {
@@ -1987,7 +2156,8 @@
           ],
           "level": 13,
           "respawn_turns": 60,
-          "rarity": "epic"
+          "rarity": "epic",
+          "evolution": "sacred_light_core"
         }
       ],
       "pos": [
@@ -2082,6 +2252,344 @@
       "pos": [
         7,
         4
+      ]
+    },
+    "sealed_temple": {
+      "name": "Sealed Temple",
+      "text": "A forgotten temple under the web. A black altar holds a dim gem that looks like holy light turned inside out. Nothing here moves.",
+      "safe": true,
+      "exits": [
+        "web_heart"
+      ],
+      "enemies": [],
+      "requires": {
+        "quest": "web_sovereign"
+      },
+      "locked_text": "The floor under the Sovereign's web is still sealed.",
+      "pos": [
+        8,
+        0
+      ]
+    },
+    "root_cave": {
+      "name": "Root Cave",
+      "text": "A low cave where the floor splits and green root things crawl out of it.",
+      "safe": false,
+      "exits": [
+        "guild_base",
+        "rot_hall"
+      ],
+      "enemies": [
+        {
+          "id": "root_mutant_1",
+          "name": "Corrupted Root Mutant",
+          "hp": 90,
+          "attack": 18,
+          "ac": 24,
+          "damage": "2d8+8",
+          "biomass": 110,
+          "xp": 6000,
+          "kind": "root_mutant",
+          "level": 14,
+          "rarity": "uncommon",
+          "respawn_turns": 15,
+          "loot": [
+            "heartwood_splinter"
+          ]
+        },
+        {
+          "id": "root_mutant_2",
+          "name": "Corrupted Root Mutant",
+          "hp": 90,
+          "attack": 18,
+          "ac": 24,
+          "damage": "2d8+8",
+          "biomass": 110,
+          "xp": 6000,
+          "kind": "root_mutant",
+          "level": 14,
+          "rarity": "uncommon",
+          "respawn_turns": 15,
+          "loot": []
+        }
+      ],
+      "requires": {
+        "level": 14,
+        "quest": "web_sovereign"
+      },
+      "locked_text": "The root dungeon waits for a guild that has killed the Sovereign.",
+      "pos": [
+        9,
+        3
+      ]
+    },
+    "rot_hall": {
+      "name": "Hall of Rot",
+      "text": "A huge old tree with a human face stands on insect legs. Acid drips from the cocoons in its chest.",
+      "safe": false,
+      "exits": [
+        "root_cave",
+        "root_gallery"
+      ],
+      "enemies": [
+        {
+          "id": "sentinel_of_rot",
+          "name": "Sentinel of Rot",
+          "hp": 230,
+          "attack": 19,
+          "ac": 25,
+          "damage": "3d8+8",
+          "biomass": 300,
+          "xp": 16000,
+          "kind": "sentinel_of_rot",
+          "level": 15,
+          "rarity": "rare",
+          "respawn_turns": 25,
+          "evolution": "pressurized_acid_detonation"
+        }
+      ],
+      "pos": [
+        9,
+        2
+      ]
+    },
+    "root_gallery": {
+      "name": "Root Gallery",
+      "text": "A long gallery. Two guards stand joined by a thick vine, and they move as one.",
+      "safe": false,
+      "exits": [
+        "rot_hall",
+        "guardian_hall"
+      ],
+      "enemies": [
+        {
+          "id": "watcher_1",
+          "name": "Root Watcher",
+          "hp": 100,
+          "attack": 18,
+          "ac": 24,
+          "damage": "2d8+7",
+          "biomass": 150,
+          "xp": 8000,
+          "kind": "root_watcher",
+          "level": 15,
+          "rarity": "rare",
+          "respawn_turns": 20,
+          "pack": "watchers"
+        },
+        {
+          "id": "watcher_2",
+          "name": "Root Watcher",
+          "hp": 100,
+          "attack": 18,
+          "ac": 24,
+          "damage": "2d8+7",
+          "biomass": 150,
+          "xp": 8000,
+          "kind": "root_watcher",
+          "level": 15,
+          "rarity": "rare",
+          "respawn_turns": 20,
+          "pack": "watchers"
+        }
+      ],
+      "pos": [
+        9,
+        1
+      ]
+    },
+    "guardian_hall": {
+      "name": "Guardian's Hall",
+      "text": "Bones and dark sap cover the floor. A slow, twisted tree fills the far wall.",
+      "safe": false,
+      "exits": [
+        "root_gallery"
+      ],
+      "enemies": [
+        {
+          "id": "arboreal_guardian",
+          "name": "Arboreal Guardian",
+          "hp": 330,
+          "attack": 20,
+          "ac": 25,
+          "damage": "3d8+9",
+          "biomass": 500,
+          "xp": 30000,
+          "kind": "arboreal_guardian",
+          "level": 15,
+          "rarity": "epic",
+          "respawn_turns": 60,
+          "evolution": "white_wood",
+          "loot": [
+            "dungeon_core"
+          ],
+          "enraged": {
+            "attack": 22,
+            "damage": "3d8+14",
+            "text": "The Guardian tears up its own roots and whips everything around it: it hits much harder now."
+          }
+        }
+      ],
+      "pos": [
+        9,
+        0
+      ]
+    },
+    "ironshell_flats": {
+      "name": "Ironshell Flats",
+      "text": "Grey boulders lie in the grass past the clover. Some of them have eyes.",
+      "safe": false,
+      "exits": [
+        "clover_meadow",
+        "falcon_ridge"
+      ],
+      "enemies": [
+        {
+          "id": "litho_crab_1",
+          "name": "Ironshell Litho-Crab",
+          "hp": 75,
+          "attack": 16,
+          "ac": 25,
+          "damage": "2d8+6",
+          "biomass": 90,
+          "xp": 4500,
+          "kind": "litho_crab",
+          "level": 13,
+          "rarity": "uncommon",
+          "respawn_turns": 15,
+          "evolution": "rock_shell",
+          "loot": [
+            "crab_shell"
+          ]
+        },
+        {
+          "id": "litho_crab_2",
+          "name": "Ironshell Litho-Crab",
+          "hp": 75,
+          "attack": 16,
+          "ac": 25,
+          "damage": "2d8+6",
+          "biomass": 90,
+          "xp": 4500,
+          "kind": "litho_crab",
+          "level": 13,
+          "rarity": "uncommon",
+          "respawn_turns": 15,
+          "evolution": "rock_shell",
+          "loot": [
+            "crab_shell"
+          ]
+        }
+      ],
+      "requires": {
+        "level": 11
+      },
+      "locked_text": "The rocks past the meadow are a place for level 11 and up.",
+      "pos": [
+        6,
+        2
+      ]
+    },
+    "falcon_ridge": {
+      "name": "Falcon Ridge",
+      "text": "A windy ridge. Gale falcons ride the updraft and dive.",
+      "safe": false,
+      "exits": [
+        "ironshell_flats"
+      ],
+      "enemies": [
+        {
+          "id": "gale_falcon",
+          "name": "Gale Falcon",
+          "hp": 60,
+          "attack": 18,
+          "ac": 24,
+          "damage": "2d6+8",
+          "biomass": 80,
+          "xp": 4500,
+          "kind": "gale_falcon",
+          "level": 13,
+          "rarity": "rare",
+          "respawn_turns": 15,
+          "evolution": "wind_blade"
+        }
+      ],
+      "pos": [
+        6,
+        1
+      ]
+    },
+    "aethelgard_gate": {
+      "name": "Aethelgard East Gate",
+      "text": "The east gate of a human city. Players of a guild called Apex charge newcomers to pass. They are people, not beasts.",
+      "safe": false,
+      "exits": [
+        "great_bazaar"
+      ],
+      "enemies": [
+        {
+          "id": "apex_guard",
+          "name": "Apex Guard",
+          "hp": 70,
+          "attack": 13,
+          "ac": 21,
+          "damage": "1d8+6",
+          "biomass": 90,
+          "xp": 0,
+          "kind": "apex_guard",
+          "level": 11,
+          "rarity": "uncommon",
+          "respawn_turns": 200,
+          "player": true,
+          "coins": 120
+        },
+        {
+          "id": "apex_leader",
+          "name": "Apex Leader",
+          "hp": 95,
+          "attack": 15,
+          "ac": 22,
+          "damage": "2d6+7",
+          "biomass": 140,
+          "xp": 0,
+          "kind": "apex_leader",
+          "level": 12,
+          "rarity": "uncommon",
+          "respawn_turns": 200,
+          "player": true,
+          "coins": 300
+        }
+      ],
+      "requires": {
+        "level": 11
+      },
+      "locked_text": "The road to Aethelgard is not safe below level 11.",
+      "pos": [
+        5,
+        6
+      ]
+    },
+    "broken_sun_hall": {
+      "name": "Broken Sun Mansion",
+      "text": "A rich mansion rented by the Broken Sun guild. Loud recruiters in the lobby, weak wards on the stairs, a meeting room above.",
+      "safe": true,
+      "exits": [
+        "yrneha_tower"
+      ],
+      "enemies": [],
+      "items": [
+        "broken_sun_ledger"
+      ],
+      "npcs": [
+        "Garius (Broken Sun division leader, smooth, boasts about the northern rift)"
+      ],
+      "requires": {
+        "level": 14
+      },
+      "locked_text": "The recruiters only invite strong players.",
+      "pos": [
+        6,
+        6
       ]
     }
   },
@@ -2205,6 +2713,30 @@
       "weight": 0,
       "value": 250,
       "text": "A fake noble's ring. Gideon waved it at elven guards to avoid trouble."
+    },
+    "dungeon_core": {
+      "name": "Dungeon Core",
+      "weight": 3,
+      "value": 900,
+      "text": "The heart of the root dungeon. Fed to the tree base, it could raise it a level."
+    },
+    "heartwood_splinter": {
+      "name": "Heartwood Splinter",
+      "weight": 1,
+      "value": 250,
+      "text": "Pale wood cut from a root monster."
+    },
+    "crab_shell": {
+      "name": "Litho-Crab Shell",
+      "weight": 3,
+      "value": 180,
+      "text": "Rock-like shell. Sells well."
+    },
+    "broken_sun_ledger": {
+      "name": "Broken Sun Ledger",
+      "weight": 1,
+      "keep": true,
+      "text": "Account pages that show what the rift repair really cost, and that the money is running out."
     }
   },
   "class_steps": {
@@ -2334,6 +2866,15 @@
       "min_rank": 3,
       "cost": 250,
       "text": "Reinforced Exoskeleton + Obsidian Scales"
+    },
+    "purifying_venom": {
+      "parents": [
+        "poison_production",
+        "sacred_light_core"
+      ],
+      "min_rank": 3,
+      "cost": 300,
+      "text": "Poison Production + Sacred Light Core"
     }
   },
   "allies": {
@@ -2437,6 +2978,16 @@
           "replaces": "Glass-Blade Wing",
           "dice": "2d8",
           "bonus": 4
+        },
+        {
+          "name": "Sylvan Storm",
+          "chance": 30,
+          "effect": "damage",
+          "text": "Pip, now a natural fairy, shreds with glass wings.",
+          "min_level": 14,
+          "replaces": "Gale Surge",
+          "dice": "3d8",
+          "bonus": 6
         }
       ]
     },
@@ -2480,6 +3031,32 @@
           "replaces": "Flower Mend",
           "dice": "2d6",
           "bonus": 6
+        }
+      ]
+    },
+    "dan_and_sam": {
+      "name": "Dan and Sam",
+      "attack": 4,
+      "damage": "1d8",
+      "damage_bonus": 2,
+      "text": "A warlock eaten by his own corrosive magic, and his brother the ghost who steadies him.",
+      "abilities": [
+        {
+          "name": "Corrosive Bolt",
+          "chance": 20,
+          "effect": "damage",
+          "text": "Dan's sour magic eats into the creature.",
+          "min_level": 1,
+          "dice": "2d8",
+          "bonus": 4
+        },
+        {
+          "name": "Ghost Watch",
+          "chance": 15,
+          "effect": "focus",
+          "text": "Sam drifts past the creature and shows you an opening.",
+          "min_level": 1,
+          "amount": 2
         }
       ]
     }
@@ -2721,6 +3298,166 @@
       "reward": {
         "xp": 2500,
         "coins": 400
+      }
+    },
+    "altar_below": {
+      "name": "The Altar Below",
+      "giver": "Lisa",
+      "at": "guild_base",
+      "text": "The Sovereign's memory showed an altar under its web. Lisa wants you to go and look, and to keep it quiet.",
+      "requires": {
+        "quest": "web_sovereign"
+      },
+      "goals": [
+        {
+          "visit": "sealed_temple"
+        }
+      ],
+      "reward": {
+        "xp": 4000
+      }
+    },
+    "root_dungeon": {
+      "name": "The Root Dungeon",
+      "giver": "Lisa",
+      "at": "guild_base",
+      "text": "A new dungeon has opened beside the base. Lead the guild in and bring down the Arboreal Guardian.",
+      "requires": {
+        "level": 14,
+        "quest": "web_sovereign"
+      },
+      "goals": [
+        {
+          "kill": "arboreal_guardian",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 12000,
+        "trait": {
+          "name": "Star Walking",
+          "text": "Move Silently +3, Balance +2 (guild skill)",
+          "effect": {
+            "skill:Move Silently": 3,
+            "skill:Balance": 2
+          }
+        }
+      }
+    },
+    "feed_the_tree": {
+      "name": "Feed the Tree",
+      "giver": "Elle",
+      "at": "guild_base",
+      "text": "Elle says the tree is hungry. Bring the dungeon core home and press it to the tree's own.",
+      "requires": {
+        "quest": "root_dungeon"
+      },
+      "goals": [
+        {
+          "bring": "dungeon_core",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 6000,
+        "trait": {
+          "name": "Headquarters Level 2",
+          "text": "Regeneration +2, max HP +15 (your base grew)",
+          "effect": {
+            "regen_bonus": 2,
+            "max_hp": 15
+          }
+        }
+      }
+    },
+    "little_monster": {
+      "name": "Little Monster",
+      "giver": "Pip",
+      "at": "guild_base",
+      "text": "Pip wants to go hunting with a slime clone worn as armor. Take on two Litho-Crabs together.",
+      "requires": {
+        "ally": "pip",
+        "level": 14
+      },
+      "goals": [
+        {
+          "kill": "litho_crab",
+          "count": 2
+        }
+      ],
+      "reward": {
+        "xp": 8000,
+        "trait": {
+          "name": "Living Armor Bond",
+          "text": "AC +1 while an ally fights beside you (Pip learned to wear you)",
+          "effect": {
+            "ally_ward": 1
+          }
+        }
+      }
+    },
+    "outcasts": {
+      "name": "The Outcasts",
+      "giver": "Dan and Sam",
+      "at": "guild_base",
+      "text": "Every guild has turned the brothers away for how they look. Show them yours is strong enough to protect them: reach level 15.",
+      "requires": {
+        "quest": "root_dungeon"
+      },
+      "goals": [
+        {
+          "level": 15
+        }
+      ],
+      "reward": {
+        "xp": 3000,
+        "ally": "dan_and_sam"
+      }
+    },
+    "gate_toll": {
+      "name": "The Gate Toll",
+      "giver": "Skye",
+      "at": "guild_base",
+      "text": "Apex is shaking down Skye's friends at Aethelgard's gate. Deal with their leader. Players give no EXP, so the guild pays.",
+      "requires": {
+        "level": 11,
+        "quest": "beetle_tree"
+      },
+      "goals": [
+        {
+          "kill": "apex_leader",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 3000,
+        "coins": 500
+      }
+    },
+    "broken_sun": {
+      "name": "Broken Sun",
+      "giver": "Yrneha",
+      "at": "yrneha_tower",
+      "text": "A patron of the tower doubts that Broken Sun sealed the northern rift. Slip into their mansion and bring back proof. No war.",
+      "requires": {
+        "level": 15,
+        "quest": "root_dungeon"
+      },
+      "goals": [
+        {
+          "visit": "broken_sun_hall"
+        },
+        {
+          "bring": "broken_sun_ledger",
+          "count": 1
+        }
+      ],
+      "reward": {
+        "xp": 12000,
+        "coins": 5000,
+        "items": [
+          "mana_stone"
+        ]
       }
     }
   }

@@ -152,7 +152,7 @@ The four items the step-6 guide names, with what the novel offers for each:
 3. **Weaver spiders.** Weaver Spider stone gives Magic Weaving; the Cave of Whispers (Levels 11-15) is the late zone, with the Sovereign of the Corrupted Web as a boss.
 4. **A first dungeon.** The Level 10 Beetle Tree with Glass Beetles, elites and the Queen, which then becomes the player's base.
 
-Ideas from chapters 306-405, beyond those four:
+Ideas from chapters 306-405, beyond those four (in the game since step 18 of the guide, except the base that levels more than once and the clone spying):
 
 - A two-stage boss that gives up healing for a stronger attack.
 - A guild or base level that the player raises with dungeon cores.
