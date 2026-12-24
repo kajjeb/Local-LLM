@@ -781,7 +781,7 @@ I first built from `world-guide.md` only. After going through every chapter file
 - No shops or money yet (the novel's coins are real money; loot is for quests for now).
 - Allies other than Lisa are only named; a second ally is one entry in the world file plus a quest.
 - Kroak Village's real twist (the frogs betray travellers) is in the text and the Kroak Warriors who fight you; no scripted event.
-- The world was built when the notes ended at chapter 305, so it stops at the Cave of Whispers fight. The notes now go to chapter 405.
+- This step was built from chapters 1-305. Chapters 306-405 are in step 18 below.
 
 ### The Mythical Step, redone from the book's level 11 jump
 
@@ -854,6 +854,41 @@ Several adaptations against the same thing show as **one trait** with the total,
 ### Allies tab
 
 Your allies have their own **Allies** tab: attack, damage, abilities with their chance, what unlocks later, and the boosts your evolutions give them.
+
+## Step 18: chapters 306-405 (the root dungeon and Broken Sun)
+
+The new chapters are now in the game. Your save keeps going: new places, quests and evolutions are added when it loads.
+
+**Get it** on the computer that runs the game. On oldbeast:
+
+```
+cd ~/dev/Local-LLM
+git pull
+systemctl --user restart slime-rpg
+```
+
+**Where to start:** beat the Web Sovereign. Then look around at the Astralis Base.
+
+| Quest | Who and where | Needs | What happens |
+|---|---|---|---|
+| The Gate Toll | Skye, base | level 11 | the Apex players at Aethelgard East Gate (from the Great Horizon Bazaar) |
+| The Altar Below | Lisa, base | Sovereign quest | the sealed temple under the Web's Heart |
+| The Root Dungeon | Lisa, base | level 14 | root mutants, the Sentinel of Rot, two joined Watchers, the Arboreal Guardian |
+| Feed the Tree | Elle, base | Root Dungeon | bring the dungeon core home: the base reaches level 2 |
+| Little Monster | Pip, base | Pip at your side, level 14 | two Litho-Crabs (past Clover Meadow) |
+| The Outcasts | Dan and Sam, base | Root Dungeon | at level 15 they join you as one ally |
+| Broken Sun | Yrneha, her tower | Root Dungeon, level 15 | take their ledger from the mansion; no fight needed |
+
+Also new:
+
+- **A two-stage boss:** at half HP the Arboreal Guardian tears up its roots and hits much harder.
+- **Five evolutions from prey:** Sacred Light Core (Sovereign), Pressurized Acid Detonation (Sentinel of Rot), Wind Blade (gale falcon, on Falcon Ridge), Rock Shell (litho-crab), White Wood (Guardian).
+- **A sixth fusion:** Poison Production + Sacred Light Core = Purifying Venom.
+- **Pip** gets a stronger attack, Sylvan Storm, when you reach level 14.
+
+The monster numbers are first guesses. If the Watchers or the Guardian are too hard or too easy, say so. The frontier (below step 17) still opens as before, so it can be open at the same time as these.
+
+Tests: `py scripts/test_rpg_chapters_306_405.py` (7 tests, no model; `python3` on Ubuntu).
 
 ## About the novel and the rules
 
