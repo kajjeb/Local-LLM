@@ -192,6 +192,24 @@ The magic packet can't travel over the internet or Tailscale: it only works insi
 2. **Wake on a schedule:** in Task Scheduler, a task with "Wake the computer to run this task" can wake Eli at, say, 19:00 every day. No extra hardware.
 3. **A tiny always-on helper at home** that is on Tailscale and sends the magic packet for you, such as a Raspberry Pi with a network cable (Tailscale's example uses one, with the free app UpSnap). An ESP32-S3 can send a magic packet, but it can't join Tailscale, so it doesn't fit here without opening something on the router.
 
+## Part E: play on the pet (the 1.54" touch screen)
+
+The NeuroEvo pet (kajjeb/lab-notebook, branch `neuroevo-pet`) has an **RPG** button. It plays the same game and the same save as the web page, over the home Wi-Fi only.
+
+[scripts/rpg_pet.py](../scripts/rpg_pet.py) makes the small view: `GET /api/pet` gives HP, place, up to 12 choices and the story as plain text; `POST /api/pet` with `{"do": "<choice id>"}` plays one of those choices. Both need the same key as the phone. The pet can only send a choice the code just listed, never its own text.
+
+On the computer that runs the game (oldbeast), once the change is merged:
+
+```
+cd ~/dev/Local-LLM
+git pull
+systemctl --user restart slime-rpg
+```
+
+The pet needs that computer's home address (`hostname -I`, the one that starts with 192.168 or 10.) and the key (`cat scripts/rpg_saves/web_key.txt`). They go in the pet's private settings file as `RPG_HOST` and `RPG_KEY`: see the pet's README. Never put the key on GitHub.
+
+Test: `python3 scripts/test_rpg_pet.py` (8 tests, no model).
+
 ## What to write down for Results
 - A4: did WoL wake Eli from sleep? From shutdown?
 - B2: seconds for the first turn after a fresh start (model loading), and a normal turn from the phone.
