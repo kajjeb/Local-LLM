@@ -22,12 +22,14 @@ The page (rpg_web.html) asks this server for two things:
   POST /api/feat    {"feat": "Toughness"} or {"feat": "Skill Focus", "skill": "Hide"}: takes a feat (the player's choice)
   POST /api/train   {"skill": "Hide"}: buys one skill rank with Bio-Mass (the player's choice)
   POST /api/remember {"text": "..."}: adds your own note to the lorebook
+  GET and POST /api/pet : the same game for a small screen (rpg_pet.py)
 """
 
 import argparse, hmac, http.cookies, http.server, ipaddress, json, pathlib, random, secrets, socket
 import urllib.parse
 import rpg_game as game
 import rpg_map
+import rpg_pet as pet
 import rpg_rules as R
 import rpg_lorebook as lore
 
@@ -174,6 +176,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/state":
             self.send(200, sheet(self.state))
+        elif self.path == "/api/pet":                     # the small screen: see rpg_pet.py
+            self.send_text(pet.view(self.state))
         else:
             self.send(404, {"error": "not found"})
 
@@ -182,6 +186,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(403, {"error": "locked"})
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
         st = Handler.state
+        if self.path == "/api/pet":                       # one of the choices GET /api/pet listed
+            sentence = pet.sentence_for(st, str(body.get("do", "")))
+            if sentence is None:
+                return self.send_text(pet.view(st, "Things changed. Pick again."))
+            self.play(st, sentence)
+            return self.send_text(pet.view(st))
         if self.path == "/api/new":
             Handler.state = game.new_game()
             Handler.state["style"] = st.get("style", game.DEFAULT_STYLE)   # the voice is your setting, not the save's story
@@ -235,6 +245,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         text = str(body.get("text", "")).strip()[:500]
         if not text:
             return self.send(400, {"error": "empty"})
+        self.play(st, text)
+        self.send(200, sheet(st))
+
+    def play(self, st, text):
+        """One turn: the player's words in, the game master's story into the chat and the save."""
         st["turn"] += 1
         game.expire_ground(st)
         steps = []
@@ -259,7 +274,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                   "status": game.status_line(st)}]
         st["chat"] = chat[-CHAT_KEEP:]
         game.save_game(st)
-        self.send(200, sheet(st))
+
+    def send_text(self, text):
+        self.send(200, text.encode("ascii", "replace"), "text/plain; charset=us-ascii")
 
     def log_message(self, fmt, *a):                       # keep the terminal quiet
         pass
