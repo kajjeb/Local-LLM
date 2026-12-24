@@ -369,7 +369,7 @@ _(rewrites for hit/miss, did they fix it, false alarms)_
 1. ✅ **A checker for the story**: done as step 2, above.
 2. ✅ **Story memory by summaries:** the lorebook, step 3 above.
 3. **More 3.5**, one small step at a time (crit confirmation step 6, ability points step 7, inventory step 8, feats step 9): more feats, then equipment-like things for later forms.
-4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders. Notes on chapters 1-305 are in [novel-notes/](novel-notes/README.md); start with [world-guide.md](novel-notes/world-guide.md).
+4. **A bigger world** from the novel notes: Lisa joining as an ally, Aeliana and the elves, the weaver spiders. Notes on chapters 1-405 are in [novel-notes/](novel-notes/README.md); start with [world-guide.md](novel-notes/world-guide.md).
 5. **Play from the phone:** the page already fits a phone screen, with Chat and Sheet buttons at the top. It only needs Eli to let the phone connect over home Wi-Fi, and that's a separate step with a safety check.
 
 ## Step 5: evolution ranks (stacking)
@@ -781,7 +781,7 @@ I first built from `world-guide.md` only. After going through every chapter file
 - No shops or money yet (the novel's coins are real money; loot is for quests for now).
 - Allies other than Lisa are only named; a second ally is one entry in the world file plus a quest.
 - Kroak Village's real twist (the frogs betray travellers) is in the text and the Kroak Warriors who fight you; no scripted event.
-- Chapters 306 and later were not read, so the world stops at the Cave of Whispers fight (the novel is still fighting it at chapter 305).
+- The world was built when the notes ended at chapter 305, so it stops at the Cave of Whispers fight. The notes now go to chapter 405.
 
 ### The Mythical Step, redone from the book's level 11 jump
 
@@ -812,7 +812,7 @@ Tests: `py scripts/test_rpg_predator_shop.py` (15 tests, no model).
 
 ### Past the notes: the frontier (our design)
 
-The notes stop around chapter 305, so from there the game is built by code (`scripts/rpg_frontier.py`). Nothing here comes from the book.
+The notes stopped around chapter 305 when this was built, so from there the game is built by code (`scripts/rpg_frontier.py`). Nothing here comes from the book.
 
 - **Opens** at level 14, or when you beat the Web Sovereign. Look around and a road appears from the Thalendor Gate. Quick test: `py scripts/rpg_web.py --new --xp 91000` (that replaces your save).
 - **Each zone:** a camp (safe, shop, warden), wilds, deeps and a lair; two new creatures, an elite and a boss; three new evolutions; four quests. Turning in the **main quest** opens the next zone. After six lands the themes repeat as deeper versions, so it never ends.
