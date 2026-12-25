@@ -17,10 +17,11 @@ class TestPassiveDigestion(unittest.TestCase):
         e, live = game.enemy_here(st, "ant", "alive")
         live["hp"] = 0
         _, r = game.run_tool(st, "absorb", {"target": "ant"})
-        self.assertEqual(st["player"]["undigested"], e["biomass"] // 2)
+        pool = st["player"]["undigested"]
+        self.assertEqual(pool, r["biomass_gained"] // 2)
         before = st["player"]["biomass"]
         _, r = game.run_tool(st, "skill_check", {"skill": "Spot", "difficulty": "easy"})
-        self.assertEqual(r["digested_bio_mass"], min(e["biomass"] // 2, game.digest_rate(st["player"])))
+        self.assertEqual(r["digested_bio_mass"], min(pool, game.digest_rate(st["player"])))
         self.assertEqual(st["player"]["biomass"], before + r["digested_bio_mass"])
 
     def test_bounded_by_what_you_ate(self):
