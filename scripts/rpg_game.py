@@ -522,7 +522,7 @@ def t_absorb(state, target):
     p["biomass"] += gain
     out = {"absorbed": e["name"], "biomass_gained": gain}
     if digest_rate(p):                                   # Passive Digestion: part of the prey keeps digesting
-        p["undigested"] = p.get("undigested", 0) + e["biomass"] // 2
+        p["undigested"] = p.get("undigested", 0) + gain // 2     # half of what the meal gave, bonuses included
     trait = e.get("trait")
     if trait and trait["name"] not in [t["name"] for t in p["traits"]]:
         p["traits"].append({"name": trait["name"], "text": trait["text"]})
