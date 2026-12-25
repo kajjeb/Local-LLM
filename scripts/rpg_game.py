@@ -323,14 +323,19 @@ def digest_rate(p):
     return 2 * eff_rank(p, "passive_digestion")
 
 
-def passive_digest(state):
+def passive_digest(state, name="move"):
     """Called after each action that lets time pass. Releases the leftovers of absorbed prey;
     bounded by what you ate, so walking back and forth can't farm it."""
     p = state["player"]
-    got = min(p.get("undigested", 0), digest_rate(p))
+    rank = eff_rank(p, "passive_digestion")
+    if not rank:
+        return {}
+    got = min(p.get("undigested", 0), digest_rate(p))      # leftovers of prey you absorbed
+    p["undigested"] = p.get("undigested", 0) - got
+    if name in STEP_TOOLS:                                   # and a small steady trickle from the body itself
+        got += 1 + rank // 3
     if got <= 0:
         return {}
-    p["undigested"] -= got
     p["biomass"] += got
     log(state, f"passive digestion: +{got} Bio-Mass")
     return {"digested_bio_mass": got}
@@ -1090,6 +1095,7 @@ TOOLS = [
 ]
 
 
+STEP_TOOLS = ("move", "attack")                              # these also give the steady trickle
 TIME_TOOLS = ("move", "attack", "rest", "skill_check")      # actions that let time pass for Passive Digestion
 
 
@@ -1098,7 +1104,7 @@ def run_tool(state, name, raw_args):
     try:
         args = json.loads(raw_args or "{}") if isinstance(raw_args, str) else raw_args
         res = func(state, **args) if func else {"error": f"unknown tool {name}"}
-        if name in TIME_TOOLS and "error" not in res and (d := passive_digest(state)):
+        if name in TIME_TOOLS and "error" not in res and (d := passive_digest(state, name)):
             res = res | d | {"you": status(state)}
         return args, res
     except (ValueError, TypeError, KeyError, AttributeError) as e:

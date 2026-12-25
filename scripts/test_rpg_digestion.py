@@ -27,13 +27,20 @@ class TestPassiveDigestion(unittest.TestCase):
         st = game.new_game()
         st["player"]["undigested"] = 3
         st["player"]["evolutions"] = ["passive_digestion"]
-        total = sum(game.passive_digest(st).get("digested_bio_mass", 0) for _ in range(10))
+        total = sum(game.passive_digest(st, "skill_check").get("digested_bio_mass", 0) for _ in range(10))
         self.assertEqual(total, 3)
+
+    def test_steady_trickle_on_move_and_attack(self):
+        st = game.new_game()
+        st["player"]["evolutions"] = ["passive_digestion"] * 6      # rank 6: eff rank 5 -> 1 + 1
+        self.assertEqual(game.passive_digest(st, "move"), {"digested_bio_mass": 2})
+        self.assertEqual(st["player"]["biomass"], 2)
+        self.assertEqual(game.passive_digest(st, "rest"), {})
 
     def test_nothing_without_the_evolution(self):
         st = game.new_game()
         st["player"]["undigested"] = 5
-        self.assertEqual(game.passive_digest(st), {})
+        self.assertEqual(game.passive_digest(st, "move"), {})
 
 
 if __name__ == "__main__":
