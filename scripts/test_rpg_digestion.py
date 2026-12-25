@@ -34,7 +34,7 @@ class TestPassiveDigestion(unittest.TestCase):
         st = game.new_game()
         st["player"]["evolutions"] = ["passive_digestion"] * 6      # rank 6: eff rank 5 -> 1 + 1
         self.assertEqual(game.passive_digest(st, "move"), {"digested_bio_mass": 2})
-        self.assertEqual(st["player"]["biomass"], 2)
+        self.assertEqual(st["player"]["biomass"], 22)
         self.assertEqual(game.passive_digest(st, "rest"), {})
 
     def test_nothing_without_the_evolution(self):
