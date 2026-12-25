@@ -75,6 +75,7 @@ def load_game(fresh):
             for k, v in state["world"]["evolutions"].items():      # save from before rank-11 traits: add them
                 for rank, q in fresh_evos.get(k, {}).get("qualitative", {}).items():
                     v.setdefault("qualitative", {}).setdefault(rank, q)
+            state["world"]["evolutions"]["passive_digestion"]["text"] = fresh_evos["passive_digestion"]["text"]   # reworded
             add_new_world(state)                          # bigger world: new places, quests, allies, items
             p = state["player"]
             if "feats" not in p:                          # save from before feats: give the slots owed
@@ -316,6 +317,30 @@ def evo_rank(p, key):
     return p["evolutions"].count(key)
 
 
+def digest_rate(p):
+    """Passive Digestion: Bio-Mass released per passing turn from prey still in your body
+    (2 per rank, same soft cap as other ranks, so the rank-11/21 traits are already in it)."""
+    return 2 * eff_rank(p, "passive_digestion")
+
+
+def passive_digest(state, name="move"):
+    """Called after each action that lets time pass. Releases the leftovers of absorbed prey;
+    bounded by what you ate, so walking back and forth can't farm it."""
+    p = state["player"]
+    rank = eff_rank(p, "passive_digestion")
+    if not rank:
+        return {}
+    got = min(p.get("undigested", 0), digest_rate(p))      # leftovers of prey you absorbed
+    p["undigested"] = p.get("undigested", 0) - got
+    if name in STEP_TOOLS:                                   # and a small steady trickle from the body itself
+        got += 1 + rank // 3
+    if got <= 0:
+        return {}
+    p["biomass"] += got
+    log(state, f"passive digestion: +{got} Bio-Mass")
+    return {"digested_bio_mass": got}
+
+
 def heal_per_bio(p):
     """HP restored per Bio-Mass spent on Biomass Healing: 2 per rank, plus trait bonuses."""
     return 2 * eff_rank(p, "biomass_healing") + p.get("heal_bonus", 0)
@@ -496,6 +521,8 @@ def t_absorb(state, target):
     gain += gain * p.get("absorb_pct", 0) // 100          # Mythical Step: +50% each time
     p["biomass"] += gain
     out = {"absorbed": e["name"], "biomass_gained": gain}
+    if digest_rate(p):                                   # Passive Digestion: part of the prey keeps digesting
+        p["undigested"] = p.get("undigested", 0) + e["biomass"] // 2
     trait = e.get("trait")
     if trait and trait["name"] not in [t["name"] for t in p["traits"]]:
         p["traits"].append({"name": trait["name"], "text": trait["text"]})
@@ -1068,11 +1095,18 @@ TOOLS = [
 ]
 
 
+STEP_TOOLS = ("move", "attack")                              # these also give the steady trickle
+TIME_TOOLS = ("move", "attack", "rest", "skill_check")      # actions that let time pass for Passive Digestion
+
+
 def run_tool(state, name, raw_args):
     func = TOOL_FUNCS.get(name)
     try:
         args = json.loads(raw_args or "{}") if isinstance(raw_args, str) else raw_args
-        return args, (func(state, **args) if func else {"error": f"unknown tool {name}"})
+        res = func(state, **args) if func else {"error": f"unknown tool {name}"}
+        if name in TIME_TOOLS and "error" not in res and (d := passive_digest(state, name)):
+            res = res | d | {"you": status(state)}
+        return args, res
     except (ValueError, TypeError, KeyError, AttributeError) as e:
         return raw_args, {"error": f"bad arguments: {e}"}
 

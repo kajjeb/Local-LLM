@@ -86,7 +86,7 @@ def turn_facts(results):
         damage = {int(str(v).split()[0]) for v in damage}       # "8 (natural 20...)" -> 8
         f["damage"] |= damage
         f["HP"] |= damage | heals | {r[k] for k in ("enemy_hp_left", "hp_gained", "healed", "regen_hp") if k in r}
-        f["Bio-Mass"] |= {r[k] for k in ("biomass_gained", "paid_bio_mass", "regen_paid") if k in r}
+        f["Bio-Mass"] |= {r[k] for k in ("biomass_gained", "paid_bio_mass", "regen_paid", "digested_bio_mass") if k in r}
         f["Bio-Mass"] |= {a["biomass_gained"] for a in r.get("ally_abilities", []) if "biomass_gained" in a}
         if isinstance(r.get("next_rank_costs"), int):                       # evolve: price of the next rank
             f["Bio-Mass"].add(r["next_rank_costs"])
