@@ -1096,7 +1096,7 @@ TOOLS = [
 
 
 STEP_TOOLS = ("move", "attack")                              # these also give the steady trickle
-TIME_TOOLS = ("move", "attack", "rest", "skill_check")      # actions that let time pass for Passive Digestion
+TIME_TOOLS = ("move", "attack", "rest", "skill_check", "look", "pickup")      # actions that let time pass for Passive Digestion
 
 
 def run_tool(state, name, raw_args):

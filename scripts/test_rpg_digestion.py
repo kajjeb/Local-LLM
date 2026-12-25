@@ -37,6 +37,17 @@ class TestPassiveDigestion(unittest.TestCase):
         self.assertEqual(st["player"]["biomass"], 22)
         self.assertEqual(game.passive_digest(st, "rest"), {})
 
+    def test_look_and_pickup_release_leftovers_but_give_no_trickle(self):
+        st = game.new_game()
+        st["player"]["evolutions"] = ["passive_digestion"] * 6
+        st["player"]["undigested"] = 14
+        _, r = game.run_tool(st, "look", {})
+        self.assertEqual(r["digested_bio_mass"], 10)
+        _, r = game.run_tool(st, "look", {})
+        self.assertEqual(r["digested_bio_mass"], 4)
+        _, r = game.run_tool(st, "look", {})
+        self.assertNotIn("digested_bio_mass", r)
+
     def test_nothing_without_the_evolution(self):
         st = game.new_game()
         st["player"]["undigested"] = 5
