@@ -398,7 +398,7 @@
       "effect": {
         "absorb_bonus": 1
       },
-      "text": "Absorbing gives 1 more Bio-Mass: you digest even when you stand still.",
+      "text": "Absorbing gives 1 more Bio-Mass, and the prey keeps digesting while you move, fight or rest: 2 more Bio-Mass per turn per rank, up to half the prey's Bio-Mass.",
       "qualitative": {
         "11": {
           "name": "Passive Digestion Engine",
