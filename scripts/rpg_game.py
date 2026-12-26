@@ -85,6 +85,7 @@ def load_game(fresh):
             if p.get("feat_points") and not R.FEAT_SLOTS_ENABLED:    # unspent feat slots too (20 Bio-Mass each)
                 p["biomass"] += 20 * p["feat_points"]
                 p["feat_points"] = 0
+            restore_fused_parents(state)
             return state
         print("(old save from before the d20 rules: starting a new game)")
     return new_game()
@@ -855,8 +856,9 @@ def fusion_options(state):
 
 def fuse(state, name):
     """The PLAYER fuses two evolutions (/fuse <name> or the sheet button), never the model.
-    Both parents must be at rank 11. The parents' entries are replaced by the new evolution at
-    rank 1 (stats they already gave stay, as do their rank traits), which then ranks up on its own."""
+    Both parents must be at the recipe's rank. You keep both at their rank (the book keeps using
+    Magic Weaving after it went into Weaver Mother) and gain the new evolution at rank 1, which then
+    ranks up on its own."""
     key = name.lower().strip().replace(" ", "_")
     p = state["player"]
     f = state["world"].get("fusions", {}).get(key)
@@ -870,12 +872,33 @@ def fuse(state, name):
     if p["biomass"] < f["cost"]:
         return {"error": f"fusing costs {f['cost']} Bio-Mass, you have {p['biomass']}"}
     p["biomass"] -= f["cost"]
-    p["evolutions"] = [e for e in p["evolutions"] if e not in f["parents"]] + [key]
+    p["evolutions"].append(key)
     evo = state["world"]["evolutions"][key]
     R.apply_effect(p, evo["effect"])
     log(state, f"fused {' and '.join(f['parents'])} into {key}")
     return {"fused": key, "from": f["parents"], "paid_bio_mass": f["cost"], "now_rank": 1,
             "each_rank_adds": evo["text"], "next_rank_costs": rank_cost(evo, 2)}
+
+
+def restore_fused_parents(state):
+    """Fusions used to take both parents off the sheet. Give their ranks back to such a save. Their
+    stats and rank traits never left, so nothing is applied again. The rank is the highest the save
+    still shows (the log, or a rank trait), else the rank the fusion asked for."""
+    p, evos = state["player"], state["world"]["evolutions"]
+    held = {t["name"] for t in p["traits"]}
+    names = [q["name"] for v in evos.values() for q in v.get("qualitative", {}).values()]
+    for fid, f in state["world"].get("fusions", {}).items():
+        if not evo_rank(p, fid):
+            continue
+        for k in f["parents"]:
+            seen = [f["min_rank"]]
+            seen += [int(m[1]) for line in state["log"] if (m := re.search(rf"evolved {k} \(rank (\d+)\)", line))]
+            seen += [int(r) for r, q in evos[k].get("qualitative", {}).items()      # a name two share proves nothing
+                     if q["name"] in held and names.count(q["name"]) == 1]
+            missing = max(seen) - evo_rank(p, k)
+            if missing > 0:
+                p["evolutions"] += [k] * missing
+                log(state, f"{k} is back at rank {evo_rank(p, k)} (fusing keeps both parents)")
 
 
 def t_inventory(state):
@@ -1469,7 +1492,7 @@ def after_turn(state, player_text, story, url=None, model=None, report=None, eve
 HELP = """Type what Halon does, in your own words. Commands:
   /sheet   character sheet                       /train <skill>  buy a skill rank (Bio-Mass)   /raise <STR..> spend an ability point
   /adapt   adaptation offers (new from what keeps hurting you); /adapt <name> takes one
-  /fuse    list fusions, /fuse <name> merges two rank-11 evolutions
+  /fuse    list fusions, /fuse <name> fuses two rank-11 evolutions into a new one (you keep both)
   /step <form>  take the Mythical Step as a form (bulwark, stalker, mender); /form <form> chooses one for a step you already took (levels 11, 21...)
   /feats   list feats                            /feat <name>    take a feat (/feat skill focus hide)
   /log     recent events                         /help  this text      /quit  save and leave
