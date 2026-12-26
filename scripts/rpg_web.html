@@ -125,6 +125,7 @@ const VIEWS = {
       <tr><th>Class / level</th><td>${esc(p.cls.name)} ${p.level} (d${p.cls.hit_die} hit die)</td></tr>
       <tr><th>XP</th><td>${p.xp} / ${m.next_level_at}${bar(p.xp, m.next_level_at, "var(--blue)")}</td></tr>
       <tr><th>Bio-Mass</th><td>${p.biomass}</td></tr>
+      ${S.mana.max ? `<tr><th>Mana</th><td>${S.mana.now} / ${S.mana.max}${bar(S.mana.now, S.mana.max, "var(--blue)")}</td></tr>` : ""}
       ${S.regen.have ? `<tr><th>Regeneration</th><td>${S.regen.on ? "On (1 Bio-Mass per fight round)" : "Off"} <button class="plus" data-regen="${S.regen.on ? "off" : "on"}">Turn ${S.regen.on ? "off" : "on"}</button></td></tr>` : ""}
     </table>
     <h2>Abilities</h2>${p.ability_points > 0 ? `<p class="note">${p.ability_points} ability point${p.ability_points === 1 ? "" : "s"} to spend: press + under an ability.</p>` : ""}${raiseMsg ? `<p class="note">${esc(raiseMsg)}</p>` : ""}<table class="abil"><tr>${Object.entries(p.abilities).map(([a, v]) => `<td><b>${a}</b><br>${v} <span class="note">(${sg(Math.floor((v - 10) / 2))})</span>${p.ability_points > 0 ? `<br><button class="plus" data-ability="${a}">+</button>` : ""}</td>`).join("")}</tr></table>
@@ -139,6 +140,7 @@ const VIEWS = {
       <tr><th>Melee</th><td>${esc(m.attack)}</td></tr>
       ${p.absorb_bonus ? `<tr><th>Absorb bonus</th><td>+${p.absorb_bonus} Bio-Mass</td></tr>` : ""}
     </table>
+    ${S.mana.max ? `<h2>Mana skills</h2><p class="note">Use one instead of a slam. Rest fills Mana, absorbing gives back a quarter, each step 1.</p><table>${S.mana.skills.map(k => `<tr><th>${esc(k.name)}</th><td>${k.cost} Mana<br><span class="note">${esc(k.text)}</span></td></tr>`).join("")}</table>` : ""}
     <h2>Saving throws</h2><table>${Object.entries(m.saves).map(([k, v]) => `<tr><th>${nice(k)}</th><td>${sg(v)}${p.cls.good_saves.includes(k) ? ' <span class="note">(good save)</span>' : ""}</td></tr>`).join("")}</table>
     <h2>Here: ${esc(S.look.place)}${S.look.safe ? " (safe)" : ""}</h2><p>${esc(S.look.description)}</p>
     ${S.look.creatures.length ? "<p>" + S.look.creatures.map(c => `<span class="tag">${esc(c.name)}: ${esc(c.state)}</span>`).join("") + "</p>" : ""}
@@ -257,8 +259,10 @@ function quickButtons() {
   if (L.safe) add("", "Rest", "I rest.", "rest");
   L.creatures.forEach(c => {
     if (c.state === "alive") add("Fight", "Attack " + c.name, "I attack the " + c.name + ".", "attack " + c.id);
-    else add("Fight", "Absorb " + c.name, "I absorb the defeated " + c.name + ".", "absorb " + c.id);
+    if (c.state === "alive") S.mana.skills.filter(k => k.ready).forEach(k => add("Fight", k.name + " " + c.name + " (" + k.cost + ")", "I cast " + k.name + " at the " + c.name + ".", "cast " + k.id + " " + c.id));
+    if (c.state !== "alive") add("Fight", "Absorb " + c.name, "I absorb the defeated " + c.name + ".", "absorb " + c.id);
   });
+  if (S.mana.max && S.mana.now < S.mana.max && S.player.biomass > 0) add("", "Bio-Mass to Mana", "I turn 2 Bio-Mass into Mana.", "recover_mana 2");
   if (L.shop) { add("Shop", "Shop list", "I look at what the shop sells.", "shop list");
     L.shop.buys.forEach(x => add("Shop", "Sell " + x.name + " (" + x.price + ")", "I sell my " + x.name + " to the shop.", "shop sell " + x.name + " all")); }
   L.items_here.forEach(i => add("Items", "Pick up " + i, "I pick up the " + i + ".", "pickup " + i));

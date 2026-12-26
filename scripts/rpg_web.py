@@ -39,6 +39,7 @@ import rpg_game as game
 import rpg_map
 import rpg_pet as pet
 import rpg_phone as phone
+import rpg_mana as mana
 import rpg_rules as R
 import rpg_saves as saves
 import rpg_lorebook as lore
@@ -97,6 +98,7 @@ def sheet(state):
         "player": p,
         "summary": R.summary(p),
         "bab": R.bab(p),
+        "mana": {"now": mana.mana(p), "max": mana.max_mana(p), "skills": mana.listing(p)},
         "feat_choices": R.feat_choices(p),
         "class_steps": game.class_steps(state),
         "fusions": game.fusion_options(state),
@@ -277,7 +279,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             Handler.battle, shown = battle.act(Handler.battle, str(body.get("do", "")))
             return self.send(200, shown)
         if self.path == "/api/phone":                     # the phone app playing your save
-            shown = phone.act(st, str(body.get("do", "")), str(body.get("foe", "")), str(body.get("to", "")))
+            shown = phone.act(st, str(body.get("do", "")), str(body.get("foe", "")), str(body.get("to", "")),
+                              str(body.get("skill", "")))
             saves.save(gid, st)
             return self.send(200, shown | {"game": gid})
         if self.path == "/api/new":

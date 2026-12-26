@@ -30,6 +30,7 @@ import rpg_adapt as adapt
 import rpg_paths as paths     # long-term memory: summaries + lorebook cards
 import rpg_quests as quests
 import rpg_shop as shop
+import rpg_mana as mana
 import rpg_frontier as frontier   # quests, allies (Lisa), locked places
 
 HERE = pathlib.Path(__file__).parent
@@ -88,6 +89,8 @@ def load_game(fresh, path=None):
                 p["biomass"] += 20 * p["feat_points"]
                 p["feat_points"] = 0
             weaken_acid_spit(state, fresh_evos["acid_spit"])
+            for k in ("selective_viscosity", "magical_weaving"):
+                become_skill(state, k, fresh_evos[k])
             restore_fused_parents(state)
             auto_fuse(state, {})                          # a save that already holds both halves
             return state
@@ -114,6 +117,18 @@ def weaken_acid_spit(state, new):
         p["biomass"] += refund
         log(state, f"Acid Spit was weakened: back to rank 1, {refund} Bio-Mass returned")
     state["world"]["evolutions"]["acid_spit"] = json.loads(json.dumps(new))
+
+
+def become_skill(state, key, new):
+    """Magic evolutions are now skills that cost Mana (the book's split), so their always-on bonus
+    goes away. Ranks stay, and so do the rank 11/21 traits."""
+    old, p = state["world"]["evolutions"][key], state["player"]
+    if old["effect"] != new["effect"]:
+        ranks = p["evolutions"].count(key)
+        if ranks:
+            R.apply_effect(p, {k: -v for k, v in effect_total(old["effect"], ranks).items()})
+            log(state, f"{key.replace('_', ' ').title()} is now a skill that costs Mana")
+    state["world"]["evolutions"][key] = json.loads(json.dumps(new))
 
 
 def add_new_world(state):
@@ -168,7 +183,9 @@ def status(state):
     items = state["world"]["items"]
     load = R.load_info(p, items)
     carrying = {items[i]["name"]: n for i, n in p.get("inventory", {}).items()}
-    return R.summary(p) | {"place": state["world"]["locations"][p["location"]]["name"],
+    magic = {"mana": f"{mana.mana(p)}/{mana.max_mana(p)}",
+             "mana_skills": [mana.SKILLS[k][0] for k in mana.known(p)]} if mana.max_mana(p) else {}
+    return R.summary(p) | magic | {"place": state["world"]["locations"][p["location"]]["name"],
                            "carrying": carrying or "nothing", "coins": shop.money(p.get("coins", 0)),
                            "allies": [state["world"]["allies"][a]["name"] for a in p.get("allies", [])] or "none",
                            "active_quests": [q["name"] for k, q in state["world"].get("quests", {}).items()
@@ -196,7 +213,8 @@ def find_item(ids, text, items):
 
 def status_line(state):
     p = state["player"]
-    return (f"[HP {p['hp']}/{p['max_hp']} | AC {R.ac(p)} | Bio-Mass {p['biomass']} "
+    magic = f" | Mana {mana.mana(p)}/{mana.max_mana(p)}" if mana.max_mana(p) else ""
+    return (f"[HP {p['hp']}/{p['max_hp']}{magic} | AC {R.ac(p)} | Bio-Mass {p['biomass']} "
             f"| Level {p['level']} | XP {p['xp']}/{R.xp_for_level(p['level'] + 1)} "
             f"| {status(state)['place']}]")
 
@@ -254,6 +272,7 @@ def refresh_respawns(state, place):
         down = live.setdefault("down_turn", now)               # old saves: the clock starts when first seen
         if now - down >= e.get("respawn_turns", 5) or (live["absorbed"] and e.get("respawns")):
             live.update(hp=e["hp"], absorbed=False)
+            unbind(live)
             live.pop("down_turn", None)
 
 
@@ -276,14 +295,17 @@ def t_move(state, to):
     shut = quests.place_locked(state, dest)
     if shut:
         return {"error": shut}
+    for live in state["enemies"][p["location"]].values():     # glue and webs end when you leave
+        unbind(live)
     p["location"] = dest
+    step_mana = mana.recover(p, 1)
     quests.record(state, "visit", dest)
     refresh_respawns(state, dest)
     log(state, f"moved to {state['world']['locations'][dest]['name']}")
     seen = state.setdefault("visited", [p["location"]])        # for the map (the log only keeps recent lines)
     if dest not in seen:
         seen.append(dest)
-    return {"moved_to": state["world"]["locations"][dest]["name"]} | t_look(state)
+    return {"moved_to": state["world"]["locations"][dest]["name"]} | ({"mana_back": step_mana} if step_mana else {}) | t_look(state)
 
 
 def confirm_crit(bonus, ac):
@@ -428,7 +450,7 @@ def t_biomass_heal(state, amount):
     foes = [(e, live) for e in state["world"]["locations"][p["location"]]["enemies"]
             for live in [state["enemies"][p["location"]][e["id"]]] if live["hp"] > 0]
     if foes:                                                   # healing takes your action
-        enemy_strikes(state, fighting_as(*foes[0]), out)
+        enemy_turn(state, *foes[0], out)
     return out | {"you": status(state)}
 
 
@@ -446,20 +468,27 @@ def t_attack(state, target):
     out = {}
     d, atk = random.randint(1, 20), R.attack_bonus(p) + p.pop("next_attack_bonus", 0)   # an ally's "focus" is used up here
     calm = fighting_as(e, live) is e
-    out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {e['ac']}"
-    if d != 1 and (d == 20 or d + atk >= e["ac"]):
+    ac = webbed(e, live)["ac"]
+    out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {ac}"
+    if d != 1 and (d == 20 or d + atk >= ac):
         _, dmg = roll("1d6")
         dmg = max(1, dmg + R.damage_bonus(p))
         note = ""
         if d == 20:                                           # a threat: roll again to confirm (3.5)
-            crit, out["crit_check"] = confirm_crit(atk, e["ac"])
+            crit, out["crit_check"] = confirm_crit(atk, ac)
             dmg, note = (dmg * 2, " (critical hit, double damage)") if crit else (dmg, " (natural 20, not confirmed, normal damage)")
         live["hp"] = max(0, live["hp"] - dmg)
         out["you_hit_for"] = f"{dmg}{note}" if note else dmg
     else:
         out["you_missed"] = True
+    return finish_round(state, e, live, calm, out)
+
+
+def finish_round(state, e, live, calm, out):
+    """What follows your blow or your skill: allies strike, then the creature falls or answers."""
+    p = state["player"]
     if live["hp"] > 0 and p.get("allies"):                   # your allies strike too (Lisa...)
-        quests.ally_strikes(state, e, live, out)
+        quests.ally_strikes(state, webbed(e, live), live, out)
     if live["hp"] <= 0:
         out["enemy"] = f"{e['name']} is defeated; you can absorb it"
         quests.record(state, "kill", e.get("kind", e["id"]))
@@ -489,13 +518,111 @@ def t_attack(state, target):
     if calm and fighting_as(e, live) is not e:                # second stage: said once
         out["enemy_changes"] = e["enraged"]["text"]
         log(state, f"{e['name']} entered its second stage")
-    e = fighting_as(e, live)
-    if out.get("enemy_dazed"):                                # an ally's ability: it loses this strike
-        out["enemy_lost_its_strike"] = True
+    enemy_turn(state, e, live, out)
+    pack_strikes(state, fighting_as(e, live), out)
+    return out | {"you": status(state)}
+
+
+def unbind(live):
+    live.pop("stuck", None)
+    live.pop("web", None)
+
+
+def webbed(e, live):
+    """The creature's numbers while a web holds it."""
+    w = live.get("web")
+    return e | {"attack": e["attack"] - w["attack"], "ac": e["ac"] - w["ac"]} if w else e
+
+
+def enemy_turn(state, e, live, out):
+    """The creature's turn: it may be glued or dazed, and a web drains it."""
+    p = state["player"]
+    if live.get("web") and (got := mana.recover(p, 1)):
+        out["mana_drained"] = got
+    stuck = live.get("stuck", 0)
+    if stuck:
+        live["stuck"] = stuck - 1
+    if stuck or out.get("enemy_dazed"):                       # glue or an ally's ability: it loses this strike
+        out["enemy_lost_its_strike"] = "it is glued fast" if stuck else "ally ability"
         log(state, f"fought {e['name']}, it lost its strike")
     else:
-        enemy_strikes(state, e, out)
-    pack_strikes(state, e, out)
+        enemy_strikes(state, webbed(fighting_as(e, live), live), out)
+
+
+def t_cast(state, skill, target):
+    """A skill that costs Mana, used instead of a slam. Allies act and the creature answers as usual."""
+    p = state["player"]
+    key = mana.find(skill)
+    if key not in mana.known(p):
+        have = [mana.SKILLS[k][0] for k in mana.known(p)]
+        why = "you have no Mana yet: a Magic Core comes from your first Mana Stone" if not mana.max_mana(p) else \
+              f"you can't use '{skill}'"
+        return {"error": why, "your_skills": have}
+    name, cost = mana.SKILLS[key][:2]
+    refresh_respawns(state, p["location"])
+    found = enemy_here(state, target)
+    if not found:
+        return {"error": f"no '{target}' here"}
+    e, live = found
+    if live["hp"] <= 0:
+        return {"error": f"{e['name']} is already defeated"}
+    if key == "magical_weaving" and live.get("web"):
+        return {"error": f"{e['name']} is already caught in your web"}
+    if mana.mana(p) < cost:
+        return {"error": f"{name} costs {cost} Mana, you have {mana.mana(p)}"}
+    mana.spend(p, cost)
+    calm = fighting_as(e, live) is e
+    out = {"skill": name, "mana_paid": cost, "target": e["name"]}
+    rank = eff_rank(p, key)
+    if key == "ice_spike":
+        d, atk = random.randint(1, 20), R.bab(p) + R.mod(p["abilities"]["INT"]) + p.get("attack_bonus", 0) \
+                 + p.pop("next_attack_bonus", 0)
+        ac = webbed(e, live)["ac"]
+        out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {ac}"
+        if d != 1 and (d == 20 or d + atk >= ac):
+            _, dmg = roll("2d6")
+            dmg = max(1, dmg + R.mod(p["abilities"]["INT"]) + eff_rank(p, "magic_core")
+                      + 2 * eff_rank(p, "superior_magic_core"))
+            live["hp"] = max(0, live["hp"] - dmg)
+            out["you_hit_for"] = dmg
+        else:
+            out["you_missed"] = True
+    elif key == "selective_viscosity":
+        dc = 10 + R.mod(p["abilities"]["INT"]) + rank
+        d, bonus = random.randint(1, 20), 2 + e.get("level", 1) // 2
+        out["enemy_save"] = f"d20={d} {bonus:+d} = {d + bonus} vs DC {dc}"
+        if d != 20 and d + bonus < dc:
+            live["stuck"] = 2
+            out["effect"] = f"{e['name']} is glued fast: it loses two strikes"
+        else:
+            out["effect"] = f"{e['name']} pulls free of the glue"
+    else:                                                      # magical_weaving
+        live["web"] = {"attack": 2 + rank // 3, "ac": 2}
+        out["effect"] = f"{e['name']} is webbed: -{live['web']['attack']} to its attacks, -2 AC"
+    log(state, f"used {name} on {e['name']}")
+    return finish_round(state, e, live, calm, out)
+
+
+def t_recover_mana(state, amount):
+    """Emergency: turn Bio-Mass into Mana. Takes your action, like healing."""
+    p = state["player"]
+    amount = int(amount)
+    if not mana.max_mana(p):
+        return {"error": "you have no Mana yet: a Magic Core comes from your first Mana Stone"}
+    if amount < 1 or p["biomass"] < 1:
+        return {"error": "spend at least 1 Bio-Mass" if amount < 1 else "you have no Bio-Mass"}
+    missing = mana.max_mana(p) - mana.mana(p)
+    if not missing:
+        return {"error": "your Mana is already full"}
+    spent = min(amount, p["biomass"], -(-missing // mana.BIO_TO_MANA))
+    p["biomass"] -= spent
+    out = {"mana_back": mana.recover(p, spent * mana.BIO_TO_MANA), "paid_bio_mass": spent}
+    log(state, f"turned {spent} Bio-Mass into {out['mana_back']} Mana")
+    for e in state["world"]["locations"][p["location"]]["enemies"]:
+        live = state["enemies"][p["location"]][e["id"]]
+        if live["hp"] > 0:                                     # the first living creature answers
+            enemy_turn(state, e, live, out)
+            break
     return out | {"you": status(state)}
 
 
@@ -527,6 +654,9 @@ def die(state, killer):
     lost = int(p["biomass"] * r["death_biomass_loss"])
     p["biomass"] -= lost
     p["hp"] = p["max_hp"]
+    mana.refill(p)
+    for live in state["enemies"][p["location"]].values():
+        unbind(live)
     p["location"] = r["respawn_at"]
     log(state, f"killed by {killer}, lost {lost} Bio-Mass, respawned")
     return {"you_died": f"killed by {killer}; lost {lost} Bio-Mass; respawned at the Spawn Pool"}
@@ -583,6 +713,8 @@ def t_absorb(state, target):
     gain += gain * p.get("absorb_pct", 0) // 100          # Mythical Step: +50% each time
     p["biomass"] += gain
     out = {"absorbed": e["name"], "biomass_gained": gain}
+    if back := mana.recover(p, mana.max_mana(p) // 4):      # absorbing restores Mana (book ch 31)
+        out["mana_back"] = back
     if digest_rate(p):                                   # Passive Digestion: part of the prey keeps digesting
         p["undigested"] = p.get("undigested", 0) + gain // 2     # half of what the meal gave, bonuses included
     trait = e.get("trait")
@@ -1107,6 +1239,7 @@ def t_rest(state):
     if not loc["safe"]:
         return {"error": f"{loc['name']} isn't safe enough to rest"}
     p["hp"] = p["max_hp"]
+    mana.refill(p)
     p.pop("step_failed", None)                            # a failed Mythical Step may be tried again after a rest
     log(state, f"rested at {loc['name']}")
     return {"rested": True, "you": status(state)}
@@ -1172,7 +1305,8 @@ def t_quest(state, action, quest=""):
 TOOL_FUNCS = {"shop": t_shop, "quest": t_quest, "look": t_look, "move": t_move, "attack": t_attack, "absorb": t_absorb,
               "evolve": t_evolve, "rest": t_rest, "skill_check": t_skill_check,
               "saving_throw": t_saving_throw, "roll_dice": t_roll_dice,
-              "biomass_heal": t_biomass_heal, "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
+              "biomass_heal": t_biomass_heal, "cast": t_cast,
+              "recover_mana": t_recover_mana, "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
 
 
 def tool(tool_name, desc, **params):
@@ -1199,6 +1333,11 @@ TOOLS = [
          target="string"),
     tool("absorb", "Absorb a defeated creature for Bio-Mass and maybe a trait, or a carried Mana Stone "
          "(Bio-Mass and an evolution).", target="string"),
+    tool("cast", "Use a skill that costs Mana on a creature here, instead of an attack. skill: ice_spike, "
+         "selective_viscosity or magical_weaving (only those in mana_skills). The creature answers.",
+         skill="string", target="string"),
+    tool("recover_mana", "Turn Bio-Mass into Mana (1 gives 2). amount = Bio-Mass to spend. Takes the player's action.",
+         amount="integer"),
     tool("biomass_heal", "Spend Bio-Mass to heal (needs the Biomass Healing evolution). amount = Bio-Mass to spend. "
          "It takes the player's action: a living creature here strikes back.", amount="integer"),
     tool("evolve", 'Spend Bio-Mass on an evolution. Use name "list" to see them.', name="string"),
@@ -1214,8 +1353,8 @@ TOOLS = [
 ]
 
 
-STEP_TOOLS = ("move", "attack")                              # these also give the steady trickle
-TIME_TOOLS = ("move", "attack", "rest", "skill_check", "look", "pickup")      # actions that let time pass for Passive Digestion
+STEP_TOOLS = ("move", "attack", "cast")                              # these also give the steady trickle
+TIME_TOOLS = ("move", "attack", "cast", "rest", "skill_check", "look", "pickup")      # actions that let time pass for Passive Digestion
 
 
 def run_tool(state, name, raw_args):
@@ -1296,6 +1435,52 @@ def pack_lines(r):
             for a in r.get("pack_attacks", [])]
 
 
+def round_lines(r):
+    """The report after your blow or skill: allies, then the kill or the creature's answer."""
+    lines = []
+    for ally in r.get("ally_attacks", []):
+        lines.append(f"  {ally['who']}: {ally['attack']} -> " +
+                     (f"HIT for {ally['hit_for']} damage" if "hit_for" in ally else "MISS"))
+    for ab in r.get("ally_abilities", []):
+        got = (f"{ab['damage']} extra damage" if "damage" in ab else f"heals you {ab['healed']} HP" if "healed" in ab else
+               f"+{ab['biomass_gained']} Bio-Mass" if "biomass_gained" in ab else ab["effect"])
+        lines.append(f"  {ab['who']}'s {ab['ability']}: {got}")
+    if "enemy" in r:
+        lines.append(f"  Result: {r['enemy']}. +{r['xp_gained']} XP" +
+                     (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else "") +
+                     (", +1 ability point to spend" if "new_ability_point" in r else "") +
+                     (", +1 feat to choose" if "new_feat" in r else ""))
+        if "coins_found" in r:
+            lines.append(f"  Coins: +{r['coins_found']}")
+        lines.extend(pack_lines(r))
+        if "loot_dropped" in r:
+            lines.append(f"  Loot dropped: {', '.join(r['loot_dropped'])} (pick it up)")
+        return lines
+    lines.append(f"  Enemy HP left: {r['enemy_hp_left']}")
+    if "enemy_changes" in r:
+        lines.append(f"  {r['enemy_changes']}")
+    lines.extend(pack_lines(r))
+    return lines + enemy_lines(r)
+
+
+def enemy_lines(r):
+    """The creature's answer."""
+    lines = [f"  Web: +{r['mana_drained']} Mana drained"] if "mana_drained" in r else []
+    if r.get("enemy_lost_its_strike"):
+        return lines + [f"  Enemy: loses its strike ({r['enemy_lost_its_strike']})"]
+    if "enemy_attack" not in r:
+        return lines
+    hit = r.get("enemy_hit_you_for")
+    lines.append(f"  Enemy: {r['enemy_attack']} -> " + (f"HIT you for {hit} damage" if hit is not None else "MISS"))
+    if "enemy_crit_check" in r:
+        lines.append(f"  Enemy crit: {r['enemy_crit_check']}")
+    if "regen_hp" in r:
+        lines.append(f"  Regeneration: +{r['regen_hp']} HP for {r['regen_paid']} Bio-Mass")
+    if "you_died" in r:
+        lines.append(f"  {r['you_died']}")
+    return lines
+
+
 def dice_report(calls):
     """calls: [(tool name, args, result), ...] from one turn -> the report text ("" if none)."""
     lines = []
@@ -1310,40 +1495,25 @@ def dice_report(calls):
                          (f"HIT for {hit}" + ("" if "(" in str(hit) else " damage") if hit is not None else "MISS"))
             if "crit_check" in r:
                 lines.append(f"  Crit:  {r['crit_check']}")
-            for ally in r.get("ally_attacks", []):
-                lines.append(f"  {ally['who']}: {ally['attack']} -> " +
-                             (f"HIT for {ally['hit_for']} damage" if "hit_for" in ally else "MISS"))
-            for ab in r.get("ally_abilities", []):
-                got = (f"{ab['damage']} extra damage" if "damage" in ab else f"heals you {ab['healed']} HP" if "healed" in ab else
-                       f"+{ab['biomass_gained']} Bio-Mass" if "biomass_gained" in ab else ab["effect"])
-                lines.append(f"  {ab['who']}'s {ab['ability']}: {got}")
-            if "enemy" in r:
-                lines.append(f"  Result: {r['enemy']}. +{r['xp_gained']} XP" +
-                             (f", LEVEL UP to {r['level_up']} (+{r['hp_gained']} max HP)" if "level_up" in r else "") +
-                             (", +1 ability point to spend" if "new_ability_point" in r else "") +
-                             (", +1 feat to choose" if "new_feat" in r else ""))
-                if "coins_found" in r:
-                    lines.append(f"  Coins: +{r['coins_found']}")
-                lines.extend(pack_lines(r))
-                if "loot_dropped" in r:
-                    lines.append(f"  Loot dropped: {', '.join(r['loot_dropped'])} (pick it up)")
+            lines.extend(round_lines(r))
+        elif name == "cast":
+            if "error" in r:
+                lines.append(f"{REPORT_MARK}Skill {args.get('skill', '')}: refused, {r['error']}")
                 continue
-            lines.append(f"  Enemy HP left: {r['enemy_hp_left']}")
-            if "enemy_changes" in r:
-                lines.append(f"  {r['enemy_changes']}")
-            lines.extend(pack_lines(r))
-            if r.get("enemy_lost_its_strike"):
-                lines.append("  Enemy: loses its strike (ally ability)")
-                continue
-            hit = r.get("enemy_hit_you_for")
-            lines.append(f"  Enemy: {r['enemy_attack']} -> " +
-                         (f"HIT you for {hit} damage" if hit is not None else "MISS"))
-            if "enemy_crit_check" in r:
-                lines.append(f"  Enemy crit: {r['enemy_crit_check']}")
-            if "regen_hp" in r:
-                lines.append(f"  Regeneration: +{r['regen_hp']} HP for {r['regen_paid']} Bio-Mass")
-            if "you_died" in r:
-                lines.append(f"  {r['you_died']}")
+            lines.append(f"{REPORT_MARK}{r['skill']} on {r['target']} ({r['mana_paid']} Mana)")
+            if "your_attack" in r:
+                hit = r.get("you_hit_for")
+                lines.append(f"  You:   {r['your_attack']} -> " + (f"HIT for {hit} damage" if hit is not None else "MISS"))
+            if "enemy_save" in r:
+                lines.append(f"  Its save: {r['enemy_save']}")
+            if "effect" in r:
+                lines.append(f"  {r['effect']}")
+            lines.extend(round_lines(r))
+        elif name == "recover_mana":
+            lines.append(f"{REPORT_MARK}Recover Mana: " + (r["error"] if "error" in r else
+                         f"{r['paid_bio_mass']} Bio-Mass -> +{r['mana_back']} Mana"))
+            if "error" not in r:
+                lines.extend(enemy_lines(r))
         elif name == "quest" and args.get("action", "") in ("accept", "turn_in"):
             lines.append(f"{REPORT_MARK}Quest {args.get('action')}: " + (
                 r["error"] if "error" in r else
@@ -1469,6 +1639,8 @@ def ask_model(url, model, messages, tools=True, only=None):
 ACTION_TOOLS = [(tool, re.compile(r"\s*(?:(?:ok|okay|now|then|and)[,\s]+)*(?:(?:i|let'?s)\s+(?:(?:will|want to|try to)\s+)?)?"
                                   r"(?:" + verbs + r")\b", re.I)) for tool, verbs in (
     ("rest", r"rest|sleep|go to sleep|take a (?:rest|nap)"),
+    ("cast", r"cast|web|glue|(?:use|shoot|fire|throw|launch)\s+(?:an?\s+|my\s+|the\s+)?"
+             r"(?:ice spike|web|magical weaving|selective viscosity)"),
     ("attack", r"attack|hit|strike|slam|fight"),
     ("absorb", r"absorb|devour"),
     ("move", r"(?:go|walk|head|travel|move|return)\s+(?:back\s+)?(?:to|into|toward|towards)"),
@@ -1604,6 +1776,7 @@ HELP = """Type what Halon does, in your own words. Commands:
 
 MANUAL_HELP = """Manual mode: you call the tools yourself, no model. Examples:
   look | move mossy_path | attack ant | absorb ant | evolve list | evolve efficient_digestion
+  cast ice_spike ant (or web, glue; needs a Magic Core) | recover_mana 3
   biomass_heal 3 (after evolving biomass_healing) | rest | skill_check hide average | saving_throw fortitude tough | roll_dice 1 20
   /sheet | /train hide | /feat toughness | /lore | /remember <text> | /quit"""
 
@@ -1638,7 +1811,8 @@ def manual_call(state, line):
     params = {"move": ["to"], "attack": ["target"], "absorb": ["target"], "evolve": ["name"],
               "roll_dice": ["count", "sides"], "skill_check": ["skill", "difficulty"],
               "saving_throw": ["save", "difficulty"], "pickup": ["item"], "drop": ["item"],
-              "use_item": ["item"], "biomass_heal": ["amount"], "quest": ["action", "quest"],
+              "use_item": ["item"], "biomass_heal": ["amount"], "recover_mana": ["amount"],
+              "cast": ["skill", "target"], "quest": ["action", "quest"],
               "shop": ["action", "item", "count"]}.get(name, [])
     if name in ("skill_check", "saving_throw"):          # last word(s) = difficulty
         words = rest.split()
@@ -1651,7 +1825,7 @@ def manual_call(state, line):
             cnt = w.pop() if len(w) > 2 and (w[-1].isdigit() or w[-1].lower() == "all") else "1"
             values = [w[0] if w else "list", " ".join(w[1:]), cnt]
         else:
-            values = rest.split() if name == "roll_dice" else (rest.split(" ", 1) if name == "quest" else [rest] if rest else [])
+            values = rest.split(" ", 1) if name == "cast" else rest.split() if name == "roll_dice" else (rest.split(" ", 1) if name == "quest" else [rest] if rest else [])
     return run_tool(state, name, dict(zip(params, values)))[1]
 
 
