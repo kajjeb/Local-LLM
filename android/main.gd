@@ -431,11 +431,13 @@ func _start_battle() -> void:
 	var flash := ColorRect.new()                 # the screen flashes into the fight
 	flash.color = Color(1, 1, 1, 0)
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE     # it lies over the buttons: let taps through
 	battle.add_child(flash)
 	var t := create_tween()
 	for i in 2:
 		t.tween_property(flash, "color:a", 1.0, 0.08)
 		t.tween_property(flash, "color:a", 0.0, 0.08)
+	t.tween_callback(flash.queue_free)
 	var r = await _ask("start") if link != "" else null
 	online = r is Dictionary
 	if not online:

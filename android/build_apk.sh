@@ -6,6 +6,10 @@
 # Needs: Godot 4.8 with its Android export templates, Java, apksigner, and in Godot's
 # editor settings the Android SDK path (with build-tools/*/apksigner) and a debug keystore.
 # ART is optional: without it the fight shows a pixel ant instead of the painting.
+#
+# Updating an installed app: raise version/code in export_presets.cfg and sign with the
+# same keystore as the installed APK (keep it out of this repository). Android then
+# installs over the old one and keeps the saved game link.
 set -e
 cd "$(dirname "$0")"
 GODOT="${GODOT:-godot}"
