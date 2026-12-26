@@ -179,6 +179,8 @@ def merge(state, zone):
     """Put a zone into the world (safe to repeat) with creature and ground state."""
     import rpg_paths
     w = state["world"]
+    import rpg_game                                           # it imports this module
+    rpg_game.crowd(zone["locations"])
     for key in ("locations", "items", "quests", "evolutions"):
         w[key].update(zone[key])
     rpg_paths.THEME_OF.update(zone["gift_themes"])

@@ -98,7 +98,7 @@ static func build(id: String, exits: Array, safe: bool) -> Dictionary:
 				if rows[at.y + dy][at.x + dx] == "T":
 					rows[at.y + dy][at.x + dx] = "."
 	return {"rows": rows.map(func(row): return "".join(PackedStringArray(row))),
-		"exits": out, "spots": spots, "stands": stands, "middle": middle}
+		"exits": out, "spots": spots, "clearings": rooms, "stands": stands, "middle": middle}
 
 
 static func _open(rows: Array, x: int, y: int, kind: String) -> void:

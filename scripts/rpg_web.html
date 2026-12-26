@@ -255,7 +255,9 @@ function render() {
 // ---- quick command buttons: they send the same text you could type. Built from what is here now.
 function quickButtons() {
   const L = S.look, man = S.manual, b = [];
-  const add = (group, label, say, tool) => b.push({group, label, text: man ? tool : say});
+  const add = (group, label, say, tool) => {   // one button for each name: three wolves are still "Attack Grey Wolf"
+    if (!b.some(x => x.group === group && x.label === label)) b.push({group, label, text: man ? tool : say});
+  };
   add("", "Look", "I look around.", "look");
   add("", "Inventory", "What am I carrying?", "inventory");
   add("", "Quests", "Which quests do I have?", "quest list");

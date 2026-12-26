@@ -35,9 +35,10 @@ class TestRespawn(unittest.TestCase):
         st = at("wolf_hollow")
         kill(st, "wolf")
         st["turn"] += 4
-        self.assertEqual(game.t_look(st)["creatures"], [])           # absorbed: nothing here yet
+        wolf = lambda: [c for c in game.t_look(st)["creatures"] if c["id"] == "wolf"]      # its packmates aside
+        self.assertEqual(wolf(), [])                                # absorbed: nothing here yet
         st["turn"] += 1                                             # 5 turns: the wolf is back
-        self.assertEqual([c["state"] for c in game.t_look(st)["creatures"]], ["alive"])
+        self.assertEqual([c["state"] for c in wolf()], ["alive"])
         self.assertEqual(st["enemies"]["wolf_hollow"]["wolf"]["hp"], 13)
         self.assertFalse(st["enemies"]["wolf_hollow"]["wolf"]["absorbed"])
 

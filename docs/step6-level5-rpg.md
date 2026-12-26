@@ -1044,6 +1044,10 @@ This is our rule, not the book's. The numbers are the `TOUGH_` settings in `scri
 
 **Check:** `py scripts/test_rpg_mana.py` and `py scripts/test_rpg_toughen.py` end with OK.
 
+## Step 26: more creatures, and rest brings them back
+
+Wherever an ordinary creature lives there are now two more of its kind than the world file lists (`crowd` in `rpg_game.py`); elites, bosses, players and packs are unchanged. Any of them counts for a quest. In the phone app each one has its own clearing, so you can walk around them. A rest in a safe place brings all the ordinary ones back at once; the turn timers still apply too. Test: `py scripts\\test_rpg_crowd.py`.
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.
