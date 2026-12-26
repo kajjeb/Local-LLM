@@ -975,6 +975,8 @@ def restore_fused_parents(state):
             seen += [int(m[1]) for line in state["log"] if (m := re.search(rf"evolved {k} \(rank (\d+)\)", line))]
             seen += [int(r) for r, q in evos[k].get("qualitative", {}).items()      # a name two share proves nothing
                      if q["name"] in held and names.count(q["name"]) == 1]
+            if k == "acid_spit":        # weakened and refunded (weaken_acid_spit): the old ranks don't come back
+                seen = [1]
             missing = max(seen) - evo_rank(p, k)
             if missing > 0:
                 p["evolutions"] += [k] * missing

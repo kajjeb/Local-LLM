@@ -44,6 +44,13 @@ class TestAcidSpit(unittest.TestCase):
         once = load(self.old_save(11))
         self.assertEqual(load(once)["player"], once["player"])
 
+    def test_fusion_does_not_bring_the_ranks_back(self):
+        st = self.old_save(11)
+        st["player"]["evolutions"].append("corrosive_digestion")     # fused from Acid Spit
+        once = load(st)
+        self.assertEqual(once["player"]["evolutions"].count("acid_spit"), 1)
+        self.assertEqual(load(once)["player"], once["player"])
+
     def test_save_without_acid_spit_only_gets_the_new_numbers(self):
         st = self.old_save(0)
         got = load(st)
