@@ -43,6 +43,14 @@ class Phone(unittest.TestCase):
         v = phone.act(self.state, "pickup")
         self.assertIn("ant_mandible", p["inventory"])
 
+    def test_allies_stay_names_for_the_app(self):
+        # the installed app loads each ally's picture by name; details go in "party"
+        self.state["player"]["allies"] = ["lisa"]
+        v = phone.act(self.state, "look")
+        self.assertEqual(v["allies"], ["Lisa"])
+        self.assertEqual([(a["id"], a["name"]) for a in v["party"]], [("lisa", "Lisa")])
+        self.assertGreater(v["party"][0]["max_hp"], 0)
+
     def test_death_sends_you_home(self):
         p = self.state["player"]
         phone.act(self.state, "move", to="mossy_path")
