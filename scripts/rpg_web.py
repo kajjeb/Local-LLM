@@ -129,6 +129,7 @@ def sheet(state):
         "styles": {k: v[0] for k, v in game.STYLES.items()},
         "map": rpg_map.places(state),                         # only places you know: no spoilers
         "quest_log": [{"id": k, "name": q["name"], "giver": q["giver"],
+                       "where": w["locations"][q["at"]]["name"],
                        "status": state["quests"][k]["status"],
                        "goals": game.quests.goals_text(state, k) if state["quests"][k]["status"] == "active" else [],
                        "ready": state["quests"][k]["status"] == "active" and game.quests.complete(state, k),

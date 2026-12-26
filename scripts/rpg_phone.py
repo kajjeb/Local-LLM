@@ -14,6 +14,11 @@ the game master uses, with the same dice. No model is called, so it is instant.
     POST /api/phone {"do": "recover_mana"}              2 Bio-Mass into Mana
     POST /api/phone {"do": "support", "skill": "living_armor", "to": "lisa", "foe": "ant"}
     POST /api/phone {"do": "rest"} / {"do": "pickup"}
+    POST /api/phone {"do": "accept", "skill": "lisa_test"}    take a quest from someone here
+    POST /api/phone {"do": "turn_in", "skill": "lisa_test"}   hand it in, once its goals are done
+
+Talking costs nothing and calls no model: what people say is written here (our own
+words), and a quest's text comes from the world file.
 """
 
 import rpg_game as game
@@ -22,6 +27,24 @@ import rpg_support as support
 import rpg_quests as quests
 
 ACTIONS = ("move", "attack", "cast", "support", "recover_mana", "absorb", "rest", "pickup")
+QUEST_ACTIONS = ("accept", "turn_in")
+
+# name -> (what they say, what they say once they fight beside you). Our own words.
+SAYS = {
+    "Lisa": ("A slime that thinks. I am watching you.", "Ready when you are."),
+    "Aeliana": ("Mana leaves traces, little one. Yours is loud.",),
+    "Gribbit": ("Welcome, welcome! What fine things you must be carrying.",),
+    "Theodas": ("Pass or no pass. That is the whole job.",),
+    "Intervar": ("Glands and venom I buy. Stories I do not.",),
+    "Edgar": ("Stones! The best stones in the bazaar, friend!",),
+    "Kora": ("Leather. Oak. Don't drip on either.",),
+    "Yrneha": ("And what do you think you are?",),
+    "Pip": ("I am no abomination. Watch me.", "Say when."),
+    "Elle": ("I'm painting. Do you like the yellow one?", "I'll patch you up."),
+    "Skye": ("I can smell your mana from here.",),
+    "Dan and Sam": ("Most guilds shut the door on us.", "We're with you. Both of us."),
+    "Garius": ("We sealed the northern rift, you know.",),
+}
 
 
 def creature(state, foe):
@@ -31,6 +54,47 @@ def creature(state, foe):
         if e["id"] == foe:
             return e, state["enemies"][place][foe]
     return None
+
+
+def people(state):
+    """Who is standing here, what they say, and the quests they have for you. Someone who
+    already follows you is only listed while they have a quest to give or take back."""
+    w, p = state["world"], state["player"]
+    party = [w["allies"][a]["name"] for a in p.get("allies", [])]
+    here = quests.here(state)
+    out = []
+    for entry in w["locations"][p["location"]].get("npcs", []):
+        name = entry.split(" (")[0]
+        theirs = [{"id": q["id"], "name": q["name"], "state": "offer", "text": q["ask"], "goals": q["goals"]}
+                  for q in here["offered_here"] if q["giver"] == name]
+        theirs += [{"id": q["id"], "name": q["name"], "state": "ready" if q["ready_to_turn_in"] else "active",
+                    "text": w["quests"][q["id"]]["text"], "goals": q["goals"]}
+                   for q in here["active"] if q["giver"] == name and quests.giver_here(state, w["quests"][q["id"]])]
+        theirs.sort(key=lambda q: ("ready", "offer", "active").index(q["state"]))
+        if name in party and not theirs:
+            continue
+        says = SAYS.get(name, ("The road past here is wild." if "warden" in entry else "...",))
+        out.append({"name": name, "says": says[1] if name in party and len(says) > 1 else says[0], "quests": theirs})
+    return out
+
+
+def quest_lines(r):
+    """What accepting or handing in a quest gave you."""
+    if "error" in r:
+        return [r["error"]]
+    if "accepted" in r:
+        return [f"Quest accepted: {r['accepted']}"] + r["goals"]
+    lines = [f"Quest done: {r['quest_done']}"]
+    lines += [f"{label}: {r[k]}" for k, label in
+              (("ally_joined", "Joined you"), ("xp_gained", "XP"), ("biomass_gained", "Bio-Mass"),
+               ("coins_gained", "Coins"), ("new_evolution", "New evolution"), ("free_rank", "Free rank"),
+               ("new_trait", "New trait"), ("ally_learned", "Ally skill"), ("new_land", "New land")) if k in r]
+    if "items_received" in r:
+        lines.append("Received: " + ", ".join(r["items_received"]))
+    lines += [r[k] for k in ("core_upgrade",) if k in r]
+    if "level_up" in r:
+        lines.append(f"LEVEL UP to {r['level_up']}!")
+    return lines
 
 
 def view(state, lines, foe="", died=False):
@@ -56,6 +120,7 @@ def view(state, lines, foe="", died=False):
                     "level": p["level"], "xp": p["xp"], "biomass": p["biomass"],
                     "mana": mana.mana(p), "max_mana": mana.max_mana(p)},
            "skills": mana.listing(p),
+           "people": people(state),
            "party": [{"id": a, "name": w["allies"][a]["name"], "hp": support.hp(p, a), "max_hp": support.max_hp(p, a),
                        "support": sorted(support.held(p, a))} for a in p.get("allies", [])],
            "powers": [{"id": k, "name": support.POWERS[k][0], "bio": support.POWERS[k][1], "mana": support.POWERS[k][2]}
@@ -106,6 +171,9 @@ def act(state, do, foe="", to="", skill=""):
             return view(state, ["There is nothing there."])
         name = c[0]["name"]
         return view(state, [f"{name} blocks the way!" if c[1]["hp"] > 0 else f"The {name} is down."], foe)
+    if do in QUEST_ACTIONS:                        # talking: no turn passes
+        _, result = game.run_tool(state, "quest", {"action": do, "quest": skill})
+        return view(state, quest_lines(result))
     if do not in ACTIONS:
         return view(state, [] if do == "look" else ["Halon can't do that."])
     state["turn"] += 1

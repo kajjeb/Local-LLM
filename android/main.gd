@@ -10,7 +10,7 @@ extends Node2D
 const Sheet := preload("res://sheet.gd")
 const TILE := 24                # one map tile, in art pixels
 const ZOOM := 1.0               # about this many screen points per art pixel
-const SPEED := 90.0             # walking speed, art pixels per second
+const SPEED := 110.0             # walking speed, art pixels per second
 const LINK_FILE := "user://link.txt"
 const GAME_FILE := "user://game.txt"    # which saved game this phone plays
 
@@ -31,15 +31,7 @@ const MAP := [
 ]
 const START := Vector2(7.5, 5.5)    # practice map, in tiles
 const ANT := Vector2(23.5, 6.5)
-const W := 36                       # a real place, in tiles
-const H := 18
-const CENTER := Vector2i(17, 8)
-# where the exits of a place can be, per side: the first tile of a two-tile gap
-const GAPS := {
-	"left": [Vector2i(0, 8), Vector2i(0, 3)], "right": [Vector2i(35, 8), Vector2i(35, 3)],
-	"top": [Vector2i(22, 0), Vector2i(12, 0)], "bottom": [Vector2i(16, 17), Vector2i(26, 17)]}
-const SPOTS := [Vector2i(26, 5), Vector2i(26, 13), Vector2i(10, 4), Vector2i(10, 13), Vector2i(22, 14),
-	Vector2i(17, 3), Vector2i(31, 10), Vector2i(4, 10), Vector2i(21, 3), Vector2i(31, 14)]
+const Terrain := preload("res://terrain.gd")
 const ALIASES := {"goblin-tracker": "goblin-scout", "sovereign-of-the-corrupted-web": "corrupted-web-sovereign"}
 
 var hero_pos := START * TILE
@@ -66,6 +58,10 @@ var gfx := {}                   # the scenery and slime pictures by name
 var grounds := {}               # painted ground per map, so coming back is quick
 var beast_small: Texture2D
 var rest_button: Button
+var talk_button: Button
+var talk_box: PanelContainer       # the talk window, while it is open
+var folk: Array = []               # people on this map: {who, node}
+var company: Array = []            # followers with a quest to give or take back here
 var menu_button: Button
 var link_button: Button
 var sheet_screen: CanvasLayer
@@ -124,7 +120,7 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	# back from another app: the browser game may have moved Halon
-	if what == NOTIFICATION_APPLICATION_RESUMED and real and mode == "map" and not busy and not games_box.visible and not sheet_screen.visible:
+	if what == NOTIFICATION_APPLICATION_RESUMED and real and mode == "map" and not busy and not games_box.visible and not sheet_screen.visible and not talk_box:
 		_connect_server()
 
 
@@ -227,12 +223,15 @@ func _clear_world() -> void:
 	pond = null
 	friends = []
 	trail = []
+	folk = []
+	company = []
 
 
 ## Grass with the paths worn into it, their edges a little ragged.
 func _ground_texture(key: String) -> Texture2D:
-	if grounds.has(key):
-		return grounds[key]
+	var made_for := key + str("".join(PackedStringArray(grid)).hash())    # a new road changes the land
+	if grounds.has(made_for):
+		return grounds[made_for]
 	var cols: int = grid[0].length()
 	var rows_n := grid.size()
 	var mask := Image.create(cols, rows_n, false, Image.FORMAT_L8)
@@ -266,8 +265,19 @@ func _ground_texture(key: String) -> Texture2D:
 				var edge := y > 1 and inside[i - width * 2] == 0
 				for c in 3:
 					out[i * 4 + c] = int(brown[i * 4 + c] * (0.6 if edge else 1.0))
+	var forest := Image.create(cols, rows_n, false, Image.FORMAT_L8)
+	for y in rows_n:
+		for x in cols:
+			forest.set_pixel(x, y, Color.WHITE if grid[y][x] == "T" else Color.BLACK)
+	forest.resize(width, height, Image.INTERPOLATE_BILINEAR)
+	var shade := forest.get_data()
+	for i in width * height:
+		if shade[i] > 20:
+			var keep := 1.0 - 0.42 * shade[i] / 255.0
+			for c in 3:
+				out[i * 4 + c] = int(out[i * 4 + c] * keep)
 	var made := ImageTexture.create_from_image(Image.create_from_data(width, height, false, Image.FORMAT_RGBA8, out))
-	grounds[key] = made
+	grounds[made_for] = made
 	return made
 
 
@@ -315,9 +325,13 @@ func _draw_grid(key: String) -> void:
 				elif x % 2 == 1:
 					_thing(_pic("bush%d" % rng.randi_range(0, 2)), feet + Vector2(0, 8))
 			elif c == "T":
-				var roll := rng.randf()
-				var name := "bush%d" % rng.randi_range(0, 2) if roll < 0.6 else ("rock%d" % rng.randi_range(0, 2) if roll < 0.9 else "mushroom")
-				_thing(_pic(name), feet + Vector2(rng.randi_range(-3, 3), rng.randi_range(-4, 0)))
+				# a tree where its crown covers only forest, bushes along the edge
+				var deep: bool = y > 2 and grid[y - 1][x] == "T" and grid[y - 2][x] == "T" and grid[y - 3][x] == "T" \
+					and grid[y - 1][x - 1] == "T" and grid[y - 1][x + 1] == "T"
+				if deep and y % 2 == 0 and (x + y / 2) % 2 == 0:
+					_thing(_pic("tree%d" % rng.randi_range(0, 2)), feet + Vector2(rng.randi_range(-6, 6), rng.randi_range(-3, 3)))
+				elif _open_near(x, y) or not deep:
+					_thing(_pic("bush%d" % rng.randi_range(0, 2)), feet + Vector2(rng.randi_range(-3, 3), rng.randi_range(-4, 1)))
 			elif c == "." and rng.randf() < 0.03:
 				_flat(_pic("flowers%d" % rng.randi_range(0, 2)), feet - Vector2(11, 18), -1)
 	if not water.is_empty():
@@ -325,6 +339,14 @@ func _draw_grid(key: String) -> void:
 		for w in water:
 			sum += Vector2(w) + Vector2(0.5, 0.5)
 		pond = _flat(_pic("pond0"), sum / water.size() * TILE - Vector2(65, 41), -1)
+
+
+func _open_near(x: int, y: int) -> bool:
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			if y + dy >= 0 and y + dy < grid.size() and grid[y + dy][x + dx] != "T":
+				return true
+	return false
 
 
 func _path_near(x: int, y: int) -> bool:
@@ -366,6 +388,8 @@ func _show_practice(message: String) -> void:
 	_add_hero(START * TILE)
 	rest_button.visible = false
 	pick_button.visible = false
+	talk_button.visible = false
+	_close_talk()
 	_say(message)
 
 
@@ -382,39 +406,6 @@ func _connect_server() -> void:
 			_say(str(r) + "\nPractice map for now.")
 
 
-func _set_cell(rows: Array, c: Vector2i, kind: String) -> void:
-	if c.x >= 0 and c.y >= 0 and c.x < W and c.y < H:
-		rows[c.y][c.x] = kind
-
-
-func _path(rows: Array, from: Vector2i, to: Vector2i) -> void:
-	# two tiles wide: along the row first, then along the column
-	var p := from
-	while true:
-		for off in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-			var c: Vector2i = p + off
-			if c.x > 0 and c.y > 0 and c.x < W - 1 and c.y < H - 1:
-				_set_cell(rows, c, ",")
-		if p.x != to.x:
-			p.x += signi(to.x - p.x)
-		elif p.y != to.y:
-			p.y += signi(to.y - p.y)
-		else:
-			break
-
-
-func _side(dx: int, dy: int) -> Array:
-	var order := []
-	if absi(dx) >= absi(dy):
-		order = ["right" if dx > 0 else "left", "bottom" if dy > 0 else "top"]
-	else:
-		order = ["bottom" if dy > 0 else "top", "right" if dx > 0 else "left"]
-	for s in ["right", "left", "top", "bottom"]:
-		if not s in order:
-			order.append(s)
-	return order
-
-
 ## Draw a place from what the server says is there. The same place always looks the same.
 func _show_place(r: Dictionary, came_from: String) -> void:
 	data = r
@@ -425,57 +416,29 @@ func _show_place(r: Dictionary, came_from: String) -> void:
 	place_id = id
 	_clear_world()
 
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(id)
-	var rows := []
-	for y in H:
-		var row := []
-		for x in W:
-			var border := x == 0 or y == 0 or x == W - 1 or y == H - 1
-			var roll := rng.randf()
-			row.append("T" if border or roll < 0.14 else ("f" if roll > 0.96 else "."))
-		rows.append(row)
-	if r["place"]["safe"]:
-		for y in range(2, 5):
-			for x in range(3, 8):
-				if Vector2(x - 5, (y - 3) * 2.0).length() < 2.8:
-					rows[y][x] = "o"
+	var land: Dictionary = Terrain.build(id, r["exits"], r["place"]["safe"])
+	grid = land["rows"]
+	var entry := Vector2(land["middle"]) + Vector2(0.5, 1.0)          # in tiles
+	var exit_list: Array = land["exits"]
+	for e in exit_list:
+		if e["id"] == came_from:
+			var along := Vector2(0, 1) if e["side"] in ["left", "right"] else Vector2(1, 0)
+			entry = Vector2(e["cells"][0]) + along + Vector2(0.0 if along.x else 0.5, 0.0 if along.y else 0.5) + Vector2(e["inward"]) * 2.0
 
+	# each creature has its own clearing, the same every time you come
+	var spots: Array = land["spots"].filter(func(p): return Vector2(p).distance_to(entry) > 7.0)
 	var taken := {}
-	var exit_list := []
-	var entry := Vector2(CENTER) + Vector2(1, 1)          # in tiles
-	for e in r["exits"]:
-		for side in _side(int(e["dx"]), int(e["dy"])):
-			var free: Array = GAPS[side].filter(func(g): return not taken.has(g))
-			if free.is_empty():
-				continue
-			var g: Vector2i = free[0]
-			taken[g] = true
-			var along := Vector2i(0, 1) if side in ["left", "right"] else Vector2i(1, 0)
-			var inward: Vector2i = {"left": Vector2i(1, 0), "right": Vector2i(-1, 0),
-				"top": Vector2i(0, 1), "bottom": Vector2i(0, -1)}[side]
-			var corner := g + inward
-			if side == "right":
-				corner.x -= 1
-			if side == "bottom":
-				corner.y -= 1
-			_path(rows, CENTER, corner)
-			for c in [g, g + along]:
-				_set_cell(rows, c, ",")
-				_set_cell(rows, c + inward, ",")
-			exit_list.append({"id": e["id"], "name": e["name"], "cells": [g, g + along], "inward": inward, "side": side})
-			if e["id"] == came_from:
-				entry = Vector2(g) + Vector2(along) + Vector2(0.0 if along.x else 0.5, 0.0 if along.y else 0.5) + Vector2(inward) * 2.0
-			break
-
-	var spots := SPOTS.filter(func(s): return Vector2(s).distance_to(entry) > 4.0)
 	var homes := []
-	for i in r["creatures"].size():
-		var s: Vector2i = spots[i % spots.size()]
-		_path(rows, CENTER, s)
-		homes.append(s)
-
-	grid = rows.map(func(row): return "".join(PackedStringArray(row)))
+	for c in r["creatures"]:
+		var k: int = absi(hash(id + str(c["id"]))) % spots.size()
+		while taken.has(k) and taken.size() < spots.size():
+			k = (k + 1) % spots.size()
+		taken[k] = true
+		homes.append(spots[k])
+	var everyone: Array = r.get("people", [])
+	var allies: Array = r.get("allies", [])          # already walking behind you: no second copy
+	var people := everyone.filter(func(p): return not p["name"] in allies)
+	var stands: Array = land["stands"].slice(0, people.size())
 	_draw_grid(id)
 	var dark := ["floor", "cave", "chamber", "hall", "temple", "root", "rot_", "crevice", "depths", "web_"]
 	world.modulate = Color(0.68, 0.68, 0.85) if dark.any(func(d): return d in id) else Color.WHITE
@@ -486,18 +449,22 @@ func _show_place(r: Dictionary, came_from: String) -> void:
 		var at: Vector2 = (Vector2(e["cells"][0]) + Vector2(e["cells"][1]) + Vector2.ONE) * 0.5 * TILE
 		at += Vector2(e["inward"]) * TILE * 1.2
 		var width := label.get_minimum_size().x / zoom
-		label.position = Vector2(clampf(at.x - width / 2.0, 4, W * TILE - width - 4), clampf(at.y - 6, 4, H * TILE - 14))
+		label.position = Vector2(clampf(at.x - width / 2.0, 4, grid[0].length() * TILE - width - 4), clampf(at.y - 6, 4, grid.size() * TILE - 14))
 
 	for i in r["creatures"].size():
 		var c: Dictionary = r["creatures"][i]
 		foes.append(_add_foe(c, (Vector2(homes[i]) + Vector2(0.5, 0.9)) * TILE))
 
+	for i in stands.size():
+		folk.append(_add_person(people[i], (Vector2(stands[i]) + Vector2(0.5, 0.9)) * TILE))
+
 	var at: Vector2 = entry * TILE
-	if keep and came_from == "":
+	if keep and came_from == "" and _walkable(stood):
 		at = stood
 	_set_mood(r["hero"])
 	_add_hero(at)
 	_add_friends(r.get("allies", []))
+	company = everyone.filter(func(p): return p["name"] in allies)
 	rest_button.visible = r["place"]["safe"]
 	menu_button.visible = true
 	link_button.visible = false
@@ -553,6 +520,136 @@ func _add_foe(c: Dictionary, at: Vector2) -> Dictionary:
 		"reach": clampf(wide * 0.4, 22.0, 34.0)}
 
 
+## Someone to talk to. "!" = a quest for you, "?" = one you can hand in.
+func _add_person(who: Dictionary, at: Vector2) -> Dictionary:
+	var node := Node2D.new()
+	node.position = at
+	world.add_child(node)
+	var shade := Sprite2D.new()
+	shade.texture = _shadow_texture()
+	shade.scale = Vector2(0.6, 0.6)
+	var s := Sprite2D.new()
+	_stand(s, _sprite_for(_person_art(who["name"])))
+	node.add_child(shade)
+	node.add_child(s)
+	var states: Array = who["quests"].map(func(q): return q["state"])
+	var mark := " ?" if "ready" in states else " !" if "offer" in states else ""
+	var label := _label(str(who["name"]) + mark, 11)
+	label.add_theme_color_override("font_color", Color("ffd479") if mark else Color.WHITE)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 5)
+	label.scale = Vector2.ONE / zoom
+	node.add_child(label)
+	label.position = Vector2(-label.get_minimum_size().x / 2.0 / zoom, 3)
+	return {"who": who, "node": node}
+
+
+func _person_art(who: String) -> String:
+	if who == "Gribbit":
+		return "Kroak Warrior"
+	var slug := who.to_lower().replace(" ", "-")
+	return who if ResourceLoader.exists("res://art/sprites/%s.png" % slug) else "warden"
+
+
+## The person Halon is standing next to, or an empty dictionary.
+func _near_person() -> Dictionary:
+	for f in folk:
+		if hero_pos.distance_to(f["node"].position) < 34.0:
+			return f["who"]
+	return {} if company.is_empty() else company[0]
+
+
+# ---------------------------------------------------------------- talking and quests
+
+func _open_talk(who: Dictionary = {}) -> void:
+	if who.is_empty():
+		who = _near_person()
+	if who.is_empty() or busy:
+		return
+	held.clear()
+	_talk_page(who, 0)
+
+
+## One quest of theirs at a time, in a window like the old console games'.
+func _talk_page(who: Dictionary, at: int) -> void:
+	var list: Array = who["quests"]
+	var text := '"%s"' % who["says"]
+	var choices := []
+	if not list.is_empty():
+		var q: Dictionary = list[at % list.size()]
+		var goals := "\n".join(PackedStringArray(q["goals"]))
+		match q["state"]:
+			"offer":
+				text += "\n\n%s\n%s\n%s" % [q["name"], q["text"], goals]
+				choices.append(["Accept", _quest.bind(who, "accept", q["id"])])
+			"ready":
+				text += "\n\n%s: done!\n%s" % [q["name"], goals]
+				choices.append(["Hand in", _quest.bind(who, "turn_in", q["id"])])
+			_:
+				text += "\n\n%s: not done yet\n%s" % [q["name"], goals]
+		if list.size() > 1:
+			choices.append(["Next", _talk_page.bind(who, at + 1)])
+	choices.append(["Bye", _close_talk])
+	_show_talk(who["name"], text, choices)
+
+
+func _quest(who: Dictionary, what: String, id: String) -> void:
+	if busy:
+		return
+	busy = true
+	var r = await _ask(what, {"skill": id})
+	busy = false
+	if not r is Dictionary:
+		_show_talk(who["name"], str(r), [["OK", _close_talk]])
+		return
+	_show_place(r, "")                    # they may follow you now
+	_show_talk(who["name"], "\n".join(PackedStringArray(r["lines"])), [["OK", _close_talk]])
+
+
+func _show_talk(who: String, text: String, choices: Array) -> void:
+	_close_talk()
+	talk_box = _panel()
+	talk_box.name = "talk"
+	menu_layer.get_child(0).add_child(talk_box)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(520, 0)
+	talk_box.add_child(column)
+	var title := _label(who, 15)
+	title.add_theme_color_override("font_color", Color("ffd479"))
+	column.add_child(title)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(520, 138)
+	column.add_child(scroll)
+	var words := _label(text, 13)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.mouse_filter = Control.MOUSE_FILTER_PASS
+	scroll.add_child(words)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	column.add_child(row)
+	for c in choices:
+		row.add_child(_button(c[0], c[1]))
+	talk_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 8)
+	talk_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	talk_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_show_walking(false)
+
+
+func _close_talk() -> void:
+	if talk_box:
+		talk_box.queue_free()
+		talk_box = null
+		_show_walking(true)
+
+
+## The d-pad and the buttons under the talk window make way for it.
+func _show_walking(on: bool) -> void:
+	pad.visible = on
+	rest_button.get_parent().visible = on
+
+
 func _shadow_texture() -> Texture2D:
 	if not gfx.has("shadow"):
 		var img := Image.create(40, 12, false, Image.FORMAT_RGBA8)
@@ -567,7 +664,7 @@ func _shadow_texture() -> Texture2D:
 ## The allies at your side walk behind Halon. (An older server does not name them.)
 func _add_friends(names: Array) -> void:
 	for i in names.size():
-		var path := "res://art/sprites/%s.png" % String(names[i]).to_lower()
+		var path := "res://art/sprites/%s.png" % String(names[i]).to_lower().replace(" ", "-")
 		if not ResourceLoader.exists(path):
 			continue
 		var s := _thing(load(path), hero_pos + Vector2(-34.0 * (i + 1), -3.0))
@@ -644,7 +741,12 @@ func _process(delta: float) -> void:
 		if not acting:
 			_stand(hero, _slime(("idle%d" if last_status in ["won", "absorbed"] else "fierce%d") % (breathe % 2)))
 		return
-	if link_box.visible or games_box.visible or sheet_screen.visible or busy:
+	var beside := _near_person()
+	talk_button.visible = not beside.is_empty()
+	if not beside.is_empty():
+		var states: Array = beside["quests"].map(func(q): return q["state"])
+		talk_button.text = str(beside["name"]) + (" ?" if "ready" in states else " !" if "offer" in states else "")
+	if link_box.visible or games_box.visible or sheet_screen.visible or busy or talk_box:
 		return
 	var d := _direction()
 	if d.length() > 0.1:
@@ -786,6 +888,9 @@ func _build_map_ui() -> void:
 	root.add_child(actions)
 	rest_button = _button("Rest", _map_action.bind("rest"))
 	pick_button = _button("Pick up", _map_action.bind("pickup"))
+	talk_button = _button("Talk", _open_talk)
+	talk_button.visible = false
+	actions.add_child(talk_button)
 	actions.add_child(rest_button)
 	actions.add_child(pick_button)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 12)
@@ -879,6 +984,7 @@ func _build_map_ui() -> void:
 
 func _open_sheet() -> void:
 	held.clear()
+	_close_talk()
 	games_box.visible = false
 	link_box.visible = false
 	sheet_screen.open()
@@ -954,6 +1060,7 @@ func _open_games(answer = null) -> void:
 func _choose_game(id: String, chosen_name: String) -> void:
 	if busy:
 		return
+	_close_talk()
 	var before := [game_id, game_name]
 	game_id = id
 	game_name = chosen_name
@@ -1013,7 +1120,7 @@ func _pad_direction(pos: Vector2) -> Vector2:
 
 
 func _input(event: InputEvent) -> void:
-	if mode != "map" or link_box.visible or games_box.visible or sheet_screen.visible:
+	if mode != "map" or link_box.visible or games_box.visible or sheet_screen.visible or talk_box:
 		held.clear()
 		return
 	if event is InputEventScreenTouch:
@@ -1056,7 +1163,7 @@ func _start_battle(id: String) -> void:
 	var at: Vector2 = foe["node"].position
 	var side := -1.0 if hero_pos.x <= at.x else 1.0
 	var room: float = foe["sprite"].texture.get_width() / 2.0 + 30.0
-	if at.x + side * room < 20 or at.x + side * room > camera.limit_right - 20:
+	if not _walkable(at + Vector2(side * room, 4)):       # not into the trees
 		side = -side
 	fight_spot = at + Vector2(side * room, 4)
 	hero.flip_h = side > 0

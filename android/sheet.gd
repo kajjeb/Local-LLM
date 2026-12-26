@@ -4,7 +4,7 @@ extends CanvasLayer
 ## /api/state and spends through the browser page's own routes, so the server does
 ## all the rules. Anything that spends or can't be undone asks twice.
 
-const PAGES := ["Status", "Tech", "Evolve", "Items"]
+const PAGES := ["Status", "Tech", "Evolve", "Items", "Quests"]
 
 var app                         # main.gd: windows, buttons and the server
 var sheet := {}                 # the last /api/state
@@ -65,6 +65,8 @@ func _ready() -> void:
 		var b: Button = app._button(name, _command.bind(name))
 		b.flat = true
 		b.custom_minimum_size = Vector2(118, 30)
+		for state in ["normal", "hover", "pressed"]:     # no frame of their own: the window is it
+			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		commands[name] = b
 		column.add_child(b)
@@ -223,6 +225,8 @@ func _draw() -> void:
 			_evolutions()
 		"Items":
 			_items()
+		"Quests":
+			_quests()
 
 
 ## Is there a choice waiting behind this command?
@@ -233,6 +237,8 @@ func _waiting(name: String) -> bool:
 		return int(sheet["player"].get("ability_points", 0)) > 0 or sheet["class_steps"].any(func(s): return s["available"] and not s["taken"])
 	if name == "Evolve":
 		return not sheet["offers"].is_empty() or sheet["fusions"].any(func(f): return f["ready"])
+	if name == "Quests":
+		return sheet.get("quest_log", []).any(func(q): return q["ready"])
 	return false
 
 
@@ -408,6 +414,24 @@ func _evolution(e: Dictionary, bio: int) -> void:
 		text += "\n  Rank %s trait: %s%s" % [r, e["qualitative"][r], " (have it)" if rank >= int(r) else ""]
 	_choice(text, "Buy %d" % int(e["cost"]), "evolve " + e["id"], "/api/evolve", {"evolution": e["id"]},
 		bio >= int(e["cost"]))
+
+
+func _quests() -> void:
+	var log: Array = sheet.get("quest_log", [])
+	var active := log.filter(func(q): return q["status"] == "active")
+	_head("On the go")
+	if active.is_empty():
+		_text("Nothing. Look for people with a ! over their head.")
+	for q in active:
+		_text("%s%s" % [q["name"], "  -  ready to hand in" if q["ready"] else ""], 15,
+			Color("ffd479") if q["ready"] else Color.WHITE)
+		_text("For %s, at %s\n%s" % [q["giver"], q.get("where", "?"), "\n".join(PackedStringArray(q["goals"]))], 12,
+			Color("c8cce8"))
+	var done := log.filter(func(q): return q["status"] == "done")
+	if not done.is_empty():
+		_head("Done")
+		for q in done:
+			_text(q["name"], 12, Color("9aa0c8"))
 
 
 func _items() -> void:

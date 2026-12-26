@@ -46,6 +46,13 @@ PEOPLE = {
     "isabella": ("d8252c", "8e1220", "ece4d8", "bfae9c", "e09a30", "long", ("dress",)),
     "skye": ("d8d0f4", "a89ccc", "6fd0e0", "7a5ab8", "50b8d8", "long", ("trousers",)),
     "yrneha": ("ecd49a", "c0a064", "3f6a40", "27452c", "b08840", "long", ("elf", "crown", "staff", "dress")),
+    "theodas": ("e8e8f0", "b8b8c8", "8a8f9a", "5a5f6a", "4a6a8a", "long", ("elf", "staff", "trousers")),
+    "intervar": ("6a3a2a", "4a2418", "7a4a8a", "4e2e5a", "3a8a5a", "bob", ("dress",)),
+    "edgar": ("8a8a90", "5c5c64", "b07a3a", "7a5228", "c08a30", "short", ("vest", "trousers")),
+    "kora": ("d8862c", "9a5a18", "5a3a2a", "3a241a", "d0a030", "bob", ("vest", "trousers")),
+    "garius": ("2a2a30", "16161c", "8a2a2a", "5a1616", "302830", "short", ("trousers",)),
+    "warden": ("7a6a50", "4e4434", "4a6a4a", "2e442e", "3a2a20", "short", ("vest", "trousers")),
+    "dan-and-sam": ("3a3a4a", "22222e", "46306a", "2a1c44", "70e0a0", "short", ("trousers",)),
 }
 
 
