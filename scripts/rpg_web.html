@@ -245,6 +245,7 @@ function quickButtons() {
   if (L.shop) { add("Shop", "Shop list", "I look at what the shop sells.", "shop list");
     L.shop.buys.forEach(x => add("Shop", "Sell " + x.name + " (" + x.price + ")", "I sell my " + x.name + " to the shop.", "shop sell " + x.name + " all")); }
   L.items_here.forEach(i => add("Items", "Pick up " + i, "I pick up the " + i + ".", "pickup " + i));
+  S.inventory.items.filter(i => i.name.endsWith("Mana Stone")).forEach(i => add("Items", "Absorb " + i.name, "I absorb the " + i.name + ".", "absorb " + i.name));
   Object.entries(L.exits).forEach(([id, name]) => add("Go", name, "I go to " + name + ".", "move " + id));
   L.quests.offered_here.forEach(q => add("Quests", "Accept: " + q.name, "I accept the quest " + q.name + ".", "quest accept " + q.id));
   L.quests.active.filter(q => q.ready_to_turn_in).forEach(q => add("Quests", "Turn in: " + q.name, "I report back about " + q.name + ".", "quest turn_in " + q.id));

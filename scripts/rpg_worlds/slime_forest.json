@@ -1556,7 +1556,7 @@
           },
           "loot": [
             "serpent_gland",
-            "mana_stone"
+            "serpent_mana_stone"
           ],
           "level": 5,
           "respawn_turns": 20,
@@ -1790,7 +1790,7 @@
             "obsidian_scales"
           ],
           "loot": [
-            "mana_stone"
+            "kobold_mana_stone"
           ],
           "rarity": "rare"
         },
@@ -1986,7 +1986,7 @@
           "kind": "elite_glass_beetle",
           "loot": [
             "beetle_shell",
-            "mana_stone"
+            "beetle_mana_stone"
           ],
           "level": 8,
           "respawn_turns": 20,
@@ -2151,7 +2151,7 @@
           "xp": 15000,
           "kind": "sovereign",
           "loot": [
-            "mana_stone",
+            "sovereign_mana_stone",
             "spider_fang"
           ],
           "level": 13,
@@ -2625,12 +2625,56 @@
       "name": "Goblin Mana Stone",
       "weight": 0.5,
       "text": "A small cloudy stone from a goblin's chest. Faintly warm. Aeliana wants one.",
+      "use": {
+        "biomass": 6,
+        "evolution": "hemolymphatic_tissue"
+      },
       "value": 150
+    },
+    "serpent_mana_stone": {
+      "name": "Serpent Mana Stone",
+      "weight": 0.5,
+      "text": "A dark green stone from the elite serpent. It stings to hold. Absorb it for Bio-Mass and its evolution.",
+      "use": {
+        "biomass": 12,
+        "evolution": "acid_spit"
+      },
+      "value": 200
+    },
+    "beetle_mana_stone": {
+      "name": "Beetle Mana Stone",
+      "weight": 0.5,
+      "text": "A glassy, hard stone from the elite glass beetle. Absorb it for Bio-Mass and its evolution.",
+      "use": {
+        "biomass": 12,
+        "evolution": "hardened_membrane"
+      },
+      "value": 200
+    },
+    "kobold_mana_stone": {
+      "name": "Kobold Mana Stone",
+      "weight": 0.5,
+      "text": "A crimson stone from the elite kobold. Absorb it for Bio-Mass and its evolution.",
+      "use": {
+        "biomass": 12,
+        "evolution": "mark_of_rupture"
+      },
+      "value": 200
+    },
+    "sovereign_mana_stone": {
+      "name": "Sovereign Mana Stone",
+      "weight": 0.5,
+      "text": "A stone from the Web Sovereign, bright under the corruption. Absorb it for Bio-Mass and its evolution.",
+      "use": {
+        "biomass": 24,
+        "evolution": "sacred_light_core"
+      },
+      "value": 200
     },
     "mana_stone": {
       "name": "Mana Stone",
       "weight": 0.5,
-      "text": "A clear stone full of mana. Eat it for a burst of Bio-Mass (the first one also starts a Magic Core).",
+      "text": "A clear stone full of mana. Absorb it for a burst of Bio-Mass and your Magic Core.",
       "use": {
         "biomass": 12,
         "evolution": "magic_core"

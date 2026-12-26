@@ -91,7 +91,7 @@ class TestPreyGivesEvolutions(unittest.TestCase):
         self.assertIn("Magic Core", r["new_evolution"])
         r2 = game.t_use_item(st, "mana stone")
         self.assertNotIn("new_evolution", r2)
-        self.assertEqual(st["player"]["evolutions"].count("magic_core"), 1)
+        self.assertEqual(st["player"]["evolutions"].count("magic_core"), 2)     # a later stone: a free rank
 
     def test_the_wolf_the_rabbit_and_the_queen_give_theirs(self):
         for place, eid, evo in (("wolf_hollow", "wolf", "pack_instinct"),

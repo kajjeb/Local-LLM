@@ -643,7 +643,7 @@ The Map tab only shows places you have seen or can reach from where you stand (n
 - **Allies.** When Lisa joins (reward of "Lisa's Test") she **strikes once after each of your blows** while the creature still lives: d20 + 3 + half your level against its AC, 1d6 + 1 + a third of your level. The dice report shows her line. She grows with you and is never hurt (it's a VR game). The checker knows her damage numbers.
 - **Locked places.** A place can need a level, a finished quest, an ally or a carried item. The game says why the door is shut; the model can't open it.
 - **Several creatures with one name** (two Swamp Slugs, three Explosive Rabbits) now work: attacks pick one that is alive, absorb picks a defeated one.
-- **Mana Stone** (item): use it for 12 Bio-Mass. Some elites drop them; quests pay them.
+- **Mana Stone** (item): absorb it for Bio-Mass and an evolution (see Step 20). Some elites drop them; quests pay them.
 - **Old saves** keep your character and get the new places, quests and items automatically. For a clean try use `--new`.
 
 ### The quests
@@ -936,6 +936,28 @@ The sheet must never change. Also note if the **story** says you got something e
 - **Part A:** four `PASS`. Window 16384 tokens, game prompt 2020, 12864 left for past turns and the lorebook.
 - **Part B** (terminal game on a copy of the save): inventory, coins, level, XP, place and quests did not change, and the story never claimed they did.
 - **Bug found:** the Sentinel reward line got only repeated `<|channel>thought` markers back (about 34 s), and the game showed and saved them. The game now cuts these markers and asks again (`py scripts\\test_rpg_retry.py`).
+
+## Step 20: absorbing Mana Stones
+
+Type `I absorb the mana stone` (manual mode: `absorb mana stone`), or press the **Absorb** button that appears when you carry one. `use` does the same. If the stone is still on the ground, pick it up first.
+
+The book's rule is that a Mana Stone always gives an evolution (ch 213). Every stone gives Bio-Mass, and:
+
+| Stone | From | Bio-Mass | Evolution |
+|---|---|---|---|
+| Mana Stone | quests, the shop, frontier zones made before this step | 12 (old frontier stones: by zone level) | Magic Core |
+| Goblin Mana Stone | Goblin Tracker | 6 | Hemolymphatic Tissue |
+| Serpent Mana Stone | elite serpent | 12 | Acid Spit |
+| Beetle Mana Stone | elite glass beetle | 12 | Hardened Membrane |
+| Kobold Mana Stone | elite kobold | 12 | Mark of Rupture |
+| Sovereign Mana Stone | Web Sovereign | 24 | Sacred Light Core |
+| Frontier stones | new frontier zones | by zone level | the zone elite's evolution |
+
+If you don't have the evolution, you get it at rank 1. If you do, it gains a free rank, at most **2 times** per evolution (our limit, so stones can't be farmed forever). After that a stone gives only Bio-Mass. While you have accepted Aeliana's quest, the game won't let you eat the goblin stone she asked for.
+
+Old saves keep the plain Mana Stones they already carry.
+
+Test (no model): `py scripts\\test_rpg_stones.py` (on Ubuntu `python3 scripts/test_rpg_stones.py`).
 
 ## About the novel and the rules
 
