@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 import sample as S
 
-W, H = 672, 312          # the biggest map in art pixels (28 x 13 tiles of 24)
+W, H = 864, 432          # the biggest map in art pixels (36 x 18 tiles of 24)
 
 
 def ground():
@@ -20,7 +20,7 @@ def ground():
     every = np.ones((H, W), bool)
     grass = S.shade(np.clip((n - 0.5) * 1.1 + 0.52, 0, 1), S.GRASS[1:5], every)
     d = ImageDraw.Draw(grass)
-    for _ in range(2200):
+    for _ in range(4000):
         x, y = S.rnd.randrange(W), S.rnd.randrange(H)
         c = S.GRASS[5 if n[y, x] > 0.5 and S.rnd.random() < .5 else 4]
         d.line([(x, y), (x - 1, y - 2)], fill=c)
@@ -29,7 +29,7 @@ def ground():
     v = S.noise(W, H, 16, 4) * 0.6 + S.noise(W, H, 4, 5) * 0.4
     dirt = S.shade(np.clip(v * 0.9 + 0.1, 0, 1), S.DIRT[2:5], every)
     d = ImageDraw.Draw(dirt)
-    for _ in range(600):
+    for _ in range(1100):
         x, y = S.rnd.randrange(W), S.rnd.randrange(H)
         d.point((x, y), fill=S.DIRT[5])
         d.point((x, y + 1), fill=S.DIRT[1])
@@ -43,7 +43,7 @@ def ledge():
     steps = full.crop((244, 54, 301, 105))
     strip = Image.new("RGBA", (W, 58))
     x = 0
-    for a, b in ((0, 240), (302, 512), (0, 222)):
+    for a, b in ((0, 240), (302, 512), (0, 222), (302, 494)):
         strip.paste(full.crop((a, 42, b, 100)), (x, 0))
         x += b - a
     return strip, steps
