@@ -56,7 +56,7 @@ def view(state, lines, foe="", died=False):
                     "level": p["level"], "xp": p["xp"], "biomass": p["biomass"],
                     "mana": mana.mana(p), "max_mana": mana.max_mana(p)},
            "skills": mana.listing(p),
-           "allies": [{"id": a, "name": w["allies"][a]["name"], "hp": support.hp(p, a), "max_hp": support.max_hp(p, a),
+           "party": [{"id": a, "name": w["allies"][a]["name"], "hp": support.hp(p, a), "max_hp": support.max_hp(p, a),
                        "support": sorted(support.held(p, a))} for a in p.get("allies", [])],
            "powers": [{"id": k, "name": support.POWERS[k][0], "bio": support.POWERS[k][1], "mana": support.POWERS[k][2]}
                       for k in support.known(p)]}
