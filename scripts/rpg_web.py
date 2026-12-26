@@ -26,6 +26,10 @@ The page (rpg_web.html) asks this server for two things:
   POST /api/battle : a practice fight for the phone game, apart from your save (rpg_battle.py)
   POST /api/phone : your real game for the phone app: walk and fight on your save (rpg_phone.py)
   GET and POST /api/games : the menu of saved games; POST {"choose": id} or {"new": name} (rpg_saves.py)
+
+A second key, rpg_saves/model_key.txt, is for an AI model that plays by itself. It opens
+GET and POST /api/pet on one game of its own (rpg_saves.MODEL) and nothing else: the server
+picks the game, whatever the request's cookie says, so it can't see or change any other.
 """
 
 import argparse, hmac, http.cookies, http.server, ipaddress, json, pathlib, random, secrets, socket
@@ -42,6 +46,7 @@ import rpg_lorebook as lore
 PAGE = pathlib.Path(__file__).parent / "rpg_web.html"
 CHAT_KEEP = 60                       # chat lines kept in the save for the page
 KEY_FILE = game.SAVE_FILE.parent / "web_key.txt"   # rpg_saves/ is in .gitignore
+MODEL_KEY_FILE = game.SAVE_FILE.parent / "model_key.txt"
 COOKIE = "rpg_key"
 GAME_COOKIE = "rpg_game"             # which save this browser or phone is playing
 LOCKED = b"""<!doctype html><meta name="viewport" content="width=device-width">
@@ -50,15 +55,16 @@ LOCKED = b"""<!doctype html><meta name="viewport" content="width=device-width">
 <code>?key=...</code>. You only need it once per phone or browser.</p>"""
 
 
-def load_key(new=False):
-    """The key for non-local play: made once with Python's secrets module, kept in a file."""
-    if KEY_FILE.exists() and not new:
-        key = KEY_FILE.read_text(encoding="utf-8").strip()
+def load_key(new=False, file=None):
+    """A key for non-local play: made once with Python's secrets module, kept in a file."""
+    file = file or KEY_FILE
+    if file.exists() and not new:
+        key = file.read_text(encoding="utf-8").strip()
         if len(key) >= 16:
             return key
     key = secrets.token_urlsafe(18)            # 18 random bytes = 144 bits: can't be guessed
-    KEY_FILE.parent.mkdir(exist_ok=True)
-    KEY_FILE.write_text(key, encoding="utf-8")
+    file.parent.mkdir(exist_ok=True)
+    file.write_text(key, encoding="utf-8")
     return key
 
 
@@ -146,6 +152,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     games = {}                        # game id -> loaded game; each request says which it plays
     battle = None                     # the phone game's practice fight (memory only)
     key = None                        # None = local only (127.0.0.1), no key needed
+    model_key = None                  # opens the model's own game only, never the rest
     timeout = 30                      # drop a connection that sends nothing for 30 s
 
     def send(self, code, body, kind="application/json", extra=()):
@@ -168,6 +175,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return host in ("127.0.0.1", "localhost", "[::1]")
         sent = self.cookie(COOKIE)
         return hmac.compare_digest(sent.encode(), self.key.encode())   # same time for any wrong key
+
+    def is_model(self):
+        """Does this request carry the model's key? Then it goes to model_request and nowhere else."""
+        return self.model_key is not None and \
+            hmac.compare_digest(self.cookie(COOKIE).encode(), self.model_key.encode())
+
+    def model_request(self):
+        """All the model's key can do: look at its own game and pick one of the listed choices."""
+        if self.path != "/api/pet":
+            return self.send(403, {"error": "locked"})
+        if self.command == "POST":
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
+        gid = saves.MODEL                                 # never from the request
+        if gid not in Handler.games:
+            Handler.games[gid] = saves.model_game()
+        st = Handler.games[gid]
+        note = ""
+        if self.command == "POST":
+            sentence = pet.sentence_for(st, str(body.get("do", "")))
+            if sentence is None:
+                note = "Things changed. Pick again."
+            else:
+                self.play(st, sentence, gid)
+        self.send_text(pet.view(st, note), [("X-RPG-Game", gid)])   # the client checks this header
 
     def cookie(self, name):
         for part in self.headers.get("Cookie", "").split(";"):      # by hand: another site's odd
@@ -193,6 +224,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return sheet(st) | {"game": saves.summary(gid, st)}
 
     def do_GET(self):
+        if self.is_model():
+            return self.model_request()
         url = urllib.parse.urlsplit(self.path)
         given = urllib.parse.parse_qs(url.query).get("key", [""])[0]
         if self.key and given:            # first visit with ?key=...: store it in a cookie
@@ -215,6 +248,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(404, {"error": "not found"})
 
     def do_POST(self):
+        if self.is_model():
+            return self.model_request()
         if not self.allowed():
             return self.send(403, {"error": "locked"})
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
@@ -330,8 +365,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         st["chat"] = chat[-CHAT_KEEP:]
         saves.save(gid, st)
 
-    def send_text(self, text):
-        self.send(200, text.encode("ascii", "replace"), "text/plain; charset=us-ascii")
+    def send_text(self, text, extra=()):
+        self.send(200, text.encode("ascii", "replace"), "text/plain; charset=us-ascii", extra)
 
     def log_message(self, fmt, *a):                       # keep the terminal quiet
         pass
@@ -360,6 +395,7 @@ def main():
     Handler.games = {saves.MAIN: game.load_game(a.new)}    # --new restarts the main game only
     if not is_loopback(a.host):
         Handler.key = load_key(a.new_key)
+        Handler.model_key = load_key(file=MODEL_KEY_FILE)
     server = http.server.HTTPServer((a.host, a.port), Handler)
     if Handler.key is None:
         print(f"Game running. Open http://127.0.0.1:{a.port} in a browser. Ctrl+C to stop.")
@@ -369,6 +405,7 @@ def main():
         print(f"  On Eli:   http://127.0.0.1:{a.port}/?key={Handler.key}")
         print(f"  On phone: http://{where}:{a.port}/?key={Handler.key}")
         print("  Open the link once per device. The key is in rpg_saves/web_key.txt: don't share it.")
+        print("  A model that plays by itself gets rpg_saves/model_key.txt instead: its own game only.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
