@@ -4,11 +4,13 @@ extends Node2D
 ## The phone only draws. Linked to the server, it shows your real game: the places,
 ## creatures, dice and save all belong to scripts/rpg_phone.py there. Without a link,
 ## or when the server can't be reached, a one-map practice fight runs on the phone.
-## The pixel art is drawn by this script; the paintings in art/ are added at build time.
+## The scenery and the slime in gfx/ are drawn by style/scenery.py. The paintings, and the
+## creature sprites made from them, are copied into art/ at build time.
 
 const Sheet := preload("res://sheet.gd")
-const TILE := 32                # one map tile on screen (16 px art, doubled)
-const SPEED := 120.0            # walking speed, pixels per second
+const TILE := 24                # one map tile, in art pixels
+const ZOOM := 2.0               # screen points per art pixel
+const SPEED := 90.0             # walking speed, art pixels per second
 const LINK_FILE := "user://link.txt"
 const GAME_FILE := "user://game.txt"    # which saved game this phone plays
 
@@ -60,10 +62,8 @@ var local := {}                 # the phone's own copy of the fight
 var busy := false
 var last_status := ""           # how the fight on screen stands
 
-var tiles := {}
-var hero_frames: Array[Texture2D] = []
-var ant_small: Texture2D
-var painting: Texture2D
+var gfx := {}                   # the scenery and slime pictures by name
+var grounds := {}               # painted ground per map, so coming back is quick
 var beast_small: Texture2D
 var rest_button: Button
 var games_button: Button
@@ -79,6 +79,7 @@ var world: Node2D
 var hero: Sprite2D
 var ant_marker: Sprite2D
 var camera: Camera2D
+var pond: Sprite2D
 var pad: Control
 var battle: CanvasLayer
 var menu_layer: CanvasLayer
@@ -88,16 +89,21 @@ var link_status: Label
 var banner: Label
 
 var held := {}                  # finger index -> direction from the d-pad
-var ant_node: Control
-var hero_node: TextureRect
 var log_label: RichTextLabel
-var picture: Control
-var back: ColorRect
-var hero_label: Label
-var enemy_label: Label
+var enemy_button: Button
+var hero_button: Button
 var hero_bar: ProgressBar
 var enemy_bar: ProgressBar
 var buttons := {}
+var foe: Dictionary = {}        # the creature being fought: its entry in foes
+var fight_spot := Vector2.ZERO  # where Halon stands to fight it
+var cover: TextureRect          # the book's cover, behind the menu of games
+var portrait: Control           # the painting, when the enemy's name is tapped
+var acting := false             # a blow is being shown
+var cornered := false           # HP low: Halon shows his dark side
+var happy_until := 0.0          # walk_time until which he beams
+var friends: Array = []          # allies walking with Halon: {name, sprite}
+var trail: Array = []            # where Halon has just been, for them to follow
 
 
 func _ready() -> void:
@@ -121,186 +127,229 @@ func _notification(what: int) -> void:
 		_connect_server()
 
 
-# ---------------------------------------------------------------- pixel art
+# ---------------------------------------------------------------- pictures
 
-func _img(rows: Array, colors: Dictionary) -> ImageTexture:
-	var img := Image.create(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
-	for y in rows.size():
-		for x in rows[y].length():
-			var c: String = rows[y][x]
-			if colors.has(c):
-				img.set_pixel(x, y, colors[c])
-	return ImageTexture.create_from_image(img)
-
-
-func _ground(base: Color, specks: Array, count: int, seed_value: int) -> Image:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	img.fill(base)
-	for i in count:
-		img.set_pixel(rng.randi_range(0, 15), rng.randi_range(0, 15), specks[rng.randi() % specks.size()])
-	return img
-
-
-func _disc(img: Image, cx: float, cy: float, r: float, c: Color) -> void:
-	for y in 16:
-		for x in 16:
-			if Vector2(x + 0.5 - cx, y + 0.5 - cy).length() <= r:
-				img.set_pixel(x, y, c)
+func _pic(name: String) -> Texture2D:
+	if not gfx.has(name):
+		gfx[name] = load("res://gfx/%s.png" % name)
+	return gfx[name]
 
 
 func _make_art() -> void:
-	var grass := Color("3f7d3a")
-	for v in 3:
-		tiles["." + str(v)] = ImageTexture.create_from_image(
-			_ground(grass, [Color("4c9144"), Color("356b32")], 26, 10 + v))
-		tiles["," + str(v)] = ImageTexture.create_from_image(
-			_ground(Color("a98a5c"), [Color("bfa172"), Color("8d7048"), Color("7a6a52")], 30, 20 + v))
-		var pool := _ground(Color("2f6f9e"), [Color("3f86b8")], 14, 30 + v)
-		for x in range(3 + v * 2, 8 + v * 2):
-			pool.set_pixel(x, 5 + v * 3, Color("8cc7e8"))
-		tiles["o" + str(v)] = ImageTexture.create_from_image(pool)
-		var tree := _ground(Color("2c5a2a"), [Color("356b32")], 20, 40 + v)
-		_disc(tree, 8, 13, 4, Color("17301a"))
-		for y in range(10, 16):
-			for x in range(7, 10):
-				tree.set_pixel(x, y, Color("5a3d24"))
-		_disc(tree, 8, 7, 7, Color("14361c"))
-		_disc(tree, 7 + v % 2, 6, 5.5, Color("1f5228"))
-		_disc(tree, 6, 4 + v % 2, 2.5, Color("33773a"))
-		tiles["T" + str(v)] = ImageTexture.create_from_image(tree)
-		var flower := _ground(grass, [Color("4c9144"), Color("356b32")], 26, 50 + v)
-		for p in [Vector2i(4, 5), Vector2i(11, 10), Vector2i(8, 3)]:
-			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				flower.set_pixel(p.x + d.x, p.y + d.y, Color("e8d3f0") if v != 1 else Color("9fe3ff"))
-			flower.set_pixel(p.x, p.y, Color("f2c14e"))
-		tiles["f" + str(v)] = ImageTexture.create_from_image(flower)
-	var slime := {"o": Color("0b1e52"), "b": Color("2456d6"), "l": Color("5b93ff"),
-		"w": Color("e8f4ff"), "e": Color("ff4d5e")}
-	hero_frames = [
-		_img([
-			"................",
-			"................",
-			"................",
-			"................",
-			"......oooo......",
-			"....oollllbo....",
-			"...olwwllbbbo...",
-			"..olwwlbbbbbbo..",
-			"..ollbbbbbbbbo..",
-			".olbbbebbbebbbo.",
-			".olbbbebbbebbbo.",
-			".obbbbbbbbbbbbo.",
-			".obbbbbbbbbbbbo.",
-			"..obbbbbbbbbbo..",
-			"...oooooooooo...",
-			"................"], slime),
-		_img([
-			"................",
-			"................",
-			"................",
-			"................",
-			"................",
-			"................",
-			".....oooooo.....",
-			"...oollllbbboo..",
-			"..olwwllbbbbbbo.",
-			".olwwbbbbbbbbbbo",
-			".olbbbebbbbebbbo",
-			"obbbbbebbbbebbbo",
-			"obbbbbbbbbbbbbbo",
-			"obbbbbbbbbbbbbbo",
-			".oooooooooooooo.",
-			"................"], slime),
-	]
-	ant_small = _img([
-		"................",
-		"..a.........a...",
-		"...a.......a....",
-		"....a.....a.....",
-		".....kkkkk......",
-		"....kkrkrkk.....",
-		"..a..kkkkk..a...",
-		"...aa.kkk.aa....",
-		".....kkkkk......",
-		"..aaakkkkkaaa...",
-		".a....kkk....a..",
-		".....kkkkk......",
-		"..a.kkhhkkk.a...",
-		"...akkhkkkka....",
-		"..a..kkkkk..a...",
-		"................"], {"k": Color("2a1c18"), "h": Color("6b4a3a"), "r": Color("ffb03a"), "a": Color("1a1210")})
-	beast_small = _img([
-		"................",
-		"................",
-		"..k..........k..",
-		"..kk........kk..",
-		"..kkk......kkk..",
-		"..kkkkkkkkkkkk..",
-		".kkkkkkkkkkkkkk.",
-		".kkrrkkkkkkrrkk.",
-		".kkrrkkkkkkrrkk.",
-		".kkkkkkkkkkkkkk.",
-		"..kkkwkwwkwkkk..",
-		"...kkkkkkkkkk...",
-		"....kkk..kkk....",
-		"....kk....kk....",
-		"................",
-		"................"], {"k": Color("3b2b4a"), "r": Color("ffb03a"), "w": Color("e8e0d0")})
-	painting = _art_for("Giant Ant")
+	var rows := [
+		"................", "................", "..k..........k..", "..kk........kk..",
+		"..kkk......kkk..", "..kkkkkkkkkkkk..", ".kkkkkkkkkkkkkk.", ".kkrrkkkkkkrrkk.",
+		".kkrrkkkkkkrrkk.", ".kkkkkkkkkkkkkk.", "..kkkwkwwkwkkk..", "...kkkkkkkkkk...",
+		"....kkk..kkk....", "....kk....kk....", "................", "................"]
+	var colors := {"k": Color("3b2b4a"), "r": Color("ffb03a"), "w": Color("e8e0d0")}
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for y in 16:
+		for x in 16:
+			if colors.has(rows[y][x]):
+				img.set_pixel(x, y, colors[rows[y][x]])
+	img.resize(32, 32, Image.INTERPOLATE_NEAREST)
+	beast_small = ImageTexture.create_from_image(img)
 
 
-func _art_for(creature: String) -> Texture2D:
+func _slug_names(creature: String) -> Array:
 	var slug := creature.to_lower().replace(" ", "-")
-	for name in [slug, ALIASES.get(slug, slug), slug.trim_prefix("elite-")]:
+	return [slug, ALIASES.get(slug, slug), slug.trim_prefix("elite-")]
+
+
+## The painting of a creature, or null.
+func _art_for(creature: String) -> Texture2D:
+	for name in _slug_names(creature):
 		if ResourceLoader.exists("res://art/%s.webp" % name):
 			return load("res://art/%s.webp" % name)
 	return null
 
 
+## The little figure of a creature on the map: made from its painting, or drawn.
+func _sprite_for(creature: String) -> Texture2D:
+	for name in _slug_names(creature):
+		if ResourceLoader.exists("res://art/sprites/%s.png" % name):
+			return load("res://art/sprites/%s.png" % name)
+	return _pic("ant0") if "Ant" in creature else beast_small
+
+
+## Halon's face follows how he feels: cute when calm, a toothy grin in a fight,
+## his dark form when cornered, a beam after a good meal.
+func _slime(pose: String) -> Texture2D:
+	if cornered and pose in ["fierce0", "fierce1", "leap", "splat", "idle0", "idle1"]:
+		pose = {"fierce0": "rage0", "fierce1": "rage1", "idle0": "rage0", "idle1": "rage1",
+			"leap": "rage-leap", "splat": "rage-splat"}[pose]
+	elif walk_time < happy_until and pose.begins_with("idle"):
+		pose = "happy"
+	return _pic("slime-" + pose)
+
+
+## Stand a picture on its feet: its position is then where it touches the ground.
+func _stand(s: Sprite2D, tex: Texture2D, lift := 0.0) -> void:
+	s.texture = tex
+	s.centered = false
+	s.offset = Vector2(-int(tex.get_width() / 2.0), -tex.get_height() + 2 - int(lift))
+
+
+func _thing(tex: Texture2D, feet: Vector2) -> Sprite2D:
+	var s := Sprite2D.new()
+	_stand(s, tex)
+	s.position = feet
+	world.add_child(s)
+	return s
+
+
+func _flat(tex: Texture2D, at: Vector2, z: int) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.centered = false
+	s.position = at
+	s.z_index = z
+	world.add_child(s)
+	return s
+
+
 # ---------------------------------------------------------------- the map
 
 func _clear_world() -> void:
+	if camera:
+		camera.queue_free()
+		camera = null
 	if world:
 		world.queue_free()
 	world = Node2D.new()
+	world.y_sort_enabled = true          # whoever stands lower is in front
 	add_child(world)
 	move_child(world, 0)
 	foes = []
 	gaps = []
 	ant_marker = null
+	pond = null
+	friends = []
+	trail = []
 
 
-func _draw_grid() -> void:
-	for y in grid.size():
-		for x in grid[y].length():
-			var key: String = grid[y][x] + str((x * 7 + y * 13) % 3)
-			_sprite(tiles[key], Vector2(x + 0.5, y + 0.5) * TILE)
+## Grass with the paths worn into it, their edges a little ragged.
+func _ground_texture(key: String) -> Texture2D:
+	if grounds.has(key):
+		return grounds[key]
+	var cols: int = grid[0].length()
+	var rows_n := grid.size()
+	var mask := Image.create(cols, rows_n, false, Image.FORMAT_L8)
+	for y in rows_n:
+		for x in cols:
+			mask.set_pixel(x, y, Color.WHITE if grid[y][x] == "," else Color.BLACK)
+	var width := cols * TILE
+	var height := rows_n * TILE
+	mask.resize(width, height, Image.INTERPOLATE_BILINEAR)
+	var soft := mask.get_data()
+	var noise := FastNoiseLite.new()
+	noise.seed = hash(key)
+	noise.frequency = 0.11
+	var img: Image = _pic("grass").get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	img.crop(width, height)
+	var dirt: Image = _pic("dirt").get_image()
+	dirt.convert(Image.FORMAT_RGBA8)
+	dirt.crop(width, height)
+	var out := img.get_data()
+	var brown := dirt.get_data()
+	var inside := PackedByteArray()
+	inside.resize(width * height)
+	for y in height:
+		for x in width:
+			var i := y * width + x
+			if soft[i] < 50:
+				continue
+			if soft[i] / 255.0 + noise.get_noise_2d(x, y) * 0.35 > 0.5:
+				inside[i] = 1
+				var edge := y > 1 and inside[i - width * 2] == 0
+				for c in 3:
+					out[i * 4 + c] = int(brown[i * 4 + c] * (0.6 if edge else 1.0))
+	var made := ImageTexture.create_from_image(Image.create_from_data(width, height, false, Image.FORMAT_RGBA8, out))
+	grounds[key] = made
+	return made
+
+
+## Lay out the scenery for `grid`: the ground, a rock bank on top, trees round the edge.
+func _draw_grid(key: String) -> void:
+	var cols: int = grid[0].length()
+	var rows_n := grid.size()
+	_flat(_ground_texture(key), Vector2.ZERO, -3)
+	var bank := AtlasTexture.new()
+	bank.atlas = _pic("ledge")
+	bank.region = Rect2(0, 0, cols * TILE, 58)
+	_flat(bank, Vector2(0, -22), -2)
+	for x in cols - 1:                              # steps wherever a path leaves to the north
+		if grid[0][x] == "," and grid[0][x + 1] == "," and (x == 0 or grid[0][x - 1] != ","):
+			_flat(_pic("steps"), Vector2(x * TILE - 4, -20), -1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key) + 7
+	var water := []
+	for y in rows_n:
+		for x in cols:
+			var c: String = grid[y][x]
+			var feet := Vector2(x + 0.5, y + 1) * TILE
+			var border := x == 0 or y == 0 or x == cols - 1 or y == rows_n - 1
+			if c == "o":
+				water.append(Vector2i(x, y))
+			elif c == "f":
+				_flat(_pic("flowers%d" % rng.randi_range(0, 2)), feet - Vector2(11, 18), -1)
+			elif c == "T" and border:
+				if x == 0 or x == cols - 1:
+					if y % 2 == 1:
+						_thing(_pic("tree%d" % rng.randi_range(0, 2)), feet + Vector2(-6 if x == 0 else 6, 6))
+				elif y == 0:
+					if x % 3 == 1 and not _path_near(x, 0):
+						_thing(_pic("tree%d" % rng.randi_range(1, 2)), Vector2(feet.x, 2))
+				elif x % 2 == 1:
+					_thing(_pic("bush%d" % rng.randi_range(0, 2)), feet + Vector2(0, 8))
+			elif c == "T":
+				var roll := rng.randf()
+				var name := "bush%d" % rng.randi_range(0, 2) if roll < 0.6 else ("rock%d" % rng.randi_range(0, 2) if roll < 0.9 else "mushroom")
+				_thing(_pic(name), feet + Vector2(rng.randi_range(-3, 3), rng.randi_range(-4, 0)))
+			elif c == "." and rng.randf() < 0.03:
+				_flat(_pic("flowers%d" % rng.randi_range(0, 2)), feet - Vector2(11, 18), -1)
+	if not water.is_empty():
+		var sum := Vector2.ZERO
+		for w in water:
+			sum += Vector2(w) + Vector2(0.5, 0.5)
+		pond = _flat(_pic("pond0"), sum / water.size() * TILE - Vector2(65, 41), -1)
+
+
+func _path_near(x: int, y: int) -> bool:
+	for dx in [-1, 0, 1]:
+		if x + dx >= 0 and x + dx < grid[y].length() and grid[y][x + dx] == ",":
+			return true
+	return false
 
 
 func _add_hero(at: Vector2) -> void:
 	hero_pos = at
-	hero = _sprite(hero_frames[0], hero_pos)
+	hero = _thing(_pic("slime-idle0"), hero_pos)
 	camera = Camera2D.new()
+	camera.zoom = Vector2(ZOOM, ZOOM)
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = grid[0].length() * TILE
 	camera.limit_bottom = grid.size() * TILE
-	world.add_child(camera)
+	add_child(camera)
 	camera.position = hero_pos
 	camera.make_current()
+	camera.reset_smoothing()
 
 
 func _show_practice(message: String) -> void:
 	real = false
+	cornered = false
+	happy_until = 0.0
 	place_id = ""
 	games_button.visible = false
 	sheet_button.visible = false
 	_clear_world()
+	world.modulate = Color.WHITE
 	grid = MAP
-	_draw_grid()
-	ant_marker = _sprite(ant_small, ANT * TILE, 3.0)
+	_draw_grid("practice")
+	ant_marker = _thing(_sprite_for("Giant Ant"), ANT * TILE)
 	ant_marker.visible = ant_alive
 	_add_hero(START * TILE)
 	rest_button.visible = false
@@ -415,7 +464,7 @@ func _show_place(r: Dictionary, came_from: String) -> void:
 		homes.append(s)
 
 	grid = rows.map(func(row): return "".join(PackedStringArray(row)))
-	_draw_grid()
+	_draw_grid(id)
 	var dark := ["floor", "cave", "chamber", "hall", "temple", "root", "rot_", "crevice", "depths", "web_"]
 	world.modulate = Color(0.68, 0.68, 0.85) if dark.any(func(d): return d in id) else Color.WHITE
 
@@ -424,17 +473,19 @@ func _show_place(r: Dictionary, came_from: String) -> void:
 		var label := _world_label(e["name"])
 		var at: Vector2 = (Vector2(e["cells"][0]) + Vector2(e["cells"][1]) + Vector2.ONE) * 0.5 * TILE
 		at += Vector2(e["inward"]) * TILE * 1.2
-		var width := label.get_minimum_size().x
-		label.position = Vector2(clampf(at.x - width / 2.0, 4, W * TILE - width - 4), clampf(at.y - 10, 4, H * TILE - 24))
+		var width := label.get_minimum_size().x / ZOOM
+		label.position = Vector2(clampf(at.x - width / 2.0, 4, W * TILE - width - 4), clampf(at.y - 6, 4, H * TILE - 14))
 
 	for i in r["creatures"].size():
 		var c: Dictionary = r["creatures"][i]
-		foes.append(_add_foe(c, (Vector2(homes[i]) + Vector2(0.5, 0.5)) * TILE))
+		foes.append(_add_foe(c, (Vector2(homes[i]) + Vector2(0.5, 0.9)) * TILE))
 
 	var at: Vector2 = entry * TILE
 	if keep and came_from == "":
 		at = stood
+	_set_mood(r["hero"])
 	_add_hero(at)
+	_add_friends(r.get("allies", []))
 	rest_button.visible = r["place"]["safe"]
 	games_button.visible = true
 	sheet_button.visible = true
@@ -443,6 +494,10 @@ func _show_place(r: Dictionary, came_from: String) -> void:
 	if not r["items"].is_empty():
 		note += ("  " if note else "") + "On the ground: " + ", ".join(PackedStringArray(r["items"]))
 	_say(_status() + ("\n" + note if note else ""))
+
+
+func _set_mood(h: Dictionary) -> void:
+	cornered = int(h["hp"]) > 0 and int(h["hp"]) * 3 <= int(h["max_hp"])
 
 
 func _status() -> String:
@@ -455,7 +510,8 @@ func _world_label(text: String) -> Label:
 	var l := _label(text, 12)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 6)
-	l.z_index = 2
+	l.scale = Vector2.ONE / ZOOM
+	l.z_index = 5
 	world.add_child(l)
 	return l
 
@@ -464,46 +520,84 @@ func _add_foe(c: Dictionary, at: Vector2) -> Dictionary:
 	var node := Node2D.new()
 	node.position = at
 	world.add_child(node)
-	var art := _art_for(c["name"])
+	var shade := Sprite2D.new()
+	shade.texture = _shadow_texture()
 	var s := Sprite2D.new()
-	if art and not "Ant" in c["name"]:          # a small framed cut of the painting
-		var side: float = minf(art.get_width(), art.get_height())
-		var cut := AtlasTexture.new()
-		cut.atlas = art
-		cut.region = Rect2((art.get_width() - side) / 2.0, (art.get_height() - side) * 0.65, side, side)
-		s.texture = cut
-		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		s.scale = Vector2.ONE * (46.0 / side)
-		var frame := ColorRect.new()
-		frame.color = Color("d8dcf5")
-		frame.position = Vector2(-25, -25)
-		frame.size = Vector2(50, 50)
-		node.add_child(frame)
-	else:
-		s.texture = ant_small if "Ant" in c["name"] else beast_small
-		s.scale = Vector2(3, 3)
+	_stand(s, _sprite_for(c["name"]))
+	var wide: float = s.texture.get_width()
+	shade.scale = Vector2(wide / 40.0, wide / 40.0)
+	node.add_child(shade)
 	node.add_child(s)
 	var label := _label(c["name"], 11)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 5)
+	label.scale = Vector2.ONE / ZOOM
 	node.add_child(label)
-	label.position = Vector2(-label.get_minimum_size().x / 2.0, 24)
+	label.position = Vector2(-label.get_minimum_size().x / 2.0 / ZOOM, 3)
 	if not c["alive"]:
-		node.modulate = Color(0.45, 0.45, 0.5)
-	return {"id": c["id"], "name": c["name"], "node": node, "home": at, "alive": c["alive"]}
+		s.modulate = Color(0.45, 0.45, 0.5)
+		s.flip_v = true
+	return {"id": c["id"], "name": c["name"], "node": node, "sprite": s, "home": at, "alive": c["alive"],
+		"reach": clampf(wide * 0.4, 22.0, 34.0)}
 
 
-func _sprite(tex: Texture2D, pos: Vector2, scale_by := 2.0) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.texture = tex
-	s.position = pos
-	s.scale = Vector2(scale_by, scale_by)
-	world.add_child(s)
-	return s
+func _shadow_texture() -> Texture2D:
+	if not gfx.has("shadow"):
+		var img := Image.create(40, 12, false, Image.FORMAT_RGBA8)
+		for y in 12:
+			for x in 40:
+				if Vector2((x - 19.5) / 20.0, (y - 5.5) / 6.0).length() < 1.0:
+					img.set_pixel(x, y, Color(0.02, 0.04, 0.12, 0.35))
+		gfx["shadow"] = ImageTexture.create_from_image(img)
+	return gfx["shadow"]
+
+
+## The allies at your side walk behind Halon. (An older server does not name them.)
+func _add_friends(names: Array) -> void:
+	for i in names.size():
+		var path := "res://art/sprites/%s.png" % String(names[i]).to_lower()
+		if not ResourceLoader.exists(path):
+			continue
+		var s := _thing(load(path), hero_pos + Vector2(-34.0 * (i + 1), -3.0))
+		friends.append({"name": String(names[i]), "sprite": s})
+
+
+func _follow() -> void:
+	if trail.is_empty() or trail[0].distance_to(hero_pos) > 3.0:
+		trail.push_front(hero_pos)
+		if trail.size() > 120:
+			trail.pop_back()
+	for i in friends.size():
+		var s: Sprite2D = friends[i]["sprite"]
+		var k := (i + 1) * 11
+		if k < trail.size():
+			var to: Vector2 = trail[k]
+			if to.distance_to(s.position) > 0.5:
+				s.flip_h = to.x < s.position.x
+				s.position = s.position.move_toward(to, SPEED * 1.6 * get_process_delta_time())
+
+
+## An ally named in what just happened darts at the creature.
+func _friends_strike(lines: Array, dealt: int) -> void:
+	for f in friends:
+		var name: String = f["name"]
+		if not lines.any(func(l): return name in String(l)):
+			continue
+		var s: Sprite2D = f["sprite"]
+		var home := s.position
+		var t := create_tween()
+		t.tween_property(s, "position", foe["node"].position + Vector2(signf(home.x - foe["node"].position.x) * 24, 4), 0.14)
+		t.tween_property(s, "position", home, 0.2)
+		await t.finished
+		if dealt > 0 and lines.any(func(l): return name + ":" in String(l) and "HIT" in String(l)):
+			var at: Vector2 = foe["node"].position + Vector2(0, -foe["sprite"].texture.get_height())
+			_blink(foe["sprite"], Color(5, 5, 5))
+			_number(at, str(dealt), Color.WHITE)
+			dealt = 0
 
 
 func _walkable(p: Vector2) -> bool:
-	for off in [Vector2(-9, 4), Vector2(9, 4), Vector2(-9, 13), Vector2(9, 13)]:
+	for off in [Vector2(-8, -6), Vector2(8, -6), Vector2(-8, 1), Vector2(8, 1)]:
 		var q: Vector2 = p + off
 		var cell := Vector2i(int(q.x / TILE), int(q.y / TILE))
 		if q.x < 0 or q.y < 0 or cell.y >= grid.size() or cell.x >= grid[0].length():
@@ -522,12 +616,23 @@ func _direction() -> Vector2:
 
 func _process(delta: float) -> void:
 	walk_time += delta
-	if ant_marker:
-		ant_marker.position = ANT * TILE + Vector2(sin(walk_time * 1.7) * 10.0, sin(walk_time * 3.1) * 2.0)
+	if pond:
+		pond.texture = _pic("pond%d" % (int(walk_time * 6.0) % 6))
+	var breathe := int(walk_time * 2.0)
+	if ant_marker and mode == "map":
+		ant_marker.position = ANT * TILE + Vector2(sin(walk_time * 1.7) * 8.0, 0)
+		ant_marker.flip_h = cos(walk_time * 1.7) > 0
 	for i in foes.size():
-		if foes[i]["alive"]:
-			foes[i]["node"].position = foes[i]["home"] + Vector2(sin(walk_time * 1.7 + i) * 6.0, sin(walk_time * 3.1 + i) * 2.0)
-	if mode != "map" or link_box.visible or games_box.visible or sheet_screen.visible or busy:
+		var f: Dictionary = foes[i]
+		if f["alive"]:
+			f["sprite"].scale.y = 1.0 + 0.025 * sin(walk_time * 3.0 + i)
+			if mode == "map":
+				f["node"].position = f["home"] + Vector2(sin(walk_time * 0.9 + i) * 5.0, 0)
+	if mode == "battle":
+		if not acting:
+			_stand(hero, _slime(("idle%d" if last_status in ["won", "absorbed"] else "fierce%d") % (breathe % 2)))
+		return
+	if link_box.visible or games_box.visible or sheet_screen.visible or busy:
 		return
 	var d := _direction()
 	if d.length() > 0.1:
@@ -538,26 +643,27 @@ func _process(delta: float) -> void:
 			hero_pos.y += step.y
 		if absf(d.x) > 0.2:
 			facing = 1 if d.x > 0 else -1
-		hero.texture = hero_frames[int(walk_time * 6.0) % 2]     # slimes hop and squash
+		var hop := fmod(walk_time * 2.6, 1.0)                    # slimes hop and squash
+		_stand(hero, _slime("hop0" if hop < 0.15 or hop > 0.85 else "hop1"), sin(hop * PI) * 5.0)
 	else:
-		hero.texture = hero_frames[int(walk_time * 1.5) % 2]
-	hero.position = hero_pos
+		_stand(hero, _slime("idle%d" % (breathe % 2)))
+	hero.position = hero_pos.round()
 	hero.flip_h = facing < 0
 	camera.position = hero_pos
+	_follow()
 	if not real:
-		if ant_alive and hero_pos.distance_to(ant_marker.position) < 30.0:
+		if ant_alive and hero_pos.distance_to(ant_marker.position) < 24.0:
 			_start_battle("ant")
 		return
 	for f in foes:
 		var near: float = hero_pos.distance_to(f["node"].position)
 		if f["id"] == skip_foe:
-			if near > 56.0:
+			if near > f["reach"] + 20.0:
 				skip_foe = ""
-		elif near < 32.0:
+		elif near < f["reach"]:
 			_start_battle(f["id"])
 			return
-	var feet := hero_pos + Vector2(0, 8)
-	var here := Vector2i(int(feet.x / TILE), int(feet.y / TILE))
+	var here := Vector2i(int(hero_pos.x / TILE), int((hero_pos.y - 3) / TILE))
 	for g in gaps:
 		if here in g["cells"]:
 			_travel(g)
@@ -723,9 +829,29 @@ func _build_map_ui() -> void:
 	row.add_child(_button("Save", _save_link))
 	row.add_child(_button("Close", func(): link_box.visible = false))
 
+	if ResourceLoader.exists("res://art/cover.webp"):
+		cover = TextureRect.new()
+		cover.texture = load("res://art/cover.webp")
+		cover.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cover.mouse_filter = Control.MOUSE_FILTER_STOP
+		cover.visible = false
+		root.add_child(cover)
+		cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var night := ColorRect.new()
+		night.color = Color("060a1e")
+		night.show_behind_parent = true
+		night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cover.add_child(night)
+		night.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
 	games_box = _panel()                 # the menu of saved games
 	games_box.visible = false
 	root.add_child(games_box)
+	games_box.visibility_changed.connect(func():
+		if cover:
+			cover.visible = games_box.visible)
 	var menu := VBoxContainer.new()
 	menu.custom_minimum_size = Vector2(440, 0)
 	games_box.add_child(menu)
@@ -901,7 +1027,7 @@ func _input(event: InputEvent) -> void:
 		held[event.index] = _pad_direction(event.position)
 
 
-# ---------------------------------------------------------------- the fight
+# ---------------------------------------------------------------- the fight, right on the map
 
 func _start_battle(id: String) -> void:
 	mode = "battle"
@@ -909,24 +1035,44 @@ func _start_battle(id: String) -> void:
 	held.clear()
 	menu_layer.visible = false
 	last_status = ""
+	if real:
+		for f in foes:
+			if f["id"] == id:
+				foe = f
+	else:                                     # the practice ant
+		var node := Node2D.new()
+		node.position = ant_marker.position
+		world.add_child(node)
+		var s := Sprite2D.new()
+		_stand(s, ant_marker.texture)
+		node.add_child(s)
+		ant_marker.visible = false
+		foe = {"id": "ant", "name": "Giant Ant", "node": node, "sprite": s, "alive": true, "home": node.position}
 	_build_battle()
 	_set_buttons(false, false, false)
-	var foe_name := "Giant Ant"
-	for f in foes:
-		if f["id"] == id:
-			foe_name = f["name"]
-	_set_picture(foe_name)
-	log_label.text = "%s blocks the way!" % foe_name
-	var flash := ColorRect.new()                 # the screen flashes into the fight
-	flash.color = Color(1, 1, 1, 0)
-	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
-	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE     # it lies over the buttons: let taps through
-	battle.add_child(flash)
-	var t := create_tween()
-	for i in 2:
-		t.tween_property(flash, "color:a", 1.0, 0.08)
-		t.tween_property(flash, "color:a", 0.0, 0.08)
-	t.tween_callback(flash.queue_free)
+	enemy_button.text = foe["name"]
+	log_label.text = "%s blocks the way!" % foe["name"]
+
+	# Halon takes a stance beside it and the camera frames the two
+	var at: Vector2 = foe["node"].position
+	var side := -1.0 if hero_pos.x <= at.x else 1.0
+	var room: float = foe["sprite"].texture.get_width() / 2.0 + 30.0
+	if at.x + side * room < 20 or at.x + side * room > camera.limit_right - 20:
+		side = -side
+	fight_spot = at + Vector2(side * room, 4)
+	hero.flip_h = side > 0
+	foe["sprite"].flip_h = side > 0           # most of them are painted looking left
+	camera.limit_bottom = grid.size() * TILE + 70        # room under the fighters for the windows
+	acting = true
+	var t := create_tween().set_parallel()
+	t.tween_property(hero, "position", fight_spot, 0.3)
+	t.tween_property(camera, "position", (fight_spot + at) / 2.0 + Vector2(side * 14.0 * friends.size(), 4), 0.35)
+	for i in friends.size():
+		var s: Sprite2D = friends[i]["sprite"]
+		var spot := fight_spot + Vector2(side * (34.0 + 26.0 * i), -6.0 if i % 2 == 0 else 16.0)
+		s.flip_h = side > 0
+		t.tween_property(s, "position", spot, 0.35)
+	_stand(hero, _slime("leap"))
 	busy = true
 	var r
 	if real:
@@ -934,32 +1080,21 @@ func _start_battle(id: String) -> void:
 	else:
 		local = {"hp": 10, "ant": 5, "absorbed": false}
 		r = _local("start")
+	await get_tree().create_timer(0.3).timeout
+	acting = false
 	busy = false
 	if r is Dictionary:
-		_show(r)
+		await _show(r, "face")
 	else:
 		log_label.text = str(r)
 		_set_buttons(false, false, true)
 
 
-func _set_picture(foe_name: String) -> void:
-	var art := TextureRect.new()
-	var painted := _art_for(foe_name)
-	art.texture = painted if painted else (ant_small if "Ant" in foe_name else beast_small)
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if painted else CanvasItem.TEXTURE_FILTER_NEAREST
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if painted else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	picture.add_child(art)
-	picture.move_child(art, 0)
-	ant_node = art
-	enemy_label.text = foe_name
-
-
 func _bar(color: Color) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.show_percentage = false
-	b.custom_minimum_size = Vector2(150, 8)
+	b.custom_minimum_size = Vector2(120, 8)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = color
 	var back := StyleBoxFlat.new()
@@ -975,67 +1110,88 @@ func _build_battle() -> void:
 	add_child(battle)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle.add_child(root)
-	var back := ColorRect.new()
-	back.color = Color("0d1a12")
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(back)
 
-	var columns := HBoxContainer.new()
-	columns.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	columns.add_theme_constant_override("separation", 8)
-	root.add_child(columns)
-
-	picture = Control.new()                      # left: the painting, Halon in front
-	picture.custom_minimum_size = Vector2(240, 0)
-	picture.clip_contents = true
-	columns.add_child(picture)
-	hero_node = TextureRect.new()
-	hero_node.texture = hero_frames[0]
-	hero_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hero_node.size = Vector2(96, 96)
-	picture.add_child(hero_node)
-	hero_node.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_KEEP_SIZE, 0)
-
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 6)
-	columns.add_child(right)
-
-	var stats := _panel()
-	right.add_child(stats)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	stats.add_child(grid)
-	enemy_label = _label("Giant Ant", 15)
-	enemy_bar = _bar(Color("e0843a"))
-	enemy_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hero_label = _label("Halon", 15)
-	hero_bar = _bar(Color("4fc96a"))
-	hero_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for n in [enemy_label, enemy_bar, hero_label, hero_bar]:
-		grid.add_child(n)
-
-	var text := _panel()
-	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(text)
+	var top := _panel()                       # what just happened, dice and all
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top)
 	log_label = RichTextLabel.new()
 	log_label.scroll_following = true
-	log_label.add_theme_font_size_override("normal_font_size", 13)
-	text.add_child(log_label)
+	log_label.custom_minimum_size = Vector2(440, 50)
+	log_label.add_theme_font_size_override("normal_font_size", 11)
+	top.add_child(log_label)
+	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 6)
+	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	right.add_child(row)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 6)
+	root.add_child(bottom)
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left = 8
+	bottom.offset_right = -8
+	bottom.offset_top = -100
+	bottom.offset_bottom = -6
+
+	var commands := _panel()
+	bottom.add_child(commands)
+	var grid_c := GridContainer.new()
+	grid_c.columns = 2
+	commands.add_child(grid_c)
 	buttons = {
 		"attack": _button("Attack", _act.bind("attack")),
 		"absorb": _button("Absorb", _act.bind("absorb")),
 		"leave": _button("Run", _leave),
 	}
 	for b in buttons.values():
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(b)
+		grid_c.add_child(b)
+
+	var stats := _panel()
+	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(stats)
+	var table := GridContainer.new()
+	table.columns = 2
+	table.add_theme_constant_override("h_separation", 16)
+	stats.add_child(table)
+	hero_button = _button("Halon", func(): _show_painting("res://art/halon.jpg" if cornered else "res://art/winged-blue-slime.webp"))
+	hero_button.custom_minimum_size = Vector2(150, 30)
+	hero_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hero_button.add_theme_font_size_override("font_size", 14)
+	hero_bar = _bar(Color("4fc96a"))
+	enemy_button = _button("", func(): _show_painting(""))     # tap a name to see its painting
+	enemy_button.custom_minimum_size = Vector2(150, 30)
+	enemy_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	enemy_button.add_theme_font_size_override("font_size", 14)
+	enemy_bar = _bar(Color("e0843a"))
+	for n in [hero_button, hero_bar, enemy_button, enemy_bar]:
+		table.add_child(n)
+	portrait = null
+
+
+func _show_painting(path: String) -> void:
+	var art: Texture2D = _art_for(foe["name"]) if path == "" else (load(path) if ResourceLoader.exists(path) else null)
+	if art == null or portrait:
+		return
+	var close := Button.new()                  # the whole screen: tap to close
+	close.focus_mode = Control.FOCUS_NONE
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.02, 0.03, 0.1, 0.95)
+	for state in ["normal", "hover", "pressed"]:
+		close.add_theme_stylebox_override(state, back)
+	var pic := TextureRect.new()
+	pic.texture = art
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	close.add_child(pic)
+	battle.add_child(close)
+	close.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	portrait = close
+	close.pressed.connect(func():
+		portrait = null
+		close.queue_free())
 
 
 func _set_buttons(attack: bool, absorb: bool, leave: bool) -> void:
@@ -1059,60 +1215,203 @@ func _act(what: String) -> void:
 			return
 	else:
 		r = _local(what)
-	_show(r)
+	await _show(r, what)
 	busy = false
 
 
-func _show(r: Dictionary) -> void:
+## Show what the server (or the practice dice) said, blow by blow.
+func _show(r: Dictionary, what: String) -> void:
 	if real:
 		data = r
 	var status: String = r["status"]
 	var hp := int(r["hero"]["hp"])
-	var hurt := last_status != "" and hp < hero_bar.value
-	hero_label.text = "Halon  HP %d/%d" % [hp, int(r["hero"]["max_hp"])]
+	var hurt := 0 if last_status == "" else int(hero_bar.value) - hp
 	hero_bar.max_value = r["hero"]["max_hp"]
-	hero_bar.value = hp
-	var struck := false
+	var dealt := 0
+	var foe_text := ""
 	if r.has("enemy"):
-		var foe := int(r["enemy"]["hp"])
+		var left := int(r["enemy"]["hp"])
 		enemy_bar.max_value = r["enemy"]["max_hp"]
-		struck = last_status != "" and foe < enemy_bar.value
-		enemy_bar.value = foe
-		var foe_name: String = r["enemy"].get("name", "Giant Ant")
-		enemy_label.text = "%s  HP %d/%d" % [foe_name, foe, int(r["enemy"]["max_hp"])]
+		dealt = 0 if last_status == "" else int(enemy_bar.value) - left
+		foe_text = "%s  %d/%d" % [r["enemy"].get("name", "Giant Ant"), left, int(r["enemy"]["max_hp"])]
+		if last_status == "":
+			enemy_bar.value = left
+	if last_status == "":
+		hero_bar.value = hp
+		hero_button.text = "Halon  HP %d/%d" % [hp, int(r["hero"]["max_hp"])]
 	log_label.text = "\n".join(PackedStringArray(r["lines"]))
+	var before := last_status
 	last_status = status
-	if status == "won" or status == "absorbed":     # dim first: a blink puts back the colour it found
-		ant_node.modulate = Color(0.45, 0.45, 0.5)
+	var sprite: Sprite2D = foe["sprite"]
+
+	if what == "attack":
+		# when Halon misses, the damage is an ally's doing: show it on their blow
+		var missed := friends.size() > 0 and (r["lines"] as Array).any(func(l): return "You:" in String(l) and "MISS" in String(l))
+		await _slam(0 if missed else dealt)
+		await _friends_strike(r["lines"], dealt if missed else 0)
+	if r.has("enemy"):
+		enemy_bar.value = r["enemy"]["hp"]
+		enemy_button.text = foe_text
+	if status in ["won", "lost"] or (status == "fight" and what == "attack"):
+		if status != "won":
+			await _strike_back(hurt)
+	hero_bar.value = hp
+	hero_button.text = "Halon  HP %d/%d" % [hp, int(r["hero"]["max_hp"])]
+	_set_mood(r["hero"])
+
+	if status == "won" and before != "won":
+		foe["alive"] = false
+		sprite.flip_v = true
+		sprite.modulate = Color(0.45, 0.45, 0.5)
+		sprite.scale.y = 1.0
+	elif status == "absorbed":
+		await _swallow()
+		_stand(hero, _slime("happy"))
 	if status == "lost":
-		hero_node.modulate = Color(1, 1, 1, 0.25)
-	if struck:
-		_blink(ant_node)
-	if hurt:
-		_blink(hero_node)
+		_stand(hero, _slime("splat"))
+		acting = true
+		hero.modulate = Color(1, 1, 1, 0.3)
 	_set_buttons(status == "fight", status == "won", true)
-	buttons["leave"].text = "Run" if status == "fight" else "Back to map"
+	buttons["leave"].text = "Run" if status == "fight" else "Back"
 
 
-func _blink(node: CanvasItem) -> void:
+## Halon leaps on the creature and hops back.
+func _slam(dealt: int) -> void:
+	acting = true
+	var at: Vector2 = foe["node"].position
+	var side := signf(fight_spot.x - at.x)
+	var hit := at + Vector2(side * foe["sprite"].texture.get_width() * 0.3, 2)
+	_stand(hero, _slime("leap"))
+	var t := create_tween()
+	t.tween_property(hero, "position", (fight_spot + hit) / 2.0 + Vector2(0, -26), 0.12)
+	t.tween_property(hero, "position", hit, 0.1)
+	await t.finished
+	_stand(hero, _slime("splat"))
+	if dealt > 0:
+		_spark(at + Vector2(0, -foe["sprite"].texture.get_height() * 0.5))
+		_blink(foe["sprite"], Color(5, 5, 5))
+		_number(at + Vector2(0, -foe["sprite"].texture.get_height()), str(dealt), Color.WHITE)
+	else:
+		_number(at + Vector2(0, -foe["sprite"].texture.get_height()), "miss", Color("c8cce8"))
+	await get_tree().create_timer(0.16).timeout
+	_stand(hero, _slime("leap"))
+	t = create_tween()
+	t.tween_property(hero, "position", (fight_spot + hit) / 2.0 + Vector2(0, -14), 0.11)
+	t.tween_property(hero, "position", fight_spot, 0.11)
+	await t.finished
+	acting = false
+
+
+## The creature's turn.
+func _strike_back(hurt: int) -> void:
+	await get_tree().create_timer(0.18).timeout
+	acting = true
+	var node: Node2D = foe["node"]
+	var home := node.position
+	var side := signf(fight_spot.x - home.x)
+	var t := create_tween()
+	t.tween_property(node, "position", home - Vector2(side * 7, 0), 0.14)
+	t.tween_property(node, "position", fight_spot - Vector2(side * foe["sprite"].texture.get_width() * 0.45, 0), 0.1)
+	await t.finished
+	if hurt > 0:
+		_stand(hero, _slime("hurt"))
+		_blink(hero, Color(3, 0.6, 0.6))
+		_number(fight_spot + Vector2(0, -20), str(hurt), Color("ff7a6e"))
+	else:
+		_number(fight_spot + Vector2(0, -20), "miss", Color("c8cce8"))
+	t = create_tween()
+	t.tween_property(node, "position", home, 0.2)
+	await t.finished
+	await get_tree().create_timer(0.1).timeout
+	acting = false
+
+
+## Absorb: the creature breaks into motes that stream into Halon.
+func _swallow() -> void:
+	acting = true
+	var sprite: Sprite2D = foe["sprite"]
+	var from: Vector2 = foe["node"].position + Vector2(0, -sprite.texture.get_height() * 0.4)
+	var rng := RandomNumberGenerator.new()
+	for i in 28:
+		var dot := ColorRect.new()
+		dot.color = Color("a0e0ff") if i % 3 else Color("eaffff")
+		dot.size = Vector2(2, 2)
+		dot.z_index = 6
+		dot.position = from + Vector2(rng.randf_range(-22, 22), rng.randf_range(-16, 14))
+		world.add_child(dot)
+		var t := create_tween()
+		t.tween_property(dot, "position", fight_spot + Vector2(0, -9), rng.randf_range(0.35, 0.8)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		t.tween_callback(dot.queue_free)
+	var fade := create_tween()
+	fade.tween_property(sprite, "modulate:a", 0.0, 0.7)
+	var grow := create_tween()
+	grow.tween_property(hero, "scale", Vector2(1.3, 1.3), 0.45)
+	grow.tween_property(hero, "scale", Vector2.ONE, 0.3)
+	await get_tree().create_timer(0.85).timeout
+	happy_until = walk_time + 5.0
+	cornered = false if not real else cornered
+	foe["node"].visible = false
+	foe["alive"] = false
+	acting = false
+
+
+func _spark(at: Vector2) -> void:
+	for i in 9:
+		var ray := Line2D.new()
+		var d := Vector2.from_angle(i * TAU / 9.0)
+		ray.points = PackedVector2Array([d * 5, d * 12])
+		ray.width = 2
+		ray.default_color = Color.WHITE if i % 2 else Color("ffd65a")
+		ray.position = at
+		ray.z_index = 6
+		world.add_child(ray)
+		var t := create_tween()
+		t.tween_property(ray, "position", at + d * 14, 0.22)
+		t.tween_callback(ray.queue_free)
+
+
+func _number(at: Vector2, text: String, color: Color) -> void:
+	var l := _label(text, 22 if text.is_valid_int() else 14)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 6)
+	l.scale = Vector2.ONE / ZOOM * 1.5
+	l.z_index = 8
+	world.add_child(l)
+	l.position = at - Vector2(l.get_minimum_size().x * 0.4, 8)
+	var t := create_tween()
+	t.tween_property(l, "position:y", l.position.y - 14, 0.18)
+	t.tween_property(l, "position:y", l.position.y - 6, 0.14)
+	t.tween_interval(0.4)
+	t.tween_callback(l.queue_free)
+
+
+func _blink(node: CanvasItem, color: Color) -> void:
 	var base := node.modulate
 	var t := create_tween()
 	for i in 2:
-		t.tween_property(node, "modulate", Color(3, 0.6, 0.6), 0.07)
-		t.tween_property(node, "modulate", base, 0.07)
+		t.tween_property(node, "modulate", color, 0.06)
+		t.tween_property(node, "modulate", base, 0.06)
 
 
 func _leave() -> void:
+	if busy:
+		return
 	var lost := last_status == "lost"
 	var won := last_status == "won" or last_status == "absorbed"
 	battle.queue_free()
 	menu_layer.visible = true
 	mode = "map"
-	busy = false
+	acting = false
+	hero.modulate = Color.WHITE
+	hero.scale = Vector2.ONE
+	camera.limit_bottom = grid.size() * TILE
 	if real:
 		skip_foe = "" if lost else foe_id
 		_show_place(data, "")          # after a death this is the Spawn Pool
 		return
+	foe["node"].queue_free()
+	ant_marker.visible = ant_alive
 	if not won:
 		hero_pos = START * TILE
 	hero.position = hero_pos

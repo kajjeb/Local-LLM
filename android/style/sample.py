@@ -281,8 +281,13 @@ def canopy():
 SLIME = [rgb(c) for c in ("14206a", "1f3fb4", "2f68e0", "58a0f4", "a8dcff")]
 
 
+DARK = [rgb(c) for c in ("12030f", "1e0a1c", "31102a", "4a1638", "ff3a6a")]
+
+
 def slime(sx=1.0, sy=1.0, mood="calm", face=1):
-    """Halon: squash and stretch, eyes that change."""
+    """Halon: squash and stretch, and a face that follows how he feels. Calm he
+    is cute; in a fight he grins with sharp teeth; cornered he goes dark."""
+    ramp = DARK if mood == "rage" else SLIME
     w, h = max(8, int(22 * sx)), max(7, int(18 * sy))
     yy, xx = np.mgrid[0:h, 0:w]
     u = (xx - (w - 1) / 2) / (w / 2)
@@ -291,21 +296,46 @@ def slime(sx=1.0, sy=1.0, mood="calm", face=1):
     mask = dome < 1.0
     lit = np.clip(0.55 - u * 0.28 - (v + 0.5) * 0.75, 0, 1)
     lit = np.where(dome > 0.72, np.where((v > -0.3) & (u > -0.2), lit + 0.3, lit - 0.15), lit)
-    im = shade(np.clip(lit, 0, 1), SLIME[1:4], mask)
+    im = shade(np.clip(lit, 0, 1), ramp[1:4], mask)
     d = ImageDraw.Draw(im)
-    d.ellipse([w * .2, h * .16, w * .36, h * .3], fill=SLIME[4])
-    d.point((int(w * .2), int(h * .42)), fill=SLIME[4])
-    ey = int(h * .52)
-    for ex in (int(w * .5) + 1, int(w * .76) + 1):
-        if mood == "hurt":
-            d.line([(ex - 2, ey - 1), (ex, ey + 1)], fill=SLIME[0])
-            d.line([(ex - 2, ey + 1), (ex, ey - 1)], fill=SLIME[0])
+    if mood == "rage":                                  # cracked obsidian with light showing
+        for a, b, c in (((.12, .55), (.24, .34), (.2, .18)), ((.9, .6), (.82, .4), (.9, .26)),
+                        ((.42, .04), (.5, .2), (.62, .12))):
+            d.line([(a[0] * w, a[1] * h), (b[0] * w, b[1] * h), (c[0] * w, c[1] * h)], fill=ramp[4])
+    else:
+        d.ellipse([w * .2, h * .16, w * .36, h * .3], fill=SLIME[4])
+        d.point((int(w * .2), int(h * .42)), fill=SLIME[4])
+    cx, ey = int(w * .60), int(h * .48)
+    white, red, glow = rgb("ffffff"), rgb("ff4d5e"), rgb("ffd0e0")
+    if mood in ("fierce", "rage"):                      # slanted glowing eyes and a wide grin
+        for side in (-1, 1):
+            x = cx + side * 4
+            d.polygon([(x + side * 3, ey - 3), (x - side * 2, ey), (x + side * 1, ey + 2), (x + side * 3, ey)],
+                      fill=red)
+            d.line([(x + side * 2, ey - 1), (x, ey)], fill=glow)
+        gy = ey + 4
+        d.chord([cx - 6, gy - 4, cx + 6, gy + 3], 15, 165, fill=glow if mood == "rage" else white)
+        for k in range(-4, 6, 2):
+            d.point((cx + k, gy + 2), fill=ramp[1])
+            d.point((cx + k + 1, gy + 1), fill=ramp[1])
+    else:
+        for x in (cx - 3, cx + 3):
+            if mood == "hurt":
+                d.line([(x - 1, ey - 1), (x + 1, ey + 1)], fill=SLIME[0])
+                d.line([(x - 1, ey + 1), (x + 1, ey - 1)], fill=SLIME[0])
+            elif mood == "happy":                       # closed, smiling eyes
+                d.line([(x - 2, ey + 1), (x, ey - 1), (x + 2, ey + 1)], fill=SLIME[0])
+            else:                                       # big round friendly eyes
+                d.ellipse([x - 2, ey - 2, x + 1, ey + 2], fill=SLIME[0])
+                d.rectangle([x - 1, ey - 2, x, ey - 1], fill=white)
+                d.point((x, ey + 1), fill=SLIME[3])
+        if mood in ("calm", "happy"):                   # blush and a little mouth
+            for x in (cx - 6, cx + 6):
+                d.line([(x - 1, ey + 3), (x, ey + 3)], fill=rgb("ff8fc0"))
+            d.line([(cx - 1, ey + 3), (cx, ey + 4), (cx + 1, ey + 3)], fill=SLIME[0])
         else:
-            d.rectangle([ex - 1, ey - 1, ex, ey + 2], fill=rgb("ff4d5e"))
-            d.point((ex - 1, ey - 1), fill=rgb("ffe4e8"))
-            if mood == "fierce":
-                d.line([(ex - 3, ey - 3), (ex + 1, ey - 2)], fill=SLIME[0])
-    im = outline(im, SLIME[0])
+            d.line([(cx - 1, ey + 5), (cx, ey + 4), (cx + 1, ey + 5)], fill=SLIME[0])
+    im = outline(im, ramp[4] if mood == "rage" else SLIME[0])
     return im if face > 0 else im.transpose(Image.FLIP_LEFT_RIGHT)
 
 

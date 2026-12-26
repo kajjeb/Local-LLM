@@ -25,9 +25,9 @@ HEIGHT = {
     "brown-bear": 60, "shadow-serpent": 62, "ember-matriarch": 68, "glass-shell-queen": 72,
     "arboreal-guardian": 84, "sentinel-of-rot": 80, "corrupted-root-mutant": 72, "smouldering-king": 84,
     "corrupted-web-sovereign": 92, "crystal-eye-beast": 80, "winged-blue-slime": 40,
-    "pip": 46, "elle": 46, "pip-living-armor": 56, "elle-living-armor": 56,
+    "lisa": 50, "lisa-living-armor": 46, "pip": 46, "elle": 46, "pip-living-armor": 56, "elle-living-armor": 56,
 }
-FULL_BODY = ("pip", "elle", "pip-living-armor", "elle-living-armor")
+FULL_BODY = ("lisa", "lisa-living-armor", "pip", "elle", "pip-living-armor", "elle-living-armor")
 # the face in each painting: centre x, centre y, width, as parts of the picture's width/height
 FACE = {
     "aeliana": (.45, .29, .52), "alice": (.55, .25, .52), "astraea": (.50, .24, .46), "brynn": (.55, .27, .52),
@@ -75,10 +75,10 @@ def cut(art, out):
     out.mkdir(parents=True, exist_ok=True)
     Image.open(art / "creatures" / "winged-blue-slime.webp").convert("RGBA").save(out / "halon-painting.png")
     for kind in ("creatures", "characters"):
-        for p in sorted((art / kind).glob("*.webp")):
+        for p in sorted(f for f in (art / kind).iterdir() if f.suffix in (".webp", ".jpg")):
             im = Image.open(p).convert("RGB")
-            photo = kind == "creatures" or p.stem.endswith("armor") or p.stem == "hernesto-hogue"
-            if kind == "characters" and not p.stem.endswith("armor"):   # the painted name sits low
+            photo = kind == "creatures" or p.stem.endswith("armor") or p.stem in ("hernesto-hogue", "lisa")
+            if kind == "characters" and p.stem not in ("pip-living-armor", "elle-living-armor"):   # names sit low
                 im = im.crop((0, 0, im.width, int(im.height * (0.72 if p.stem == "hernesto-hogue" else 0.80))))
             remove(im, session=general if photo else anime).save(out / f"{p.stem}.png")
             print(p.stem, flush=True)
@@ -174,74 +174,49 @@ def person(name, step=0):
     return outline(im)
 
 
-def fox(tails=1):
-    """Lisa, the white Spirit Fox, facing right. No painting of her exists, so she
-    is drawn large in flat tones and shrunk like the painted ones. Two tails from level 11."""
-    S = 10
-    im = Image.new("RGBA", (64 * S, 48 * S))
+def whiten(im):
+    """Lisa is a white fox; her painting is lit by a sunset. Take most of the orange out."""
+    a = np.array(im).astype(float)
+    grey = a[..., :3] @ np.array([0.3, 0.55, 0.15])
+    mixed = a[..., :3] * 0.3 + grey[..., None] * 0.7
+    lit = np.clip((mixed - 30) * 1.45 + 40, 0, 255) * np.array([1.0, 0.99, 1.04])
+    dark = grey < 60                                        # keep the outline
+    a[..., :3] = np.where(dark[..., None], a[..., :3] * 0.7, np.clip(lit, 0, 255))
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+def living_armor(fox):
+    """Halon's armor over Lisa: the painting is too dark to cut out, so her own
+    sprite is given the black scales and red glow it shows."""
+    a = np.array(fox).astype(float)
+    grey = a[..., :3] @ np.array([0.3, 0.55, 0.15]) / 255.0
+    ramp = np.array([(10, 4, 18), (20, 12, 38), (34, 22, 60), (56, 36, 94), (200, 48, 92)], float)
+    idx = np.clip((grey * 4.1).astype(int), 0, 4)
+    out = ramp[idx]
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    out[((xx + yy) % 4 == 0) & (idx == 2)] *= 0.65          # scales
+    a[..., :3] = out
+    im = Image.fromarray(a.astype(np.uint8), "RGBA")
     d = ImageDraw.Draw(im)
-    white, light, shade_, deep = rgb("ffffff"), rgb("e8ecfb"), rgb("b4bce0"), rgb("7a82b4")
-    pink, gold, dark = rgb("f0a0b4"), rgb("ffc23c"), rgb("241a34")
-
-    def P(pts, col):
-        d.polygon([(x * S, y * S) for x, y in pts], fill=col)
-
-    def E(x0, y0, x1, y1, col):
-        d.ellipse([x0 * S, y0 * S, x1 * S, y1 * S], fill=col)
-
-    def tail(dy, col, under):
-        P([(22, 30), (12, 30 + dy), (3, 24 + dy), (2, 14 + dy), (7, 5 + dy), (9, 12 + dy),
-           (15, 17 + dy), (22, 24)], col)
-        P([(22, 30), (12, 30 + dy), (3, 24 + dy), (2, 16 + dy), (8, 22 + dy), (15, 25 + dy), (22, 26)], under)
-        P([(2, 14 + dy), (7, 5 + dy), (9, 12 + dy), (6, 15 + dy)], rgb("bfe8ff"))      # spirit light at the tip
-
-    if tails > 1:                                                  # the second one stands up
-        P([(21, 25), (19, 16), (20, 7), (26, 0), (31, 5), (29, 9), (27, 17), (29, 25)], light)
-        P([(24, 25), (25, 16), (31, 5), (29, 9), (27, 17), (29, 25)], shade_)
-        P([(20, 7), (26, 0), (31, 5), (25, 8)], rgb("bfe8ff"))
-        tail(5, white, shade_)
-    else:
-        tail(1, light, shade_)
-    for x, col in ((23, deep), (38, deep)):                       # far legs
-        P([(x, 32), (x + 5, 32), (x + 4, 44), (x + 1, 44)], col)
-    E(17, 23, 45, 38, light)                                       # body
-    E(19, 30, 43, 38, shade_)
-    E(21, 23, 40, 31, white)
-    for x, col in ((19, light), (41, light)):                      # near legs
-        P([(x, 30), (x + 6, 31), (x + 4, 39), (x + 4, 44), (x, 44), (x + 1, 38)], col)
-        P([(x, 43), (x + 6, 43), (x + 6, 46), (x, 46)], shade_)
-    E(17, 25, 29, 37, light)                                       # haunch
-    P([(36, 26), (44, 16), (52, 20), (47, 33), (41, 36)], white)   # neck and ruff
-    P([(41, 36), (47, 33), (49, 27), (45, 31)], shade_)
-    E(40, 9, 56, 24, white)                                        # head
-    P([(52, 15), (63, 21), (61, 23), (52, 24)], light)             # muzzle
-    P([(52, 22), (61, 23), (52, 24)], shade_)
-    E(60.5, 20, 63.5, 22.8, dark)
-    P([(41, 13), (40, 1), (48, 10)], light)                        # ears
-    P([(49, 10), (55, 1), (56, 13)], white)
-    P([(42, 11), (42, 5), (46, 10)], pink)
-    P([(51, 10), (54, 5), (54, 12)], pink)
-    P([(49, 16), (54, 15), (53, 19), (50, 19)], gold)              # golden eye
-    P([(52, 15.5), (53, 15.5), (52.6, 18.8), (51.8, 18.8)], dark)
-    d.line([(48 * S, 15.5 * S), (55 * S, 14 * S)], fill=deep, width=S)
-    a = np.array(im)                                               # light from above
-    yy = np.linspace(1.06, 0.86, a.shape[0])[:, None, None]
-    a[..., :3] = np.clip(a[..., :3] * yy, 0, 255).astype(np.uint8)
-    im = Image.fromarray(a, "RGBA")
-    im = im.crop(im.getbbox())
-    return pixelate(im, 40 if tails == 1 else 46)
+    h = im.height
+    x, y = int(im.width * 0.22), int(h * 0.23)              # the burning eye
+    d.rectangle([x, y, x + 1, y], fill=(255, 70, 80, 255))
+    return im
 
 
 def make(cuts, out):
     out.mkdir(parents=True, exist_ok=True)
     for name, height in HEIGHT.items():
+        if name == "lisa-living-armor":
+            continue
         pixelate(clean(Image.open(cuts / f"{name}.png"), 60 if name == "prism-bat" else 140), height).save(out / f"{name}.png")
+    lisa = whiten(Image.open(out / "lisa.png").convert("RGBA"))
+    lisa.save(out / "lisa.png")
+    living_armor(lisa).save(out / "lisa-living-armor.png")
     for name in FACE.keys() - {"halon"}:
         portrait(cuts / f"{name}.png", name).save(out / f"face-{name}.png")
     for name in PEOPLE:
         person(name).save(out / f"{name}.png")
-    fox(1).save(out / "lisa.png")
-    fox(2).save(out / "lisa-two-tails.png")
     portrait(cuts / "halon-painting.png", "halon").save(out / "face-halon.png")
 
 

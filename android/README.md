@@ -20,10 +20,17 @@ writing a story for someone in the browser game.
 The server needs a game version with `/api/phone` and `/api/games`, and the phone must be able
 to reach it (home Wi-Fi or Tailscale).
 
-## Art
+## Look
 
-The map, Halon and the little ant are pixel art drawn by `main.gd`. The paintings are **not** in this repository (public repo, rights not confirmed): `build_apk.sh`
-copies them in from the `ART` folder. Don't publish an APK built with it.
+Places are composed from the server's exits and creatures, in the manner of the 16-bit
+console RPGs, and fights happen right there on the map. Allies walk behind Halon (the
+server has to name them in `/api/phone`), and his face follows how he feels.
+
+`style/scenery.py` draws the scenery and the slime into `gfx/` (our own art, committed).
+`style/sprites.py` turns the paintings into map sprites. The paintings and everything made
+from them are **not** in this repository (public repo, rights not confirmed): `build_apk.sh`
+copies them in from the `ART` and `SPRITES` folders. Don't publish an APK built with them.
+`style/sample.py` renders the style video.
 
 ## Build
 
