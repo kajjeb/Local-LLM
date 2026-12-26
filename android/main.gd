@@ -9,7 +9,7 @@ extends Node2D
 
 const Sheet := preload("res://sheet.gd")
 const TILE := 24                # one map tile, in art pixels
-const ZOOM := 1.35              # about this many screen points per art pixel
+const ZOOM := 1.0               # about this many screen points per art pixel
 const SPEED := 90.0             # walking speed, art pixels per second
 const LINK_FILE := "user://link.txt"
 const GAME_FILE := "user://game.txt"    # which saved game this phone plays
@@ -31,15 +31,15 @@ const MAP := [
 ]
 const START := Vector2(7.5, 5.5)    # practice map, in tiles
 const ANT := Vector2(23.5, 6.5)
-const W := 26                       # a real place, in tiles
-const H := 13
-const CENTER := Vector2i(12, 6)
+const W := 36                       # a real place, in tiles
+const H := 18
+const CENTER := Vector2i(17, 8)
 # where the exits of a place can be, per side: the first tile of a two-tile gap
 const GAPS := {
-	"left": [Vector2i(0, 5), Vector2i(0, 2)], "right": [Vector2i(25, 5), Vector2i(25, 2)],
-	"top": [Vector2i(16, 0), Vector2i(9, 0)], "bottom": [Vector2i(12, 12), Vector2i(19, 12)]}
-const SPOTS := [Vector2i(19, 4), Vector2i(19, 9), Vector2i(7, 3), Vector2i(7, 9), Vector2i(16, 10),
-	Vector2i(12, 2), Vector2i(22, 7), Vector2i(3, 7), Vector2i(15, 2), Vector2i(22, 10)]
+	"left": [Vector2i(0, 8), Vector2i(0, 3)], "right": [Vector2i(35, 8), Vector2i(35, 3)],
+	"top": [Vector2i(22, 0), Vector2i(12, 0)], "bottom": [Vector2i(16, 17), Vector2i(26, 17)]}
+const SPOTS := [Vector2i(26, 5), Vector2i(26, 13), Vector2i(10, 4), Vector2i(10, 13), Vector2i(22, 14),
+	Vector2i(17, 3), Vector2i(31, 10), Vector2i(4, 10), Vector2i(21, 3), Vector2i(31, 14)]
 const ALIASES := {"goblin-tracker": "goblin-scout", "sovereign-of-the-corrupted-web": "corrupted-web-sovereign"}
 
 var hero_pos := START * TILE
@@ -271,16 +271,18 @@ func _ground_texture(key: String) -> Texture2D:
 	return made
 
 
-## Lay out the scenery for `grid`: the ground, a rock bank on top, trees round the edge.
 ## Whole screen pixels per art pixel keep the pixel art even, and the view must
 ## never be wider than the map.
 func _fit_zoom() -> void:
 	var scale := get_viewport().get_final_transform().get_scale().x
-	var wide := get_viewport().get_visible_rect().size.x
-	zoom = maxf(maxf(roundf(scale * ZOOM), 1.0) / scale, wide / (W * TILE))
+	var view := get_viewport().get_visible_rect().size
+	var fill := maxf(view.x / (grid[0].length() * TILE), view.y / (grid.size() * TILE))
+	zoom = maxf(maxf(roundf(scale * ZOOM), 1.0) / scale, fill)
 
 
+## Lay out the scenery for `grid`: the ground, a rock bank on top, trees round the edge.
 func _draw_grid(key: String) -> void:
+	_fit_zoom()                                     # before any label is sized
 	var cols: int = grid[0].length()
 	var rows_n := grid.size()
 	_flat(_ground_texture(key), Vector2.ZERO, -3)
@@ -358,7 +360,6 @@ func _show_practice(message: String) -> void:
 	_clear_world()
 	world.modulate = Color.WHITE
 	grid = MAP
-	_fit_zoom()
 	_draw_grid("practice")
 	ant_marker = _thing(_sprite_for("Giant Ant"), ANT * TILE)
 	ant_marker.visible = ant_alive
