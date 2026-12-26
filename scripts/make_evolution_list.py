@@ -38,7 +38,7 @@ def main():
              "- **Effect:** ranks 1-3 give the full effect, ranks 4-10 half, 11-20 a quarter, 21+ a tenth (the effect per full rank is in the tables; rank 10 is worth 6.5 full ranks, rank 20 is 9, rank 30 is 10).",
              "- **Traits:** at rank 11 you get a new trait (the novel's *qualitative evolution*, ch 80) and at rank 21 a second one (our extension).",
              "- **Getting one:** *shop* ones you buy from the start. *Prey* ones come free at rank 1 the first time you absorb that creature (or eat that item), and then you buy more ranks.",
-             "- **Fusion:** two evolutions at the rank shown can fuse into a new one that restarts at rank 1 (the parents' stats stay).",
+             "- **Fusion:** two evolutions at the rank shown can fuse into a new one that starts at rank 1 (you keep both at their ranks).",
              "- **Caps:** natural armor is capped at +10 in total.", "",
              "### Effect weight by rank", "", "| Rank | 1 | 2 | 3 | 4 | 5 | 8 | 10 | 11 | 15 | 20 | 21 | 30 |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
              "| Full ranks of effect | " + " | ".join(f"{game.rank_weight(r):g}" for r in (1, 2, 3, 4, 5, 8, 10, 11, 15, 20, 21, 30)) + " |", ""]
