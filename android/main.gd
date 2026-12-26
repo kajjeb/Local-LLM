@@ -32,7 +32,8 @@ const MAP := [
 const START := Vector2(7.5, 5.5)    # practice map, in tiles
 const ANT := Vector2(23.5, 6.5)
 const Terrain := preload("res://terrain.gd")
-const ALIASES := {"goblin-tracker": "goblin-scout", "sovereign-of-the-corrupted-web": "corrupted-web-sovereign"}
+const ALIASES := {"goblin-tracker": "goblin-scout", "sovereign-of-the-corrupted-web": "corrupted-web-sovereign",
+	"the-smouldering-king": "smouldering-king"}
 
 var hero_pos := START * TILE
 var facing := 1
@@ -150,7 +151,10 @@ func _make_art() -> void:
 
 func _slug_names(creature: String) -> Array:
 	var slug := creature.to_lower().replace(" ", "-")
-	return [slug, ALIASES.get(slug, slug), slug.trim_prefix("elite-")]
+	var base := slug.trim_suffix("-reborn")               # the frontier's later, deeper copies
+	while base.begins_with("deeper-"):
+		base = base.trim_prefix("deeper-")
+	return [slug, ALIASES.get(slug, slug), slug.trim_prefix("elite-"), ALIASES.get(base, base)]
 
 
 ## The painting of a creature, or null.

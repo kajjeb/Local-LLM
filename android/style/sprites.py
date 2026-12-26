@@ -25,6 +25,11 @@ HEIGHT = {
     "brown-bear": 60, "shadow-serpent": 62, "ember-matriarch": 68, "glass-shell-queen": 72,
     "arboreal-guardian": 84, "sentinel-of-rot": 80, "corrupted-root-mutant": 72, "smouldering-king": 84,
     "corrupted-web-sovereign": 92, "crystal-eye-beast": 80, "winged-blue-slime": 40,
+    "faceted-stalker": 50, "tide-skitterer": 36, "ruin-eel": 52, "thorn-hound": 44, "sap-mantis": 58,
+    "snow-lurker": 46, "ice-moth": 50, "glacier-ram": 56, "spark-lizard": 34, "thunder-kite": 52,
+    "coral-sentinel": 68, "briar-ogre": 72, "charged-colossus": 80,
+    "the-hollow-geode": 88, "the-drowned-regent": 88, "the-rootbound-queen": 90, "the-white-wyrm": 92,
+    "the-sky-tyrant": 92,
     "lisa": 50, "lisa-living-armor": 46, "pip": 46, "elle": 46, "pip-living-armor": 56, "elle-living-armor": 56,
 }
 FULL_BODY = ("lisa", "lisa-living-armor", "pip", "elle", "pip-living-armor", "elle-living-armor")
@@ -54,6 +59,28 @@ PEOPLE = {
     "warden": ("7a6a50", "4e4434", "4a6a4a", "2e442e", "3a2a20", "short", ("vest", "trousers")),
     "dan-and-sam": ("3a3a4a", "22222e", "46306a", "2a1c44", "70e0a0", "short", ("trousers",)),
 }
+
+
+# Painted in front of things the cut-out takes for part of them: the body is traced
+# instead, as (x, y, half width) points along it in the painting's own pixels.
+TRACE = {"ruin-eel": [(225, 405, 24), (275, 370, 58), (350, 330, 70), (440, 290, 80), (545, 300, 92), (605, 370, 86),
+                      (585, 455, 80), (500, 525, 74), (370, 595, 70), (250, 660, 66), (200, 735, 62), (235, 800, 60),
+                      (340, 835, 58), (450, 815, 52), (560, 745, 48), (665, 722, 44), (722, 775, 38), (675, 850, 32),
+                      (545, 892, 26), (445, 930, 24), (420, 985, 18), (490, 1012, 14), (585, 975, 8)]}
+SOLID = {"prism-bat": 60}          # how solid a pixel must be to stay, where not the usual
+
+
+def trace(im, points):
+    mask = Image.new("L", im.size)
+    d = ImageDraw.Draw(mask)
+    for (x0, y0, r0), (x1, y1, r1) in zip(points, points[1:]):
+        for i in range(21):
+            t = i / 20
+            x, y, r = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r0 + (r1 - r0) * t
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    out = im.convert("RGBA")
+    out.putalpha(mask)
+    return out
 
 
 def rgb(h):
@@ -87,7 +114,10 @@ def cut(art, out):
             photo = kind == "creatures" or p.stem.endswith("armor") or p.stem in ("hernesto-hogue", "lisa")
             if kind == "characters" and p.stem not in ("pip-living-armor", "elle-living-armor"):   # names sit low
                 im = im.crop((0, 0, im.width, int(im.height * (0.72 if p.stem == "hernesto-hogue" else 0.80))))
-            remove(im, session=general if photo else anime).save(out / f"{p.stem}.png")
+            if p.stem in TRACE:
+                trace(im, TRACE[p.stem]).save(out / f"{p.stem}.png")
+            else:
+                remove(im, session=general if photo else anime).save(out / f"{p.stem}.png")
             print(p.stem, flush=True)
 
 
@@ -216,7 +246,7 @@ def make(cuts, out):
     for name, height in HEIGHT.items():
         if name == "lisa-living-armor":
             continue
-        pixelate(clean(Image.open(cuts / f"{name}.png"), 60 if name == "prism-bat" else 140), height).save(out / f"{name}.png")
+        pixelate(clean(Image.open(cuts / f"{name}.png"), SOLID.get(name, 140)), height).save(out / f"{name}.png")
     lisa = whiten(Image.open(out / "lisa.png").convert("RGBA"))
     lisa.save(out / "lisa.png")
     living_armor(lisa).save(out / "lisa-living-armor.png")
