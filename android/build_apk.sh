@@ -14,6 +14,17 @@ set -e
 cd "$(dirname "$0")"
 GODOT="${GODOT:-godot}"
 rm -rf art && mkdir -p art build
-if [ -n "$ART" ]; then cp "$ART"/creatures/*.webp art/; fi
+# The paintings are shrunk (needs Python with Pillow), so the APK stays small enough to
+# download from a chat app on the phone: about 28 MB, against 49 MB with them as they are.
+if [ -n "$ART" ]; then
+  python3 -I -c '
+import pathlib, sys
+from PIL import Image
+for f in pathlib.Path(sys.argv[1], "creatures").glob("*.webp"):
+    im = Image.open(f).convert("RGB")
+    im.thumbnail((640, 640))
+    im.save(pathlib.Path("art", f.name), quality=78)
+' "$ART"
+fi
 "$GODOT" --headless --import .
 "$GODOT" --headless --export-debug Android build/slime-rpg.apk
