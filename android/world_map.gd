@@ -55,7 +55,7 @@ func setup(known: Array, face: Texture2D) -> void:
 func _frontier(id: String) -> Array:
 	var zone := int(id.get_slice("_", 0).trim_prefix("z"))
 	var part := ["camp", "wilds", "deeps", "lair"].find(id.get_slice("_", 1))
-	var at := Vector2(650 + maxi(part, 0) * 86, 480 + (maxi(zone, 1) - 1) % 4 * 44)
+	var at := Vector2(646 + maxi(part, 0) * 84, 480 + (maxi(zone, 1) - 1) % 4 * 44)
 	return [at.x, at.y, ["camp", "clearing", "clearing", "cave"][maxi(part, 0)]]
 
 
@@ -104,7 +104,9 @@ func _draw() -> void:
 			tint = Color(0.72, 0.74, 0.86)
 		draw_texture(icon, at - half, tint)
 		var name: String = p["name"]
-		_write(font, at + Vector2(0, half.y + 9), name, LABEL, _size(font, name), Color("ffd479") if p["here"] else Color.WHITE)
+		var size := _size(font, name)                     # a long one gets the room it needs
+		var wide := maxf(LABEL, font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 4)
+		_write(font, at + Vector2(0, half.y + 9), name, wide, size, Color("ffd479") if p["here"] else Color.WHITE)
 		var mark := at + Vector2(half.x - 3, -half.y + 7)
 		var quests: Dictionary = p["quests"]
 		for kind in [["turn_in", "?"], ["offer", "!"]]:
