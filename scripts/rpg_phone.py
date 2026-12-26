@@ -51,6 +51,7 @@ def view(state, lines, foe="", died=False):
                           "hp": live["hp"], "max_hp": e["hp"]})
     out = {"place": {"id": here, "name": loc["name"], "safe": loc["safe"]}, "exits": exits,
            "creatures": creatures, "items": look["items_here"], "lines": lines,
+           "allies": [w["allies"][a]["name"] for a in p.get("allies", [])],
            "hero": {"name": p["name"], "hp": 0 if died else p["hp"], "max_hp": p["max_hp"],
                     "level": p["level"], "xp": p["xp"], "biomass": p["biomass"],
                     "mana": mana.mana(p), "max_mana": mana.max_mana(p)},
