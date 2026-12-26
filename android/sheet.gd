@@ -4,7 +4,8 @@ extends CanvasLayer
 ## /api/state and spends through the browser page's own routes, so the server does
 ## all the rules. Anything that spends or can't be undone asks twice.
 
-const PAGES := ["Status", "Tech", "Evolve", "Items", "Quests"]
+const PAGES := ["Status", "Tech", "Evolve", "Items", "Quests", "Map"]
+const WorldMap := preload("res://world_map.gd")
 
 var app                         # main.gd: windows, buttons and the server
 var sheet := {}                 # the last /api/state
@@ -107,8 +108,9 @@ func _command(name: String) -> void:
 			page = "" if page == name else name        # tap again: back to the party
 			pending = ""
 			note.text = ""
-			_draw()
 			scroll.scroll_vertical = 0
+			scroll.scroll_horizontal = 0
+			_draw()
 
 
 func _load(route: String, body: Dictionary) -> void:
@@ -210,6 +212,8 @@ func _draw() -> void:
 		commands[name].text = ("▶ " if name == page else "    ") + name + mark
 		commands[name].add_theme_color_override("font_color", Color("ffd479") if name == page else Color.WHITE)
 	purse.text = ""
+	scroll.horizontal_scroll_mode = (ScrollContainer.SCROLL_MODE_AUTO if page == "Map"
+		else ScrollContainer.SCROLL_MODE_DISABLED)
 	if sheet.is_empty():
 		return
 	var p: Dictionary = sheet["player"]
@@ -227,6 +231,8 @@ func _draw() -> void:
 			_items()
 		"Quests":
 			_quests()
+		"Map":
+			_map()
 
 
 ## Is there a choice waiting behind this command?
@@ -432,6 +438,19 @@ func _quests() -> void:
 		_head("Done")
 		for q in done:
 			_text(q["name"], 12, Color("9aa0c8"))
+
+
+func _map() -> void:
+	note.text = "! quest   ? hand in   $ shop   red ring: danger"    # outside the scroll: it stays
+	var map := WorldMap.new()
+	list.add_child(map)
+	map.setup(sheet.get("map", []), app._pic("slime-idle0"))
+	await get_tree().process_frame            # sizes are known a frame later
+	await get_tree().process_frame
+	if is_instance_valid(map) and page == "Map":
+		var view := scroll.size
+		scroll.scroll_horizontal = int(map.position.x + map.here.x - view.x / 2)
+		scroll.scroll_vertical = int(map.position.y + map.here.y - view.y / 2)
 
 
 func _items() -> void:

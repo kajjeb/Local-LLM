@@ -23,7 +23,7 @@ to reach it (home Wi-Fi or Tailscale).
 ## Menu
 
 **Menu** (top right) opens a party screen in the manner of Chrono Trigger (`sheet.gd`), with
-Status, Tech, Evolve, Items, Quests, Games and Link. The d20 skills still drive the rules on the
+Status, Tech, Evolve, Items, Quests, Map, Games and Link. The d20 skills still drive the rules on the
 server but the app no longer shows them.
 
 ## Look
@@ -33,7 +33,9 @@ and winding trails, from the place's id and the server's exits, so the land stay
 when creatures die or things are picked up. Fights happen right there on the map. Walk up to
 someone and press **Talk** to hear them and take or hand in their quest; "!" means a quest,
 "?" one you can hand in. Talking calls no model. Allies walk behind Halon, and his face
-follows how he feels.
+follows how he feels. **Map** in the menu is a painted world map (`style/worldmap.py`, our own
+reading of the novel's geography) with the places Halon knows, where he is, and where quests
+wait; the rest stays under mist.
 
 `style/scenery.py` draws the scenery and the slime into `gfx/` (our own art, committed).
 `style/sprites.py` turns the paintings into map sprites. The paintings and everything made
