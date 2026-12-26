@@ -506,10 +506,45 @@ def die(state, killer):
     return {"you_died": f"killed by {killer}; lost {lost} Bio-Mass; respawned at the Spawn Pool"}
 
 
+def is_stone(item):
+    return item.endswith("mana_stone")
+
+
+STONE_RANKS = 2          # free ranks mana stones can add to one evolution, after the stone that gave it
+
+
+def stone_gift(state, key, out):
+    """The book's rule: a Mana Stone always gives an evolution (ch 213). It is new at rank 1; if you
+    hold it already it gains a free rank, at most STONE_RANKS times, so stones can't be farmed forever."""
+    p = state["player"]
+    if key not in p["evolutions"]:
+        give_evolution(state, key, out)
+        return
+    used = state.setdefault("stone_ranks", {})
+    name = key.replace("_", " ").title()
+    if used.get(key, 0) >= STONE_RANKS:
+        out["stone_note"] = f"mana stones can't raise {name} any further: only the Bio-Mass this time"
+        return
+    used[key] = used.get(key, 0) + 1
+    trait = add_rank(state, key)
+    log(state, f"free rank of {key} (mana stone)")
+    out.setdefault("free_ranks", []).append({"evolution": key, "rank": p["evolutions"].count(key), "new_trait": trait})
+
+
+def absorb_stone(state, target):
+    """'absorb mana stone': the same thing as using it. None if no stone is meant."""
+    p, items = state["player"], state["world"]["items"]
+    i = find_item([x for x in p["inventory"] if is_stone(x)], target, items)
+    if i:
+        return t_use_item(state, i)
+    lying = find_item([x for x in state["ground"][p["location"]] if is_stone(x)], target, items)
+    return {"error": f"pick up the {items[lying]['name']} first"} if lying else None
+
+
 def t_absorb(state, target):
     found = enemy_here(state, target, "corpse")
     if not found:
-        return {"error": f"no '{target}' here"}
+        return absorb_stone(state, target) or {"error": f"no '{target}' here"}
     e, live = found
     if live["hp"] > 0:
         return {"error": f"{e['name']} is still alive: defeat it first"}
@@ -983,7 +1018,11 @@ def t_use_item(state, item):
         refresh_load(state)
         log(state, f"took in the {items[i]['name']}")
         return {"used": items[i]["name"], "healed": 0, "gains": items[i]["text"], "you": status(state)}
-    if "biomass" in use:                                  # a Mana Stone: Bio-Mass instead of HP
+    if "biomass" in use:                                  # a Mana Stone or Life Seed: Bio-Mass instead of HP
+        for qid, run in state["quests"].items():          # don't eat what an accepted quest asks for
+            q = state["world"]["quests"].get(qid, {})
+            if run.get("status") == "active" and any(g.get("bring") == i for g in q.get("goals", [])):
+                return {"error": f"you need the {items[i]['name']} for the quest '{q['name']}': hand it in instead"}
         p["biomass"] += use["biomass"]
         p["inventory"][i] -= 1
         if p["inventory"][i] <= 0:
@@ -991,7 +1030,9 @@ def t_use_item(state, item):
         refresh_load(state)
         log(state, f"used {items[i]['name']} (+{use['biomass']} Bio-Mass)")
         out = {"used": items[i]["name"], "biomass_gained": use["biomass"], "healed": 0}
-        if use.get("evolution"):
+        if is_stone(i):
+            stone_gift(state, use["evolution"], out)
+        elif use.get("evolution"):
             give_evolution(state, use["evolution"], out)
         return out | {"you": status(state)}
     _, amount = roll(use["heal"])
@@ -1102,7 +1143,8 @@ TOOLS = [
     tool("move", "Move to a neighbouring place (an exit id or name).", to="string"),
     tool("attack", "One round of melee against a creature here: you strike, it strikes back.",
          target="string"),
-    tool("absorb", "Absorb a defeated creature for Bio-Mass and maybe a trait.", target="string"),
+    tool("absorb", "Absorb a defeated creature for Bio-Mass and maybe a trait, or a carried Mana Stone "
+         "(Bio-Mass and an evolution).", target="string"),
     tool("biomass_heal", "Spend Bio-Mass to heal (needs the Biomass Healing evolution). amount = Bio-Mass to spend. "
          "It takes the player's action: a living creature here strikes back.", amount="integer"),
     tool("evolve", 'Spend Bio-Mass on an evolution. Use name "list" to see them.', name="string"),
@@ -1260,6 +1302,12 @@ def dice_report(calls):
                 (f", LEVEL UP to {r['level_up']}" if "level_up" in r else "") +
                 "".join(f"\n  {r[k]}" for k in ("free_rank", "core_upgrade", "ally_learned", "new_land") if k in r) +
                 (f"\n  New evolution: {r['new_evolution']}" if "new_evolution" in r else "")))
+        elif name in ("absorb", "use_item") and isinstance(r, dict) and "biomass_gained" in r and "used" in r:
+            lines.append(f"{REPORT_MARK}Absorb {r['used']}: +{r['biomass_gained']} Bio-Mass" +
+                         (f"\n  New evolution: {r['new_evolution']}" if "new_evolution" in r else "") +
+                         "".join(f"\n  Free rank: {f['evolution'].replace('_', ' ')} is now rank {f['rank']}" +
+                                 (f" (new trait {f['new_trait']})" if f.get("new_trait") else "") for f in r.get("free_ranks", [])) +
+                         (f"\n  {r['stone_note']}" if "stone_note" in r else ""))
         elif name in ("pickup", "drop", "use_item", "inventory"):
             lines.append(f"{REPORT_MARK}{name.replace('_', ' ').title()} {args.get('item', '')}: " + (
                 r["error"] if "error" in r else

@@ -123,8 +123,8 @@ def build_zone(state, n):
         t1: {"name": f"{sp1} Trophy", "weight": 0.5, "value": 8 * level, "text": f"Proof of a {sp1}. Sells well."},
         t2: {"name": f"{sp2} Trophy", "weight": 0.5, "value": 10 * level, "text": f"Proof of a {sp2}. Sells well."},
         shard: {"name": f"{adj} Core Shard", "weight": 0.5, "value": 20 * level, "text": "A splinter of a greater core. The warden wants two."},
-        stone: {"name": f"{adj} Mana Stone", "weight": 0.5, "value": 30 * level, "text": "A frontier mana stone. Eat it for Bio-Mass.",
-                "use": {"biomass": 6 * level, "evolution": "magic_core"}},
+        stone: {"name": f"{adj} Mana Stone", "weight": 0.5, "value": 30 * level, "text": f"A mana stone of the {elite}. Absorb it for Bio-Mass and its evolution.",
+                "use": {"biomass": 6 * level, "evolution": keys[2]}},
         potion: {"name": f"{adj} Draught", "weight": 0.5, "value": 5 * level, "text": "A strong healing drink.",
                  "use": {"heal": f"4d6+{p['max_hp'] // 4}"}}}
     sells = {potion: 12 * level, stone: 90 * level}
