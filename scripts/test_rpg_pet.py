@@ -7,6 +7,7 @@ import http.client, http.server, json, pathlib, sys, tempfile, threading, unitte
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import rpg_game as game
 import rpg_pet as pet
+import rpg_saves as saves
 import rpg_web as web
 
 KEY = "test-key-0123456789abcdef"
@@ -120,6 +121,74 @@ class Web(unittest.TestCase):
         _, text = self.ask("POST", {"do": "go:bear_ridge"})
         self.assertIn("note Things changed.", text)
         self.assertEqual(self.said, [])
+
+
+MODEL_KEY = "model-key-0123456789abcdef"
+
+
+class ModelKey(Web):
+    """The model's key: its own game, /api/pet, and nothing else."""
+
+    def setUp(self):
+        super().setUp()
+        web.Handler.model_key = MODEL_KEY
+        saves.save("main", web.Handler.games["main"])
+        self.gid, other = saves.create("Someone else")
+        web.Handler.games[self.gid] = other
+
+    def tearDown(self):
+        web.Handler.model_key = None
+        super().tearDown()
+
+    def raw(self, method, path, body=None, cookie=f"rpg_key={MODEL_KEY}"):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        c.request(method, path, body=None if body is None else json.dumps(body), headers={"Cookie": cookie})
+        r = c.getresponse()
+        out = r.status, r.getheader("X-RPG-Game"), r.read().decode()
+        c.close()
+        return out
+
+    def others(self):
+        return {g: saves.path(g).read_bytes() for g in ("main", self.gid)}
+
+    def test_plays_its_own_game_whatever_the_cookie_says(self):
+        before = self.others()
+        for chosen in ("main", self.gid, "nothing"):
+            cookie = f"rpg_key={MODEL_KEY}; rpg_game={chosen}"
+            status, gid, _ = self.raw("GET", "/api/pet", cookie=cookie)
+            self.assertEqual((status, gid), (200, saves.MODEL))
+        status, gid, text = self.raw("POST", "/api/pet", {"do": "go:mossy_path"}, cookie)
+        self.assertEqual((status, gid, parse(text)[1]["place"]), (200, saves.MODEL, "Mossy Path"))
+        self.assertEqual(self.others(), before)
+        self.assertEqual([web.Handler.games[g]["turn"] for g in ("main", self.gid)], [0, 0])
+        self.assertEqual(saves.load(saves.MODEL)["turn"], 1)
+        self.assertEqual(saves.summary(saves.MODEL)["name"], saves.MODEL_NAME)
+
+    def test_everything_else_is_locked(self):
+        before = self.others()
+        for method, path in [("GET", "/"), ("GET", "/api/state"), ("GET", "/api/games"), ("GET", f"/?key={MODEL_KEY}"),
+                             ("GET", "/api/pet?x=1")] + [("POST", p) for p in (
+                             "/api/games", "/api/new", "/api/turn", "/api/phone", "/api/battle", "/api/remember",
+                             "/api/style", "/api/evolve", "/api/feat")]:
+            body = {"choose": "main", "text": "x", "do": "rest"} if method == "POST" else None
+            self.assertEqual(self.raw(method, path, body)[0], 403, path)
+        self.assertEqual((self.said, self.others()), ([], before))
+
+    def test_model_key_is_not_a_login(self):
+        status, _, _ = self.raw("GET", f"/?key={MODEL_KEY}", cookie="")
+        self.assertEqual(status, 403)
+
+    def test_your_key_gets_no_model_header(self):
+        self.assertEqual(self.raw("GET", "/api/pet", cookie=f"rpg_key={KEY}")[1], None)
+
+    def test_broken_save_is_not_replaced(self):
+        saves.path(saves.MODEL).parent.mkdir(parents=True, exist_ok=True)
+        saves.path(saves.MODEL).write_text("{not json")
+        with self.assertRaises(ValueError):
+            saves.model_game()
+
+    def test_nobody_else_can_take_its_name(self):
+        self.assertNotEqual(saves.create("model player")[0], saves.MODEL)
 
 
 if __name__ == "__main__":

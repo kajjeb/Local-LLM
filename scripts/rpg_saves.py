@@ -13,6 +13,7 @@ import rpg_game as game
 
 MAIN, MAIN_NAME = "main", "Main game"
 MAX_GAMES = 20
+MODEL, MODEL_NAME = "model-player", "The model's game"   # for rpg_web.py's model key
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,23}")
 
 
@@ -69,9 +70,20 @@ def create(name):
         raise ValueError(f"There is already a game called {name}.")
     base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:20] or "game"
     gid, n = base, 2
-    while gid in taken or path(gid).exists():
+    while gid in taken or gid == MODEL or path(gid).exists():
         gid, n = f"{base}-{n}", n + 1
     state = game.new_game()
     state["game_name"] = name
     save(gid, state)
     return gid, state
+
+
+def model_game():
+    """The model's own game, made the first time it plays. Never one of the others: a save that
+    can't be read raises, it does not fall back to the main game."""
+    if path(MODEL).exists():
+        return load(MODEL)
+    state = game.new_game()
+    state["game_name"] = MODEL_NAME
+    save(MODEL, state)
+    return state
