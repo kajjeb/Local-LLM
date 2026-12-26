@@ -23,7 +23,7 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 |---|---|---|---|---|---|---|
 | **Efficient Digestion** | shop | 5 x1.25 | Absorbing gives 2 more Bio-Mass. | 41 / 213 / 2150 | Digestive Filter: Absorbing gives 4 more Bio-Mass: you sort what you digest and keep only the good parts. | Gut Furnace Prime: Absorbing gives 8 more Bio-Mass. |
 | **Hardened Membrane** | shop | 8 x1.25 | Natural armor +1 (AC +1), max HP +4. | 67 / 343 / 3439 | Non-Newtonian Resilience: The membrane stiffens on a hard blow: natural armor +2. | Adamant Membrane: Natural armor +3 more. |
-| **Acid Spit** | shop | 10 x1.4 | Slam damage +2 (acid). | 109 / 987 / 29259 | Corrosive Film: Slam damage +3 more (acid). | Dissolving Strike: Slam damage +4 more (acid). |
+| **Acid Spit** | shop | 10 x1.4 | Slam damage +1 every other rank or so (acid). | 109 / 987 / 29259 | Corrosive Film: Slam damage +1 more (acid). | Dissolving Strike: Slam damage +2 more (acid). |
 | **Dense Core** | shop | 12 x1.4 | Strength +2. | 132 / 1185 / 35111 | Heavy Core: Constitution +2. | Core of Mass: Strength +2 and max HP +10. |
 | **Pigment Mimicry** | shop | 8 x1.25 | Hide +4: your body takes the colour of what you touch. | 67 / 343 / 3439 | Living Camouflage: Hide +6 more. | Perfect Mimicry: Hide +8 more. |
 | **Biomass Healing** | shop | 6 x1.4 | Unlocks the biomass_heal action: spend Bio-Mass to heal, 2 HP per Bio-Mass for each rank. Taking the action lets a living foe strike. | 65 / 592 / 17554 | Rapid Reconstruction: Healing restores 2 more HP per Bio-Mass. | Flesh Reweave: Healing restores 3 more HP per Bio-Mass. |

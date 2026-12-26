@@ -42,9 +42,9 @@ class TestRanks(unittest.TestCase):
     def test_totals_never_drift_from_the_weights(self):
         st = player_with(10 ** 9)
         for rank in range(1, 31):
-            game.t_evolve(st, "acid_spit")                          # damage +2 per full rank
-            expect = game.effect_total({"damage_bonus": 2}, rank)["damage_bonus"]
-            traits = (3 if rank >= 11 else 0) + (4 if rank >= 21 else 0)      # Corrosive Film, Dissolving Strike
+            game.t_evolve(st, "acid_spit")                          # damage +0.5 per full rank
+            expect = game.effect_total({"damage_bonus": 0.5}, rank)["damage_bonus"]
+            traits = (1 if rank >= 11 else 0) + (2 if rank >= 21 else 0)      # Corrosive Film, Dissolving Strike
             self.assertEqual(st["player"]["damage_bonus"], expect + traits, rank)
 
     def test_growth_sits_in_the_novels_range_and_default_is_1_5(self):
