@@ -41,6 +41,7 @@ import rpg_pet as pet
 import rpg_phone as phone
 import rpg_mana as mana
 import rpg_rules as R
+import rpg_support as support
 import rpg_saves as saves
 import rpg_lorebook as lore
 
@@ -98,6 +99,9 @@ def sheet(state):
         "player": p,
         "summary": R.summary(p),
         "bab": R.bab(p),
+        "support": [{"id": k, "name": support.POWERS[k][0], "bio": support.POWERS[k][1], "mana": support.POWERS[k][2],
+                     "text": support.POWERS[k][4]} for k in support.known(p)],
+        "clones": p.get("clones", 0),
         "mana": {"now": mana.mana(p), "max": mana.max_mana(p), "skills": mana.listing(p)},
         "feat_choices": R.feat_choices(p),
         "class_steps": game.class_steps(state),
@@ -130,7 +134,8 @@ def sheet(state):
                        "ready": state["quests"][k]["status"] == "active" and game.quests.complete(state, k),
                        "text": q["text"]}
                       for k, q in w["quests"].items() if k in state["quests"]],
-        "allies": [{"name": w["allies"][a]["name"], "text": w["allies"][a]["text"],
+        "allies": [{"id": a, "hp": support.hp(p, a), "max_hp": support.max_hp(p, a),
+                    "support": [support.POWERS[k][0] for k in support.held(p, a)], "name": w["allies"][a]["name"], "text": w["allies"][a]["text"],
                     # the same numbers ally_strikes() rolls with, your boosts included
                     "attack": w["allies"][a]["attack"] + p["level"] // 2 + p.get("ally_attack", 0),
                     "damage": w["allies"][a]["damage"],

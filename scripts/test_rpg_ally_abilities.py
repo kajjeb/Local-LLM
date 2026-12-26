@@ -73,6 +73,8 @@ class TestEffects(unittest.TestCase):
         self.assertIn("loses its strike", game.dice_report([("attack", {"target": "grey wolf"}, r)]))
 
     def test_guard_raises_ac_against_the_strike(self):
+        game.support.AIM_AT_OTHERS, keep = 0, game.support.AIM_AT_OTHERS   # the strike is at Halon
+        self.addCleanup(setattr, game.support, "AIM_AT_OTHERS", keep)
         st = fight(allies=("lisa",))
         lisa = st["world"]["allies"]["lisa"]
         lisa["abilities"] = [x for x in lisa["abilities"] if x["name"] == "Translucent Stealth"]

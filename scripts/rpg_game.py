@@ -31,6 +31,7 @@ import rpg_paths as paths     # long-term memory: summaries + lorebook cards
 import rpg_quests as quests
 import rpg_shop as shop
 import rpg_mana as mana
+import rpg_support as support
 import rpg_frontier as frontier   # quests, allies (Lisa), locked places
 
 HERE = pathlib.Path(__file__).parent
@@ -185,7 +186,15 @@ def status(state):
     carrying = {items[i]["name"]: n for i, n in p.get("inventory", {}).items()}
     magic = {"mana": f"{mana.mana(p)}/{mana.max_mana(p)}",
              "mana_skills": [mana.SKILLS[k][0] for k in mana.known(p)]} if mana.max_mana(p) else {}
-    return R.summary(p) | magic | {"place": state["world"]["locations"][p["location"]]["name"],
+    team = {}
+    if p.get("allies"):
+        team["ally_hp"] = {state["world"]["allies"][a]["name"]: f"{support.hp(p, a)}/{support.max_hp(p, a)}" for a in p["allies"]}
+    if p.get("support") or p.get("clones"):
+        team["support"] = [f"{support.POWERS[s['power']][0]} on {state['world']['allies'][s['ally']]['name']}"
+                           for s in p.get("support", [])] + ([f"{p['clones']} clone(s)"] if p.get("clones") else [])
+    if support.known(p):
+        team["support_powers"] = [support.POWERS[k][0] for k in support.known(p)]
+    return R.summary(p) | magic | team | {"place": state["world"]["locations"][p["location"]]["name"],
                            "carrying": carrying or "nothing", "coins": shop.money(p.get("coins", 0)),
                            "allies": [state["world"]["allies"][a]["name"] for a in p.get("allies", [])] or "none",
                            "active_quests": [q["name"] for k, q in state["world"].get("quests", {}).items()
@@ -297,6 +306,7 @@ def t_move(state, to):
         return {"error": shut}
     for live in state["enemies"][p["location"]].values():     # glue and webs end when you leave
         unbind(live)
+    support.end_all(p)
     p["location"] = dest
     step_mana = mana.recover(p, 1)
     quests.record(state, "visit", dest)
@@ -338,9 +348,45 @@ def enemy_strikes(state, e, out, regen_on=True):
     """The enemy's answer after your action (an attack or a heal): one swing at you, then your
     Bio-Mass Regeneration (if you evolved it) pays its upkeep. Fills `out`, may kill you."""
     p = state["player"]
+    if (aim := support.pick_target(p)) is not None:
+        strike_other(state, e, aim, out)
+    else:
+        strike_halon(state, e, out)
+    for aid, got in support.drip(p):
+        out.setdefault("drip", []).append(f"{state['world']['allies'][aid]['name']} +{got} HP for 1 Bio-Mass")
+    log(state, f"fought {e['name']}, your HP {p['hp']}")
+    if p["hp"] > 0 and regen_on:
+        regen = regen_round(state)
+        if regen:
+            out |= regen
+    if p["hp"] <= 0:
+        out |= die(state, e["name"])
+
+
+def strike_other(state, e, aim, out):
+    """The creature goes for an ally or a clone instead of Halon."""
+    p = state["player"]
+    d = random.randint(1, 20)
+    ac = 12 + p["level"] // 2
+    name = "a clone" if aim == "clone" else state["world"]["allies"][aim]["name"]
+    out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs {name}'s AC {ac}"
+    out["enemy_target"] = name
+    if d != 1 and (d == 20 or d + e["attack"] >= ac):
+        if aim == "clone":
+            p["clones"] -= 1
+            out["ally_hurt"] = "a clone is destroyed"
+            return
+        taken, left = support.hurt(p, aim, roll(e["damage"])[1])
+        out["ally_hurt"] = f"{name} takes {taken} damage, " + (f"{left} HP left" if left else "and is knocked out until you rest")
+    else:
+        out["enemy_missed"] = True
+
+
+def strike_halon(state, e, out):
+    p = state["player"]
     d = random.randint(1, 20)                                 # the enemy strikes back
     ac = (R.ac(p) + min(adapt.MAX_VS_AC, p.get("vs_ac", {}).get(e["id"], 0)) + out.get("ally_guard", 0)   # adaptation, ally ability,
-          + (p.get("ally_ward", 0) if p.get("allies") else 0))                      # group buff
+          + (p.get("ally_ward", 0) if support.standing(p) else 0))                      # group buff
     out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {ac}"
     if d != 1 and (d == 20 or d + e["attack"] >= ac):
         _, dmg = roll(e["damage"])
@@ -354,13 +400,6 @@ def enemy_strikes(state, e, out, regen_on=True):
             out["adaptation_offered"] = offer["name"]
     else:
         out["enemy_missed"] = True
-    log(state, f"fought {e['name']}, your HP {p['hp']}")
-    if p["hp"] > 0 and regen_on:
-        regen = regen_round(state)
-        if regen:
-            out |= regen
-    if p["hp"] <= 0:
-        out |= die(state, e["name"])
 
 def evo_rank(p, key):
     return p["evolutions"].count(key)
@@ -487,7 +526,7 @@ def t_attack(state, target):
 def finish_round(state, e, live, calm, out):
     """What follows your blow or your skill: allies strike, then the creature falls or answers."""
     p = state["player"]
-    if live["hp"] > 0 and p.get("allies"):                   # your allies strike too (Lisa...)
+    if live["hp"] > 0 and (p.get("allies") or p.get("clones")):   # your allies strike too (Lisa...)
         quests.ally_strikes(state, webbed(e, live), live, out)
     if live["hp"] <= 0:
         out["enemy"] = f"{e['name']} is defeated; you can absorb it"
@@ -603,6 +642,58 @@ def t_cast(state, skill, target):
     return finish_round(state, e, live, calm, out)
 
 
+def t_support(state, power, ally=""):
+    """A support power on an ally (or a clone), instead of a slam. A living creature here
+    takes its turn after it; allies and clones act as usual."""
+    p = state["player"]
+    key = support.find(power)
+    if key not in support.known(p):
+        have = [support.POWERS[k][0] for k in support.known(p)]
+        return {"error": f"you can't use '{power}'", "your_support_powers": have or "none yet"}
+    name, bio, cost, _, _ = support.POWERS[key]
+    out = {"support": name}
+    aid = None
+    if key == "clone":
+        if p.get("clones", 0) >= support.max_clones(p):
+            return {"error": f"you can't hold more than {support.max_clones(p)} clone(s) at this rank of Partial Division"}
+    else:
+        here = support.standing(p)
+        t = ally.lower().strip()
+        aid = next((a for a in p["allies"] if t in (a, state["world"]["allies"][a]["name"].lower())), None)
+        aid = aid or (here[0] if not t and len(here) == 1 else None)
+        if not aid:
+            return {"error": "choose an ally", "allies": [state["world"]["allies"][a]["name"] for a in here]}
+        out["ally"] = state["world"]["allies"][aid]["name"]
+        if aid not in here:
+            return {"error": f"{out['ally']} is knocked out until you rest"}
+        if key in support.held(p, aid):
+            return {"error": f"{name} is already on {out['ally']}"}
+    if p["biomass"] < bio or mana.mana(p) < cost:
+        return {"error": f"{name} costs {bio} Bio-Mass and {cost} Mana, you have {p['biomass']} and {mana.mana(p)}"}
+    p["biomass"] -= bio
+    if cost:
+        mana.spend(p, cost)
+        out["mana_paid"] = cost
+    if bio:
+        out["paid_bio_mass"] = bio
+    if key == "clone":
+        p["clones"] = p.get("clones", 0) + 1
+        out["clones_out"] = p["clones"]
+    else:
+        kept = p.get("support", [])
+        while len(kept) >= support.slots(p):                  # the oldest one is let go
+            gone = kept.pop(0)
+            out["released"] = f"{support.POWERS[gone['power']][0]} on {state['world']['allies'][gone['ally']]['name']}"
+        p["support"] = kept + [{"power": key, "ally": aid}]
+    log(state, f"used {name}" + (f" on {out['ally']}" if aid else ""))
+    for e in state["world"]["locations"][p["location"]]["enemies"]:
+        live = state["enemies"][p["location"]][e["id"]]
+        if live["hp"] > 0:                                     # the first living creature answers
+            out["target"] = e["name"]
+            return finish_round(state, e, live, fighting_as(e, live) is e, out)
+    return out | {"you": status(state)}
+
+
 def t_recover_mana(state, amount):
     """Emergency: turn Bio-Mass into Mana. Takes your action, like healing."""
     p = state["player"]
@@ -655,6 +746,8 @@ def die(state, killer):
     p["biomass"] -= lost
     p["hp"] = p["max_hp"]
     mana.refill(p)
+    support.heal_all(p)
+    support.end_all(p)
     for live in state["enemies"][p["location"]].values():
         unbind(live)
     p["location"] = r["respawn_at"]
@@ -1240,6 +1333,8 @@ def t_rest(state):
         return {"error": f"{loc['name']} isn't safe enough to rest"}
     p["hp"] = p["max_hp"]
     mana.refill(p)
+    support.heal_all(p)
+    support.end_all(p)
     p.pop("step_failed", None)                            # a failed Mythical Step may be tried again after a rest
     log(state, f"rested at {loc['name']}")
     return {"rested": True, "you": status(state)}
@@ -1306,7 +1401,7 @@ TOOL_FUNCS = {"shop": t_shop, "quest": t_quest, "look": t_look, "move": t_move, 
               "evolve": t_evolve, "rest": t_rest, "skill_check": t_skill_check,
               "saving_throw": t_saving_throw, "roll_dice": t_roll_dice,
               "biomass_heal": t_biomass_heal, "cast": t_cast,
-              "recover_mana": t_recover_mana, "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
+              "recover_mana": t_recover_mana, "support": t_support, "inventory": t_inventory, "pickup": t_pickup, "drop": t_drop, "use_item": t_use_item}
 
 
 def tool(tool_name, desc, **params):
@@ -1338,6 +1433,9 @@ TOOLS = [
          skill="string", target="string"),
     tool("recover_mana", "Turn Bio-Mass into Mana (1 gives 2). amount = Bio-Mass to spend. Takes the player's action.",
          amount="integer"),
+    tool("support", "Support an ally instead of attacking (only those in support_powers). power: living_armor, "
+         "drip, threads, link or clone. ally = the ally's name ('' for clone). The creature answers.",
+         power="string", ally="string"),
     tool("biomass_heal", "Spend Bio-Mass to heal (needs the Biomass Healing evolution). amount = Bio-Mass to spend. "
          "It takes the player's action: a living creature here strikes back.", amount="integer"),
     tool("evolve", 'Spend Bio-Mass on an evolution. Use name "list" to see them.', name="string"),
@@ -1353,8 +1451,8 @@ TOOLS = [
 ]
 
 
-STEP_TOOLS = ("move", "attack", "cast")                              # these also give the steady trickle
-TIME_TOOLS = ("move", "attack", "cast", "rest", "skill_check", "look", "pickup")      # actions that let time pass for Passive Digestion
+STEP_TOOLS = ("move", "attack", "cast", "support")                              # these also give the steady trickle
+TIME_TOOLS = ("move", "attack", "cast", "support", "rest", "skill_check", "look", "pickup")      # actions that let time pass for Passive Digestion
 
 
 def run_tool(state, name, raw_args):
@@ -1431,7 +1529,8 @@ REPORT_MARK = "\u2694 "       # every report line starts with this sign
 
 def pack_lines(r):
     return [f"  Pack {a['who']}: {a['enemy_attack']} -> " +
-            (f"HIT you for {a['enemy_hit_you_for']} damage" if "enemy_hit_you_for" in a else "MISS")
+            (a["ally_hurt"] if "ally_hurt" in a else
+             f"HIT you for {a['enemy_hit_you_for']} damage" if "enemy_hit_you_for" in a else "MISS")
             for a in r.get("pack_attacks", [])]
 
 
@@ -1471,7 +1570,11 @@ def enemy_lines(r):
     if "enemy_attack" not in r:
         return lines
     hit = r.get("enemy_hit_you_for")
-    lines.append(f"  Enemy: {r['enemy_attack']} -> " + (f"HIT you for {hit} damage" if hit is not None else "MISS"))
+    if "enemy_target" in r:
+        lines.append(f"  Enemy: {r['enemy_attack']} -> " + (r.get("ally_hurt") or "MISS"))
+    else:
+        lines.append(f"  Enemy: {r['enemy_attack']} -> " + (f"HIT you for {hit} damage" if hit is not None else "MISS"))
+    lines += [f"  Slow drip: {d}" for d in r.get("drip", [])]
     if "enemy_crit_check" in r:
         lines.append(f"  Enemy crit: {r['enemy_crit_check']}")
     if "regen_hp" in r:
@@ -1509,6 +1612,18 @@ def dice_report(calls):
             if "effect" in r:
                 lines.append(f"  {r['effect']}")
             lines.extend(round_lines(r))
+        elif name == "support":
+            if "error" in r:
+                lines.append(f"{REPORT_MARK}Support {args.get('power', '')}: refused, {r['error']}")
+                continue
+            paid = " and ".join(x for x in (f"{r['paid_bio_mass']} Bio-Mass" if "paid_bio_mass" in r else "",
+                                            f"{r['mana_paid']} Mana" if "mana_paid" in r else "") if x)
+            lines.append(f"{REPORT_MARK}{r['support']}" + (f" on {r['ally']}" if "ally" in r else "") +
+                         (f" ({paid})" if paid else ""))
+            if "released" in r:
+                lines.append(f"  You let go of {r['released']}")
+            if "target" in r:
+                lines.extend(round_lines(r))
         elif name == "recover_mana":
             lines.append(f"{REPORT_MARK}Recover Mana: " + (r["error"] if "error" in r else
                          f"{r['paid_bio_mass']} Bio-Mass -> +{r['mana_back']} Mana"))
@@ -1641,6 +1756,8 @@ ACTION_TOOLS = [(tool, re.compile(r"\s*(?:(?:ok|okay|now|then|and)[,\s]+)*(?:(?:
     ("rest", r"rest|sleep|go to sleep|take a (?:rest|nap)"),
     ("cast", r"cast|web|glue|(?:use|shoot|fire|throw|launch)\s+(?:an?\s+|my\s+|the\s+)?"
              r"(?:ice spike|web|magical weaving|selective viscosity)"),
+    ("support", r"(?:wrap|armou?r|link)\s+(?:lisa|pip|elle|dan)\b|(?:make|create|split off)\s+(?:a\s+)?clone|"
+                r"use\s+(?:my\s+)?(?:living armou?r|slow.drip|feeding threads|synergy link)"),
     ("attack", r"attack|hit|strike|slam|fight"),
     ("absorb", r"absorb|devour"),
     ("move", r"(?:go|walk|head|travel|move|return)\s+(?:back\s+)?(?:to|into|toward|towards)"),
@@ -1777,6 +1894,7 @@ HELP = """Type what Halon does, in your own words. Commands:
 MANUAL_HELP = """Manual mode: you call the tools yourself, no model. Examples:
   look | move mossy_path | attack ant | absorb ant | evolve list | evolve efficient_digestion
   cast ice_spike ant (or web, glue; needs a Magic Core) | recover_mana 3
+  support living_armor lisa | support clone
   biomass_heal 3 (after evolving biomass_healing) | rest | skill_check hide average | saving_throw fortitude tough | roll_dice 1 20
   /sheet | /train hide | /feat toughness | /lore | /remember <text> | /quit"""
 
@@ -1812,7 +1930,7 @@ def manual_call(state, line):
               "roll_dice": ["count", "sides"], "skill_check": ["skill", "difficulty"],
               "saving_throw": ["save", "difficulty"], "pickup": ["item"], "drop": ["item"],
               "use_item": ["item"], "biomass_heal": ["amount"], "recover_mana": ["amount"],
-              "cast": ["skill", "target"], "quest": ["action", "quest"],
+              "cast": ["skill", "target"], "support": ["power", "ally"], "quest": ["action", "quest"],
               "shop": ["action", "item", "count"]}.get(name, [])
     if name in ("skill_check", "saving_throw"):          # last word(s) = difficulty
         words = rest.split()
@@ -1825,7 +1943,7 @@ def manual_call(state, line):
             cnt = w.pop() if len(w) > 2 and (w[-1].isdigit() or w[-1].lower() == "all") else "1"
             values = [w[0] if w else "list", " ".join(w[1:]), cnt]
         else:
-            values = rest.split(" ", 1) if name == "cast" else rest.split() if name == "roll_dice" else (rest.split(" ", 1) if name == "quest" else [rest] if rest else [])
+            values = rest.split(" ", 1) if name in ("cast", "support") else rest.split() if name == "roll_dice" else (rest.split(" ", 1) if name == "quest" else [rest] if rest else [])
     return run_tool(state, name, dict(zip(params, values)))[1]
 
 

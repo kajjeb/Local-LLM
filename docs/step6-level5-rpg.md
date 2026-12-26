@@ -1002,6 +1002,28 @@ py scripts/test_rpg_mana.py
 
 In the browser game, open the sheet and look for Mana under **Character**. In a fight, the skill buttons sit next to Attack.
 
+## Step 24: allies have HP, and Halon supports them
+
+In the book Halon makes everyone else stronger. Now allies have HP, creatures sometimes go for them (about 3 swings in 10), and you have support powers. An ally at 0 HP is knocked out until you rest; it never dies.
+
+| Power | What it does | Cost | You need |
+|---|---|---|---|
+| Living Armor | ally +2 attack, +2 damage, abilities +10%, half damage taken | 3 Bio-Mass | an ally |
+| Slow-drip healing | heals the ally each time the creature moves | 1 Bio-Mass per heal | Biomass Healing or Weaver Mother |
+| Feeding threads | ally +3 attack, +4 damage | 5 Bio-Mass, 5 Mana | Weaver Mother |
+| Synergy Link | the ally fires your Ice Spike | 6 Mana, then 2 per shot | Weaver Mother and a Magic Core |
+| Clone | a clone fights beside you and may take a blow for you | 4 Bio-Mass | Partial Division (more clones at rank 4 and 11) |
+
+You keep one support going, four with a rank 11 Magic Core. It lasts until you leave the place or rest. Pack Instinct gives allies +1 attack. The numbers are ours.
+
+Test without a model:
+
+```powershell
+py scripts/test_rpg_support.py
+```
+
+In the browser game, look under **Allies** for their HP. The support buttons are next to the fight buttons.
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.
