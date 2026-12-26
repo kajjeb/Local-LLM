@@ -12,14 +12,16 @@ the game master uses, with the same dice. No model is called, so it is instant.
     POST /api/phone {"do": "absorb", "foe": "ant"}      once it is down
     POST /api/phone {"do": "cast", "foe": "ant", "skill": "ice_spike"}   a Mana skill instead of a slam
     POST /api/phone {"do": "recover_mana"}              2 Bio-Mass into Mana
+    POST /api/phone {"do": "support", "skill": "living_armor", "to": "lisa", "foe": "ant"}
     POST /api/phone {"do": "rest"} / {"do": "pickup"}
 """
 
 import rpg_game as game
 import rpg_mana as mana
+import rpg_support as support
 import rpg_quests as quests
 
-ACTIONS = ("move", "attack", "cast", "recover_mana", "absorb", "rest", "pickup")
+ACTIONS = ("move", "attack", "cast", "support", "recover_mana", "absorb", "rest", "pickup")
 
 
 def creature(state, foe):
@@ -52,7 +54,11 @@ def view(state, lines, foe="", died=False):
            "hero": {"name": p["name"], "hp": 0 if died else p["hp"], "max_hp": p["max_hp"],
                     "level": p["level"], "xp": p["xp"], "biomass": p["biomass"],
                     "mana": mana.mana(p), "max_mana": mana.max_mana(p)},
-           "skills": mana.listing(p)}
+           "skills": mana.listing(p),
+           "allies": [{"id": a, "name": w["allies"][a]["name"], "hp": support.hp(p, a), "max_hp": support.max_hp(p, a),
+                       "support": sorted(support.held(p, a))} for a in p.get("allies", [])],
+           "powers": [{"id": k, "name": support.POWERS[k][0], "bio": support.POWERS[k][1], "mana": support.POWERS[k][2]}
+                      for k in support.known(p)]}
     if foe:
         c = next((c for c in creatures if c["id"] == foe), None)
         if c:
@@ -111,10 +117,11 @@ def act(state, do, foe="", to="", skill=""):
             lines.append(r.get("error") or f"Picked up {r['picked_up']}.")
         return view(state, lines or ["There is nothing to pick up."])
     args = {"to": to} if do == "move" else {} if do == "rest" else {"amount": 1} if do == "recover_mana" \
-           else {"skill": skill, "target": foe} if do == "cast" else {"target": foe}
+           else {"skill": skill, "target": foe} if do == "cast" \
+           else {"power": skill, "ally": to} if do == "support" else {"target": foe}
     args, result = game.run_tool(state, do, args)
     lines = report_lines(do, args, result)
     if result.get("adaptation_offered"):
         lines.append("An adaptation is offered: see the sheet in the browser game.")
     died = "you_died" in result
-    return view(state, lines, foe if do in ("attack", "cast", "recover_mana", "absorb") else "", died)
+    return view(state, lines, foe if do in ("attack", "cast", "support", "recover_mana", "absorb") else "", died)
