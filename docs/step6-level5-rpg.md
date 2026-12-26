@@ -81,7 +81,7 @@ The mechanics come from the D&D 3.5 **System Reference Document (SRD)**, which i
 | Efficient Digestion | 5 | +2 Bio-Mass per absorb |
 | Hardened Membrane | 8 | natural armor +2, max HP +4 |
 | Pigment Mimicry | 8 | Hide +4 |
-| Acid Spit | 10 | slam damage +2 |
+| Acid Spit | 10 | slam damage +1 every other rank or so |
 | Dense Core | 12 | Strength +2 |
 
 ## The starting scenario
@@ -972,6 +972,13 @@ In the book (ch 171-173) Yrneha gives Halon the stone of a Level 13 Light Guardi
 The Web Sovereign and its stone no longer give the core. They add a free rank if you already have it (ch 312), and the stone waits in your bag until you do. A save that already has Sacred Light Core keeps it.
 
 Test (no model): `py scripts\\test_rpg_sacred_light.py` (on Ubuntu `python3 scripts/test_rpg_sacred_light.py`).
+
+## Step 22: balance (weaker Acid Spit, beetles that swarm)
+
+- **Acid Spit** is not a skill in the book and was giving far too much damage, so it adds about a quarter of what it did. A save that already had ranks goes back to rank 1 when it loads, and the Bio-Mass for the higher ranks comes back.
+- **Beetle Tree:** the beetles fight as one, as in the book. Floor 1 has five, floor 2 has the Elite and three guards. Strike one and **all** the others bite. They come back after 30 turns. Walk out if it goes badly. The XP for clearing a floor is about what it was before.
+
+Test (no model): `py scripts\\test_rpg_balance.py` (on Ubuntu `python3 scripts/test_rpg_balance.py`).
 
 ## About the novel and the rules
 

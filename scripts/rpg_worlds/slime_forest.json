@@ -106,22 +106,22 @@
     "acid_spit": {
       "cost": 10,
       "effect": {
-        "damage_bonus": 2
+        "damage_bonus": 0.5
       },
-      "text": "Slam damage +2 (acid).",
+      "text": "Slam damage +1 every other rank or so (acid).",
       "qualitative": {
         "11": {
           "name": "Corrosive Film",
-          "text": "Slam damage +3 more (acid).",
+          "text": "Slam damage +1 more (acid).",
           "effect": {
-            "damage_bonus": 3
+            "damage_bonus": 1
           }
         },
         "21": {
           "name": "Dissolving Strike",
-          "text": "Slam damage +4 more (acid).",
+          "text": "Slam damage +2 more (acid).",
           "effect": {
-            "damage_bonus": 4
+            "damage_bonus": 2
           },
           "ours": true
         }
@@ -1973,7 +1973,7 @@
     },
     "beetle_floor_1": {
       "name": "Beetle Tree, Floor 1",
-      "text": "Ant-nest tunnels, polished by many shells. Holes in the ceiling lead up. Mirror-shelled beetles hunt by smell.",
+      "text": "Ant-nest tunnels, polished by many shells. Holes in the ceiling lead up. Mirror-shelled beetles hunt by smell. They attack together: strike one and all the others bite too.",
       "safe": false,
       "exits": [
         "beetle_tree_gate",
@@ -1987,14 +1987,16 @@
           "attack": 8,
           "ac": 17,
           "damage": "1d8+4",
-          "biomass": 40,
-          "xp": 1500,
+          "biomass": 16,
+          "xp": 600,
           "kind": "glass_beetle",
           "loot": [
             "beetle_shell"
           ],
           "level": 7,
-          "respawn_turns": 5
+          "respawn_turns": 30,
+          "pack": "beetle_swarm_1",
+          "swarm": true
         },
         {
           "id": "glass_beetle_2",
@@ -2003,14 +2005,61 @@
           "attack": 8,
           "ac": 17,
           "damage": "1d8+4",
-          "biomass": 40,
-          "xp": 1500,
+          "biomass": 16,
+          "xp": 600,
           "kind": "glass_beetle",
           "loot": [
             "beetle_shell"
           ],
           "level": 7,
-          "respawn_turns": 5
+          "respawn_turns": 30,
+          "pack": "beetle_swarm_1",
+          "swarm": true
+        },
+        {
+          "id": "glass_beetle_3",
+          "name": "Glass Beetle",
+          "hp": 38,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 16,
+          "xp": 600,
+          "kind": "glass_beetle",
+          "level": 7,
+          "respawn_turns": 30,
+          "pack": "beetle_swarm_1",
+          "swarm": true
+        },
+        {
+          "id": "glass_beetle_4",
+          "name": "Glass Beetle",
+          "hp": 38,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 16,
+          "xp": 600,
+          "kind": "glass_beetle",
+          "level": 7,
+          "respawn_turns": 30,
+          "pack": "beetle_swarm_1",
+          "swarm": true
+        },
+        {
+          "id": "glass_beetle_5",
+          "name": "Glass Beetle",
+          "hp": 38,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 16,
+          "xp": 600,
+          "kind": "glass_beetle",
+          "level": 7,
+          "respawn_turns": 30,
+          "pack": "beetle_swarm_1",
+          "swarm": true
         }
       ],
       "pos": [
@@ -2020,7 +2069,7 @@
     },
     "beetle_floor_2": {
       "name": "Beetle Tree, Floor 2",
-      "text": "Wider tunnels. The air smells sweet. White silk cocoons hang in the dark, some of them still moving.",
+      "text": "Wider tunnels. The air smells sweet. White silk cocoons hang in the dark, some of them still moving. The guards fight as one.",
       "safe": false,
       "exits": [
         "beetle_floor_1",
@@ -2035,15 +2084,62 @@
           "ac": 19,
           "damage": "2d6+5",
           "biomass": 72,
-          "xp": 2500,
+          "xp": 1600,
           "kind": "elite_glass_beetle",
           "loot": [
             "beetle_shell",
             "beetle_mana_stone"
           ],
           "level": 8,
-          "respawn_turns": 20,
-          "rarity": "rare"
+          "respawn_turns": 30,
+          "rarity": "rare",
+          "pack": "beetle_swarm_2",
+          "swarm": true
+        },
+        {
+          "id": "glass_beetle_6",
+          "name": "Glass Beetle",
+          "hp": 38,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 10,
+          "xp": 400,
+          "kind": "glass_beetle",
+          "level": 7,
+          "respawn_turns": 30,
+          "pack": "beetle_swarm_2",
+          "swarm": true
+        },
+        {
+          "id": "glass_beetle_7",
+          "name": "Glass Beetle",
+          "hp": 38,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 10,
+          "xp": 400,
+          "kind": "glass_beetle",
+          "level": 7,
+          "respawn_turns": 30,
+          "pack": "beetle_swarm_2",
+          "swarm": true
+        },
+        {
+          "id": "glass_beetle_8",
+          "name": "Glass Beetle",
+          "hp": 38,
+          "attack": 8,
+          "ac": 17,
+          "damage": "1d8+4",
+          "biomass": 10,
+          "xp": 400,
+          "kind": "glass_beetle",
+          "level": 7,
+          "respawn_turns": 30,
+          "pack": "beetle_swarm_2",
+          "swarm": true
         }
       ],
       "pos": [

@@ -86,11 +86,33 @@ def load_game(fresh):
             if p.get("feat_points") and not R.FEAT_SLOTS_ENABLED:    # unspent feat slots too (20 Bio-Mass each)
                 p["biomass"] += 20 * p["feat_points"]
                 p["feat_points"] = 0
+            weaken_acid_spit(state, fresh_evos["acid_spit"])
             restore_fused_parents(state)
             auto_fuse(state, {})                          # a save that already holds both halves
             return state
         print("(old save from before the d20 rules: starting a new game)")
     return new_game()
+
+
+def weaken_acid_spit(state, new):
+    """Acid Spit is not a skill of the book and gave too much damage, so it was cut down (2026-12-26).
+    A save from before that goes back to rank 1 and gets the Bio-Mass of the higher ranks back."""
+    old, p = state["world"]["evolutions"]["acid_spit"], state["player"]
+    if old["effect"] == new["effect"]:
+        return
+    ranks = p["evolutions"].count("acid_spit")
+    if ranks:
+        traits = [q for q in old.get("qualitative", {}).values() if q["name"] in [t["name"] for t in p["traits"]]]
+        p["traits"] = [t for t in p["traits"] if t["name"] not in [q["name"] for q in traits]]
+        lost = effect_total(old["effect"], ranks)["damage_bonus"] + sum(q["effect"].get("damage_bonus", 0) for q in traits)
+        R.apply_effect(p, {"damage_bonus": effect_total(new["effect"], 1)["damage_bonus"] - lost})
+        for _ in range(ranks - 1):
+            p["evolutions"].remove("acid_spit")
+        free = state.get("stone_ranks", {}).get("acid_spit", 0)          # ranks from mana stones cost nothing
+        refund = sum(rank_cost(old, r) for r in range(2, ranks - free + 1))
+        p["biomass"] += refund
+        log(state, f"Acid Spit was weakened: back to rank 1, {refund} Bio-Mass returned")
+    state["world"]["evolutions"]["acid_spit"] = json.loads(json.dumps(new))
 
 
 def add_new_world(state):
@@ -272,12 +294,12 @@ def confirm_crit(bonus, ac):
 
 def pack_strikes(state, e, out):
     """Creatures of one pack fight together: after your blow the others bite too (at most two,
-    so a fight stays readable). Regeneration is paid once per round, by the creature you fight."""
+    so a fight stays readable; a "swarm" like the Beetle Tree's all bite). Regeneration is paid once per round, by the creature you fight."""
     place = state["player"]["location"]
     mates = [o for o in state["world"]["locations"][place]["enemies"]
              if e.get("pack") and o.get("pack") == e["pack"] and o["id"] != e["id"]
              and state["enemies"][place][o["id"]]["hp"] > 0]
-    for o in mates[:2]:
+    for o in mates if e.get("swarm") else mates[:2]:
         if "you_died" in out or state["player"]["location"] != place:
             break
         res = {"ally_guard": out.get("ally_guard", 0)}
