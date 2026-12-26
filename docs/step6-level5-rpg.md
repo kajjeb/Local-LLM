@@ -980,6 +980,28 @@ Test (no model): `py scripts\\test_rpg_sacred_light.py` (on Ubuntu `python3 scri
 
 Test (no model): `py scripts\\test_rpg_balance.py` (on Ubuntu `python3 scripts/test_rpg_balance.py`).
 
+## Step 23: Mana and the first three skills
+
+The book splits Halon's powers in two (ch 41). Body evolutions cost Bio-Mass and are always on. Magic skills cost **Mana** and grow with the Magic Core. This step adds Mana and three skills.
+
+| Skill | What it does | Mana | You need |
+|---|---|---|---|
+| Ice Spike | 2d6 + Intelligence, +1 per counted Magic Core rank | 4 | a Magic Core |
+| Selective Viscosity | the creature saves, or loses its next two strikes | 2 | a Magic Core and the evolution |
+| Magical Weaving | a web: -2 (more with ranks) to its attacks, -2 AC, 1 Mana back each time it moves | 5 | a Magic Core and the evolution |
+
+- **Getting Mana:** your first Mana Stone gives the Magic Core. 15 Mana at first, +2 per rank, +30 at rank 11, +20 per Superior Magic Core rank, doubled by the level 11 Mythical Step.
+- **Getting it back:** rest fills it, absorbing gives a quarter, each step gives 1, and 1 Bio-Mass turns into 2 Mana (takes your turn).
+- **Changed for existing saves:** Selective Viscosity and Magical Weaving no longer give their always-on Climb and Hide bonus. Ranks and the rank 11 and 21 traits stay.
+
+The numbers are ours: the book gives few. Test without a model:
+
+```powershell
+py scripts/test_rpg_mana.py
+```
+
+In the browser game, open the sheet and look for Mana under **Character**. In a fight, the skill buttons sit next to Attack.
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.

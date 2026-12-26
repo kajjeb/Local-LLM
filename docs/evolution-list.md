@@ -34,7 +34,7 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 | **Mass Expansion** | shop | 10 x1.25 | Max HP +6: a bigger body with more room for Bio-Mass. | 83 / 428 / 4298 | Super Mass Expansion: Strength +2 and max HP +10: you grow beyond your normal limit. | Giant Slime: Max HP +25. |
 | **Passive Digestion** | shop | 8 x1.25 | Absorbing gives 1 more Bio-Mass, and your body digests as you go: 1 Bio-Mass per move or fight round (+1 per 3 ranks), plus the leftovers of absorbed prey, 2 per turn per rank, up to half of what the meal gave. | 67 / 343 / 3439 | Passive Digestion Engine: Absorbing gives 3 more Bio-Mass. | Endless Appetite: Absorbing gives 6 more Bio-Mass. |
 | **Partial Division** | shop | 12 x1.4 | Attack +1, Search +2: a small clone of you flanks and scouts. | 132 / 1185 / 35111 | Mental Connection: Attack +2 and Wisdom +2: the clone shares what it sees. | Hive of One: Attack +3. |
-| **Selective Viscosity** | shop | 8 x1.25 | Climb +3: you stick where you choose (Halon rides on Lisa's back this way). | 67 / 343 / 3439 | Living Glue: Climb +4 and Escape Artist +4. | Perfect Grip: Climb +6. |
+| **Selective Viscosity** | shop | 8 x1.25 | A skill that costs Mana: glue a creature so it loses strikes. Higher ranks make it harder to pull free. | 67 / 343 / 3439 | Living Glue: Climb +4 and Escape Artist +4. | Perfect Grip: Climb +6. |
 
 ## Evolutions that come from prey or items (26)
 
@@ -47,7 +47,7 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 | **Magic Core** | Eat a Mana Stone | 12 x1.4 | Attack +1, slam damage +1: a core that makes mana. Starts when you eat your first Mana Stone. | 132 / 1185 / 35111 | Parallel Processing Core: Attack +2 and Intelligence +2. | Mana Heart: Slam damage +4. |
 | **Explosive Steps** | Absorb an explosive rabbit | 14 x1.4 | Slam damage +2: your body bursts on impact. | 153 / 1382 / 40963 | Shockwave: Slam damage +4 more. | Quake Step: Slam damage +6 more. |
 | **Hive Mother** | Absorb the Glass-Shell Queen | 14 x1.5 | Max HP +4: a channel that feeds allies. | 185 / 2393 / 139633 | Brood Channel: Max HP +10. | Mother of Many: Max HP +20. |
-| **Magical Weaving** | Absorb a weaver spider | 12 x1.4 | Climb +2, Hide +2: mana threads and invisible webs. | 132 / 1185 / 35111 | Silk of Mana: Climb +4 and Hide +4. | Web of Worlds: Climb +6 and Hide +6. |
+| **Magical Weaving** | Absorb a weaver spider | 12 x1.4 | A skill that costs Mana: a web that weakens a creature and drains Mana back. Higher ranks weaken it more. | 132 / 1185 / 35111 | Silk of Mana: Climb +4 and Hide +4. | Web of Worlds: Climb +6 and Hide +6. |
 | **Natural Energy Core** | Eat a Basic Life Seed (the Beetle Tree quest reward) | 16 x1.5 | Allies' abilities +3% chance and allies' damage +1: your life energy feeds them (Lisa's flames turn gold). | 211 / 2736 / 159579 | Nourishing Aura: Allies' abilities +5% chance and damage +2. | Wellspring: Allies' abilities +8% chance and damage +3. |
 | **Obsidian Scales** | Absorb an Elite Kobold | 10 x1.4 | Natural armor +1, slam damage +1: black hexagonal scales. | 109 / 987 / 29259 | Scatter Damage: Natural armor +2 more (blows scatter over the scales). | Volcanic Plate: Natural armor +2 more. |
 | **Poison Production** | Absorb a swamp slug | 8 x1.4 | Slam damage +1: you spend Bio-Mass to make a little poison. | 88 / 789 / 23406 | Neuro-Paralyzing Toxin: Slam damage +3 more: the poison numbs the creature's nerves. | Venom Gland: Slam damage +4 more. |

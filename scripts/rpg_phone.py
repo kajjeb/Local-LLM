@@ -10,13 +10,16 @@ the game master uses, with the same dice. No model is called, so it is instant.
     POST /api/phone {"do": "face", "foe": "ant"}        open the fight screen (no dice)
     POST /api/phone {"do": "attack", "foe": "ant"}      one round
     POST /api/phone {"do": "absorb", "foe": "ant"}      once it is down
+    POST /api/phone {"do": "cast", "foe": "ant", "skill": "ice_spike"}   a Mana skill instead of a slam
+    POST /api/phone {"do": "recover_mana"}              2 Bio-Mass into Mana
     POST /api/phone {"do": "rest"} / {"do": "pickup"}
 """
 
 import rpg_game as game
+import rpg_mana as mana
 import rpg_quests as quests
 
-ACTIONS = ("move", "attack", "absorb", "rest", "pickup")
+ACTIONS = ("move", "attack", "cast", "recover_mana", "absorb", "rest", "pickup")
 
 
 def creature(state, foe):
@@ -47,7 +50,9 @@ def view(state, lines, foe="", died=False):
     out = {"place": {"id": here, "name": loc["name"], "safe": loc["safe"]}, "exits": exits,
            "creatures": creatures, "items": look["items_here"], "lines": lines,
            "hero": {"name": p["name"], "hp": 0 if died else p["hp"], "max_hp": p["max_hp"],
-                    "level": p["level"], "xp": p["xp"], "biomass": p["biomass"]}}
+                    "level": p["level"], "xp": p["xp"], "biomass": p["biomass"],
+                    "mana": mana.mana(p), "max_mana": mana.max_mana(p)},
+           "skills": mana.listing(p)}
     if foe:
         c = next((c for c in creatures if c["id"] == foe), None)
         if c:
@@ -86,7 +91,7 @@ def report_lines(do, args, r):
     return [s.strip() for s in text.split("\n") if s.strip() and not s.startswith(game.REPORT_MARK + "Attack ")]
 
 
-def act(state, do, foe="", to=""):
+def act(state, do, foe="", to="", skill=""):
     """One button press on the phone. Returns what to draw; the caller saves the game."""
     if do == "face":
         c = creature(state, foe)
@@ -105,10 +110,11 @@ def act(state, do, foe="", to=""):
             r = game.t_pickup(state, state["world"]["items"][item]["name"])
             lines.append(r.get("error") or f"Picked up {r['picked_up']}.")
         return view(state, lines or ["There is nothing to pick up."])
-    args = {"to": to} if do == "move" else {} if do == "rest" else {"target": foe}
+    args = {"to": to} if do == "move" else {} if do == "rest" else {"amount": 1} if do == "recover_mana" \
+           else {"skill": skill, "target": foe} if do == "cast" else {"target": foe}
     args, result = game.run_tool(state, do, args)
     lines = report_lines(do, args, result)
     if result.get("adaptation_offered"):
         lines.append("An adaptation is offered: see the sheet in the browser game.")
     died = "you_died" in result
-    return view(state, lines, foe if do in ("attack", "absorb") else "", died)
+    return view(state, lines, foe if do in ("attack", "cast", "recover_mana", "absorb") else "", died)

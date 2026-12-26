@@ -637,11 +637,8 @@
     },
     "magical_weaving": {
       "cost": 12,
-      "effect": {
-        "skill:Climb": 2,
-        "skill:Hide": 2
-      },
-      "text": "Climb +2, Hide +2: mana threads and invisible webs. From weaver spiders.",
+      "effect": {},
+      "text": "A skill that costs Mana: a web that weakens a creature and drains Mana back. Higher ranks weaken it more.",
       "qualitative": {
         "11": {
           "name": "Silk of Mana",
@@ -806,10 +803,8 @@
     },
     "selective_viscosity": {
       "cost": 8,
-      "effect": {
-        "skill:Climb": 3
-      },
-      "text": "Climb +3: you stick where you choose (Halon rides on Lisa's back this way).",
+      "effect": {},
+      "text": "A skill that costs Mana: glue a creature so it loses strikes. Higher ranks make it harder to pull free.",
       "qualitative": {
         "11": {
           "name": "Living Glue",
