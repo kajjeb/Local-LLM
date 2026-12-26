@@ -57,6 +57,7 @@ var last_status := ""           # how the fight on screen stands
 
 var gfx := {}                   # the scenery and slime pictures by name
 var grounds := {}               # painted ground per map, so coming back is quick
+var dens := {}                  # where each creature of a place lives: place -> id -> tile
 var beast_small: Texture2D
 var rest_button: Button
 var talk_button: Button
@@ -478,16 +479,25 @@ func _show_place(r: Dictionary, came_from: String) -> void:
 			var along := Vector2(0, 1) if e["side"] in ["left", "right"] else Vector2(1, 0)
 			entry = Vector2(e["cells"][0]) + along + Vector2(0.0 if along.x else 0.5, 0.0 if along.y else 0.5) + Vector2(e["inward"]) * 2.0
 
-	# each creature has its own clearing, the same every time you come
+	# each creature has its own clearing, and keeps it for as long as the app runs
 	var spots: Array = land["spots"].filter(func(p): return Vector2(p).distance_to(entry) > 7.0)
+	var alone: Array = spots.filter(func(p): return p in land["clearings"])      # one to a clearing first
+	var known: Dictionary = dens.get_or_add(id, {})
 	var taken := {}
+	for c in r["creatures"]:
+		if known.has(c["id"]):
+			taken[known[c["id"]]] = true
 	var homes := []
 	for c in r["creatures"]:
-		var k: int = absi(hash(id + str(c["id"]))) % spots.size()
-		while taken.has(k) and taken.size() < spots.size():
-			k = (k + 1) % spots.size()
-		taken[k] = true
-		homes.append(spots[k])
+		if not known.has(c["id"]):
+			var free: Array = alone.filter(func(p): return not taken.has(p))
+			if free.is_empty():
+				free = spots.filter(func(p): return not taken.has(p))
+			if free.is_empty():
+				free = spots
+			known[c["id"]] = free[absi(hash(id + str(c["id"]))) % free.size()]
+			taken[known[c["id"]]] = true
+		homes.append(known[c["id"]])
 	var everyone: Array = r.get("people", [])
 	var allies: Array = r.get("allies", [])          # already walking behind you: no second copy
 	var people := everyone.filter(func(p): return not p["name"] in allies)

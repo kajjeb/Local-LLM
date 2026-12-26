@@ -44,8 +44,26 @@ LOG_LINES = 12         # how many recent game events go into every prompt
 
 # ---------------------------------------------------------------- game state
 
+def crowd(locations):
+    """More creatures to meet. Wherever an ordinary creature lives, there are two more of its kind
+    than the world file lists: the elites, bosses, players and packs stay as written. Copies keep
+    the "kind", so quests count any of them. Safe to repeat. Our choice, not the book's."""
+    for loc in locations.values():
+        foes = loc.get("enemies", [])
+        if any(e.get("copy") for e in foes):
+            continue
+        kinds = {}
+        for e in foes:
+            if not (e.get("player") or e.get("pack") or e.get("rarity") in ("rare", "epic", "legendary")):
+                kinds.setdefault(e.get("kind", e["id"]), e)
+        for kind, e in kinds.items():
+            foes.extend(json.loads(json.dumps(e)) | {"id": f"{e['id']}_{n}x", "kind": kind, "copy": True} for n in (1, 2))
+    return locations
+
+
 def new_game():
     world = json.loads(WORLD_FILE.read_text(encoding="utf-8"))
+    crowd(world["locations"])
     p = json.loads(json.dumps(world["player"]))           # a fresh copy
     p["max_hp"] = p["cls"]["hit_die"] + R.mod(p["abilities"]["CON"])   # level 1: full hit die
     p["hp"] = p["max_hp"]
@@ -141,6 +159,7 @@ def add_new_world(state):
     w = state["world"]
     for key in ("locations", "items", "quests", "allies"):
         w[key] = fresh.get(key, {})
+    crowd(w["locations"])
     for place, loc in w["locations"].items():
         mine = state["enemies"].setdefault(place, {})
         for e in loc["enemies"]:
@@ -341,6 +360,19 @@ def refresh_respawns(state, place):
             live.update(hp=e["hp"], max=e["hp"], absorbed=False)
             unbind(live)
             live.pop("down_turn", None)
+
+
+def revive(state):
+    """After a rest the ordinary creatures are all back. Bosses and players keep their own clocks."""
+    for place, loc in state["world"]["locations"].items():
+        for e in loc["enemies"]:
+            live = state["enemies"][place][e["id"]]
+            if e.get("player") or e.get("rarity") in ("epic", "legendary") or e.get("respawn_turns", 5) >= 60:
+                continue
+            if live["hp"] <= 0 or live["absorbed"]:
+                live.update(hp=e["hp"], max=e["hp"], absorbed=False)
+                unbind(live)
+                live.pop("down_turn", None)
 
 
 def xp_for_kill(p, e):
@@ -1447,6 +1479,7 @@ def t_rest(state):
     support.heal_all(p)
     support.end_all(p)
     p.pop("step_failed", None)                            # a failed Mythical Step may be tried again after a rest
+    revive(state)
     log(state, f"rested at {loc['name']}")
     return {"rested": True, "you": status(state)}
 
