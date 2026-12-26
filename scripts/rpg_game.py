@@ -58,9 +58,10 @@ def new_game():
     return state
 
 
-def load_game(fresh):
-    if SAVE_FILE.exists() and not fresh:
-        state = json.loads(SAVE_FILE.read_text(encoding="utf-8"))
+def load_game(fresh, path=None):
+    path = path or SAVE_FILE                     # other games have their own file: rpg_saves.py
+    if path.exists() and not fresh:
+        state = json.loads(path.read_text(encoding="utf-8"))
         if "abilities" in state["player"]:
             if "items" not in state["world"]:             # save from before the inventory: add it
                 fresh = new_game()
@@ -143,9 +144,10 @@ def add_new_world(state):
                     state["ground_timers"].append([place, i, state["turn"]])
 
 
-def save_game(state):
-    SAVE_FILE.parent.mkdir(exist_ok=True)
-    SAVE_FILE.write_text(json.dumps(state, indent=1), encoding="utf-8")
+def save_game(state, path=None):
+    path = path or SAVE_FILE
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(state, indent=1), encoding="utf-8")
 
 
 def log(state, text):

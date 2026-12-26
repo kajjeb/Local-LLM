@@ -24,6 +24,8 @@ The page (rpg_web.html) asks this server for two things:
   POST /api/remember {"text": "..."}: adds your own note to the lorebook
   GET and POST /api/pet : the same game for a small screen (rpg_pet.py)
   POST /api/battle : a practice fight for the phone game, apart from your save (rpg_battle.py)
+  POST /api/phone : your real game for the phone app: walk and fight on your save (rpg_phone.py)
+  GET and POST /api/games : the menu of saved games; POST {"choose": id} or {"new": name} (rpg_saves.py)
 """
 
 import argparse, hmac, http.cookies, http.server, ipaddress, json, pathlib, random, secrets, socket
@@ -32,13 +34,16 @@ import rpg_battle as battle
 import rpg_game as game
 import rpg_map
 import rpg_pet as pet
+import rpg_phone as phone
 import rpg_rules as R
+import rpg_saves as saves
 import rpg_lorebook as lore
 
 PAGE = pathlib.Path(__file__).parent / "rpg_web.html"
 CHAT_KEEP = 60                       # chat lines kept in the save for the page
 KEY_FILE = game.SAVE_FILE.parent / "web_key.txt"   # rpg_saves/ is in .gitignore
 COOKIE = "rpg_key"
+GAME_COOKIE = "rpg_game"             # which save this browser or phone is playing
 LOCKED = b"""<!doctype html><meta name="viewport" content="width=device-width">
 <title>Locked</title><body style="font-family:sans-serif;padding:2em">
 <h1>Locked</h1><p>Open the link that rpg_web.py printed on Eli, the one that ends in
@@ -137,7 +142,8 @@ def sheet(state):
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    state, args = None, None          # set in main()
+    args = None                       # set in main()
+    games = {}                        # game id -> loaded game; each request says which it plays
     battle = None                     # the phone game's practice fight (memory only)
     key = None                        # None = local only (127.0.0.1), no key needed
     timeout = 30                      # drop a connection that sends nothing for 30 s
@@ -160,9 +166,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.key is None:              # stops other web sites that point a fake name at 127.0.0.1
             host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
             return host in ("127.0.0.1", "localhost", "[::1]")
-        jar = http.cookies.SimpleCookie(self.headers.get("Cookie", ""))
-        sent = jar[COOKIE].value if COOKIE in jar else ""
+        sent = self.cookie(COOKIE)
         return hmac.compare_digest(sent.encode(), self.key.encode())   # same time for any wrong key
+
+    def cookie(self, name):
+        for part in self.headers.get("Cookie", "").split(";"):      # by hand: another site's odd
+            k, _, v = part.strip().partition("=")                    # cookie must not hide ours
+            if k == name:
+                return v
+        return ""
+
+    def game(self, gid=None):
+        """(id, game) for this request: the one the cookie names, else the main one."""
+        gid = gid or self.cookie(GAME_COOKIE)
+        if not saves.exists(gid):
+            gid = saves.MAIN
+        if gid not in Handler.games:
+            Handler.games[gid] = saves.load(gid)
+        return gid, Handler.games[gid]
+
+    def menu(self, current, extra=()):
+        self.send(200, {"current": current, "games": [saves.summary(g, Handler.games.get(g)) for g in saves.ids()]},
+                  extra=extra)
+
+    def sheet(self, gid, st):
+        return sheet(st) | {"game": saves.summary(gid, st)}
 
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
@@ -178,9 +206,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/":
             self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/state":
-            self.send(200, sheet(self.state))
+            self.send(200, self.sheet(*self.game()))
+        elif self.path == "/api/games":
+            self.menu(self.game()[0])
         elif self.path == "/api/pet":                     # the small screen: see rpg_pet.py
-            self.send_text(pet.view(self.state))
+            self.send_text(pet.view(self.game()[1]))
         else:
             self.send(404, {"error": "not found"})
 
@@ -188,73 +218,92 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.allowed():
             return self.send(403, {"error": "locked"})
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
-        st = Handler.state
+        if self.path == "/api/games":                     # choose a game, or make one
+            if "new" in body:
+                try:
+                    gid, st = saves.create(body["new"])
+                except ValueError as e:
+                    return self.send(200, {"error": str(e)})
+                Handler.games[gid] = st
+            else:
+                gid = str(body.get("choose", ""))
+                if not saves.exists(gid):
+                    return self.send(200, {"error": "There is no such game."})
+            chosen = f"{GAME_COOKIE}={gid}; Max-Age=31536000; Path=/; SameSite=Strict"
+            return self.menu(gid, [("Set-Cookie", chosen)])
+        gid, st = self.game()
         if self.path == "/api/pet":                       # one of the choices GET /api/pet listed
             sentence = pet.sentence_for(st, str(body.get("do", "")))
             if sentence is None:
                 return self.send_text(pet.view(st, "Things changed. Pick again."))
-            self.play(st, sentence)
+            self.play(st, sentence, gid)
             return self.send_text(pet.view(st))
         if self.path == "/api/battle":                    # practice fight: your save is left alone
             Handler.battle, shown = battle.act(Handler.battle, str(body.get("do", "")))
             return self.send(200, shown)
+        if self.path == "/api/phone":                     # the phone app playing your save
+            shown = phone.act(st, str(body.get("do", "")), str(body.get("foe", "")), str(body.get("to", "")))
+            saves.save(gid, st)
+            return self.send(200, shown | {"game": gid})
         if self.path == "/api/new":
-            Handler.state = game.new_game()
-            Handler.state["style"] = st.get("style", game.DEFAULT_STYLE)   # the voice is your setting, not the save's story
-            game.save_game(Handler.state)
-            return self.send(200, sheet(Handler.state))
+            fresh = Handler.games[gid] = game.new_game()
+            fresh["style"] = st.get("style", game.DEFAULT_STYLE)   # the voice is your setting, not the save's story
+            if "game_name" in st:
+                fresh["game_name"] = st["game_name"]
+            saves.save(gid, fresh)
+            return self.send(200, self.sheet(gid, fresh))
         if self.path == "/api/style":                     # how the game master talks
             game.set_style(st, str(body.get("style", "")))
-            game.save_game(st)
-            return self.send(200, sheet(st))
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st))
         if self.path == "/api/train":                     # YOU buy skill ranks, not the model
             result = R.train(st["player"], str(body.get("skill", "")))
-            game.save_game(st)
-            return self.send(200, sheet(st) | {"train": result})
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st) | {"train": result})
         if self.path == "/api/evolve":                    # the + button on an evolution
             result = game.t_evolve(st, str(body.get("evolution", "")))
-            game.save_game(st)
-            return self.send(200, sheet(st) | {"evolve": result})
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st) | {"evolve": result})
         if self.path == "/api/regen":                     # Biomass Regeneration on/off
             game.set_regen(st, str(body.get("regen", "")))
-            game.save_game(st)
-            return self.send(200, sheet(st))
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st))
         if self.path == "/api/raise":                     # YOU spend ability points too
             result = R.raise_ability(st["player"], str(body.get("ability", "")))
-            game.save_game(st)
-            return self.send(200, sheet(st) | {"raise": result})
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st) | {"raise": result})
         if self.path == "/api/adapt":                     # YOU accept or dismiss adaptations
             fn = game.adapt.dismiss if body.get("dismiss") else game.adapt.accept
             result = fn(st, str(body.get("offer", "")))
-            game.save_game(st)
-            return self.send(200, sheet(st) | {"adapt": result})
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st) | {"adapt": result})
         if self.path == "/api/fuse":                      # YOU fuse evolutions
             result = game.fuse(st, str(body.get("fusion", "")))
-            game.save_game(st)
-            return self.send(200, sheet(st) | {"fuse": result})
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st) | {"fuse": result})
         if self.path == "/api/step":                      # YOU take the Mythical Step
             result = game.choose_form(st, str(body.get("form", ""))) if body.get("choose") else \
                 game.take_class_step(st, str(body.get("form", "")))
-            game.save_game(st)
-            return self.send(200, sheet(st) | {"step": result})
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st) | {"step": result})
         if self.path == "/api/feat":                      # YOU choose feats too
             text = str(body.get("feat", "")) + " " + str(body.get("skill", ""))
             result = R.take_feat(st["player"], text)
-            game.save_game(st)
-            return self.send(200, sheet(st) | {"feat": result})
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st) | {"feat": result})
         if self.path == "/api/remember":                  # your own note, always in the prompt
             card = lore.add_entry(st, "note", f"Note {st['turn']}", str(body.get("text", ""))[:400])
-            game.save_game(st)
-            return self.send(200, sheet(st) | {"remember": card["notes"] or "cut: no game numbers, please"})
+            saves.save(gid, st)
+            return self.send(200, self.sheet(gid, st) | {"remember": card["notes"] or "cut: no game numbers, please"})
         if self.path != "/api/turn":
             return self.send(404, {"error": "not found"})
         text = str(body.get("text", "")).strip()[:500]
         if not text:
             return self.send(400, {"error": "empty"})
-        self.play(st, text)
-        self.send(200, sheet(st))
+        self.play(st, text, gid)
+        self.send(200, self.sheet(gid, st))
 
-    def play(self, st, text):
+    def play(self, st, text, gid):
         """One turn: the player's words in, the game master's story into the chat and the save."""
         st["turn"] += 1
         game.expire_ground(st)
@@ -279,7 +328,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                  {"role": "assistant", "text": story, "steps": steps,
                   "status": game.status_line(st)}]
         st["chat"] = chat[-CHAT_KEEP:]
-        game.save_game(st)
+        saves.save(gid, st)
 
     def send_text(self, text):
         self.send(200, text.encode("ascii", "replace"), "text/plain; charset=us-ascii")
@@ -307,7 +356,8 @@ def main():
     a = ap.parse_args()
     if a.seed is not None:
         random.seed(a.seed)
-    Handler.state, Handler.args = game.load_game(a.new), a
+    Handler.args = a
+    Handler.games = {saves.MAIN: game.load_game(a.new)}    # --new restarts the main game only
     if not is_loopback(a.host):
         Handler.key = load_key(a.new_key)
     server = http.server.HTTPServer((a.host, a.port), Handler)
@@ -322,7 +372,8 @@ def main():
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        game.save_game(Handler.state)
+        for gid, state in Handler.games.items():
+            saves.save(gid, state)
         print("\nSaved. Bye!")
 
 

@@ -78,7 +78,7 @@ class Web(unittest.TestCase):
             return "You slide on."
 
         game.model_turn = fake_turn
-        web.Handler.state, web.Handler.key = game.new_game(), KEY
+        web.Handler.games, web.Handler.key = {"main": game.new_game()}, KEY
         web.Handler.args = type("A", (), {"manual": False, "no_check": True, "no_lore": True, "url": "",
                                           "model": "", "lore_every": 10})()
         self.httpd = http.server.HTTPServer(("127.0.0.1", 0), web.Handler)
@@ -113,7 +113,7 @@ class Web(unittest.TestCase):
         self.assertEqual(self.said, ["I go to the Mossy Path"])
         self.assertEqual(facts["place"], "Mossy Path")
         self.assertEqual(story, "You slide on.\n")
-        self.assertEqual([c["text"] for c in web.Handler.state["chat"]], ["I go to the Mossy Path", "You slide on."])
+        self.assertEqual([c["text"] for c in web.Handler.games["main"]["chat"]], ["I go to the Mossy Path", "You slide on."])
         self.assertTrue(game.SAVE_FILE.exists())
 
     def test_old_choice_plays_nothing(self):
