@@ -12,8 +12,8 @@ the old 16-bit RPGs. Made with [Godot](https://godotengine.org) 4.8.
 
 With a link, everything counts on the chosen save: fights, XP, Bio-Mass, loot, deaths.
 The app has walking, attack, absorb, Tech (Mana skills and support powers), pick up, rest
-and the menu. Quests, the shop and talking to people are still in the browser game, which
-shares the same saves.
+and the menu. The shop and free chat are still in the browser game, which shares the same
+saves.
 No model is called for the phone, so a press is answered at once, unless the server is busy
 writing a story for someone in the browser game.
 
@@ -23,14 +23,17 @@ to reach it (home Wi-Fi or Tailscale).
 ## Menu
 
 **Menu** (top right) opens a party screen in the manner of Chrono Trigger (`sheet.gd`), with
-Status, Tech, Evolve, Items, Games and Link. The d20 skills still drive the rules on the
+Status, Tech, Evolve, Items, Quests, Games and Link. The d20 skills still drive the rules on the
 server but the app no longer shows them.
 
 ## Look
 
-Places are composed from the server's exits and creatures, in the manner of the 16-bit
-console RPGs, and fights happen right there on the map. Allies walk behind Halon (the
-server has to name them in `/api/phone`), and his face follows how he feels.
+Places are built by `terrain.gd` in the manner of the 16-bit console RPGs: forest, clearings
+and winding trails, from the place's id and the server's exits, so the land stays the same
+when creatures die or things are picked up. Fights happen right there on the map. Walk up to
+someone and press **Talk** to hear them and take or hand in their quest; "!" means a quest,
+"?" one you can hand in. Talking calls no model. Allies walk behind Halon, and his face
+follows how he feels.
 
 `style/scenery.py` draws the scenery and the slime into `gfx/` (our own art, committed).
 `style/sprites.py` turns the paintings into map sprites. The paintings and everything made
