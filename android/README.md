@@ -33,7 +33,7 @@ and winding trails, from the place's id and the server's exits, so the land stay
 when creatures die or things are picked up. Fights happen right there on the map. Walk up to
 someone and press **Talk** to hear them and take or hand in their quest; "!" means a quest,
 "?" one you can hand in. Talking calls no model. Allies walk behind Halon, and his face
-follows how he feels. **Map** in the menu is a painted world map (`style/worldmap.py`, our own
+follows how he feels. The app opens on a title screen with its version and waits for a touch. **Map** in the menu is a painted world map (`style/worldmap.py`, our own
 reading of the novel's geography) with the places Halon knows, where he is, and where quests
 wait; the rest stays under mist.
 

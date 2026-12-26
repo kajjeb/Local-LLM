@@ -8,7 +8,8 @@
 # ART is optional: without it the creatures are plain pixel figures and there are no paintings.
 # SPRITES (also optional) is the folder made by style/sprites.py from the same paintings.
 #
-# Updating an installed app: raise version/code in export_presets.cfg and sign with the
+# Updating an installed app: raise version/code in export_presets.cfg and config/version in
+# project.godot (the title screen shows it), and sign with the
 # same keystore as the installed APK (keep it out of this repository). Android then
 # installs over the old one and keeps the saved game link.
 set -e
