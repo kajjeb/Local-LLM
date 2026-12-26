@@ -11,8 +11,9 @@ the old 16-bit RPGs. Made with [Godot](https://godotengine.org) 4.8.
 | game link pasted under **Link** | your real game on the server (`scripts/rpg_phone.py`): choose a saved game or make one |
 
 With a link, everything counts on the chosen save: fights, XP, Bio-Mass, loot, deaths.
-The app has walking, attack, absorb, pick up and rest. Skills, evolutions, quests, the shop
-and talking to people are still in the browser game, which shares the same saves.
+The app has walking, attack, absorb, pick up, rest and the character sheet (`sheet.gd`: stats,
+evolutions, skills, items, and spending Bio-Mass). Quests, the shop and talking to people are
+still in the browser game, which shares the same saves.
 No model is called for the phone, so a press is answered at once, unless the server is busy
 writing a story for someone in the browser game.
 

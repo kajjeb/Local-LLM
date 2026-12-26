@@ -210,6 +210,30 @@ The pet needs that computer's home address (`hostname -I`, the one that starts w
 
 Test: `python3 scripts/test_rpg_pet.py` (8 tests, no model).
 
+## Part F: let a model play its own game
+
+A second key is for an AI model that plays by itself (for example a run of
+kajjeb/persistence-harness). `rpg_web.py` makes it at its next start, in
+`scripts/rpg_saves/model_key.txt`.
+
+With that key, only `GET` and `POST /api/pet` work, on one game called
+"The model's game". The server picks that game itself, whatever the request
+says. Every other game, the menu, the web page and every other action answer
+403. The model can only pick from the choices the code lists, never type text.
+
+On the computer that runs the game, after `git pull`:
+
+```
+systemctl --user restart slime-rpg
+cat ~/dev/Local-LLM/scripts/rpg_saves/model_key.txt
+```
+
+Give the model's program this key, never `web_key.txt`: that one opens every game.
+You can watch: choose "The model's game" in the menu on the web page. The server
+answers one request at a time, so your own turn can wait while the model's runs.
+
+Test: `python3 scripts/test_rpg_pet.py` (no model).
+
 ## What to write down for Results
 - A4: did WoL wake Eli from sleep? From shutdown?
 - B2: seconds for the first turn after a fresh start (model loading), and a normal turn from the phone.
