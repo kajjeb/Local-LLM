@@ -882,7 +882,7 @@ systemctl --user restart slime-rpg
 Also new:
 
 - **A two-stage boss:** at half HP the Arboreal Guardian tears up its roots and hits much harder.
-- **Five evolutions from prey:** Sacred Light Core (Sovereign), Pressurized Acid Detonation (Sentinel of Rot), Wind Blade (gale falcon, on Falcon Ridge), Rock Shell (litho-crab), White Wood (Guardian).
+- **Four evolutions from prey:** Pressurized Acid Detonation (Sentinel of Rot), Wind Blade (gale falcon, on Falcon Ridge), Rock Shell (litho-crab), White Wood (Guardian).
 - **A sixth fusion:** Poison Production + Sacred Light Core = Purifying Venom.
 - **Pip** gets a stronger attack, Sylvan Storm, when you reach level 14.
 
@@ -950,7 +950,7 @@ The book's rule is that a Mana Stone always gives an evolution (ch 213). Every s
 | Serpent Mana Stone | elite serpent | 12 | Acid Spit |
 | Beetle Mana Stone | elite glass beetle | 12 | Hardened Membrane |
 | Kobold Mana Stone | elite kobold | 12 | Mark of Rupture |
-| Sovereign Mana Stone | Web Sovereign | 24 | Sacred Light Core |
+| Sovereign Mana Stone | Web Sovereign | 24 | a free rank of Sacred Light Core (step 21) |
 | Frontier stones | new frontier zones | by zone level | the zone elite's evolution |
 
 If you don't have the evolution, you get it at rank 1. If you do, it gains a free rank, at most **2 times** per evolution (our limit, so stones can't be farmed forever). After that a stone gives only Bio-Mass. While you have accepted Aeliana's quest, the game won't let you eat the goblin stone she asked for.
@@ -958,6 +958,20 @@ If you don't have the evolution, you get it at rank 1. If you do, it gains a fre
 Old saves keep the plain Mana Stones they already carry.
 
 Test (no model): `py scripts\\test_rpg_stones.py` (on Ubuntu `python3 scripts/test_rpg_stones.py`).
+
+## Step 21: Sacred Light Core the book's way
+
+In the book (ch 171-173) Yrneha gives Halon the stone of a Level 13 Light Guardian. It gives him Holy Light, which fuses with his Natural Energy Core into Sacred Light Core. The game now does the same:
+
+1. Eat the Basic Life Seed (Beetle Tree reward) for **Natural Energy Core**.
+2. At level 10, after "A Quiet Aura", take **The Guardian's Stone** from Yrneha and turn it in at once.
+3. Absorb the **Light Guardian Mana Stone** for **Holy Light**. The two fuse by themselves into **Sacred Light Core**, and you keep both.
+
+**Natural Harmonizer** (ch 200) is new too: absorb Rick at the Eagle-Cloak Camp while you hold the Harmonizer.
+
+The Web Sovereign and its stone no longer give the core. They add a free rank if you already have it (ch 312), and the stone waits in your bag until you do. A save that already has Sacred Light Core keeps it.
+
+Test (no model): `py scripts\\test_rpg_sacred_light.py` (on Ubuntu `python3 scripts/test_rpg_sacred_light.py`).
 
 ## About the novel and the rules
 

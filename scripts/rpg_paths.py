@@ -21,7 +21,7 @@ THEME_OF = {
     "obsidian_scales": "tank", "obsidian_exoskeleton": "tank", "biological_elasticity": "tank",
     "selective_viscosity": "hunter", "harmonizer": "hunter", "sharpened_instinct": "hunter", "vacuum_detonation": "hunter",
     "poison_production": "hunter", "superior_magic_core": "hunter", "memory_resonance": "devourer", "hydrophobic_coating": "tank", "mark_of_rupture": "hunter", "natural_energy_core": "healer",
-    "sacred_light_core": "healer", "pressurized_acid_detonation": "hunter", "wind_blade": "hunter", "rock_shell": "tank",
+    "sacred_light_core": "healer", "holy_light": "healer", "natural_harmonizer": "hunter", "pressurized_acid_detonation": "hunter", "wind_blade": "hunter", "rock_shell": "tank",
     "white_wood": "tank", "purifying_venom": "healer",
 }
 ORDER = ["tank", "hunter", "healer", "devourer"]      # also the tie-break and the padding

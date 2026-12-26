@@ -33,7 +33,8 @@ class TestStones(unittest.TestCase):
             if game.is_stone(item):
                 st = carrying(item)
                 absorb(st, item)
-                self.assertIn(use["use"]["evolution"], st["player"]["evolutions"], item)
+                if "evolution" in use["use"]:              # a "strengthens" stone waits: test_rpg_sacred_light
+                    self.assertIn(use["use"]["evolution"], st["player"]["evolutions"], item)
 
     def test_later_stones_add_two_free_ranks_then_stop(self):
         st = carrying(*["mana_stone"] * 4)

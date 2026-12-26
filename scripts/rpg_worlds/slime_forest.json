@@ -885,6 +885,33 @@
       "from_prey": "Finish 'A Stone for the Elf' (Aeliana's gift)",
       "growth": 1.4
     },
+    "natural_harmonizer": {
+      "cost": 12,
+      "growth": 1.4,
+      "effect": {
+        "attack_bonus": 1,
+        "step_save": 1
+      },
+      "text": "Attack +1 and +1 on the Mythical Step save: your Harmonizer is now a natural organ, with less delay between thought and spell. From Rick (ch 200).",
+      "from_prey": "Absorb Rick (a player) while holding the Harmonizer",
+      "qualitative": {
+        "11": {
+          "name": "Thought Casting",
+          "text": "Attack +2.",
+          "effect": {
+            "attack_bonus": 2
+          }
+        },
+        "21": {
+          "name": "Seamless Circuits",
+          "text": "Slam damage +3.",
+          "effect": {
+            "damage_bonus": 3
+          },
+          "ours": true
+        }
+      }
+    },
     "sharpened_instinct": {
       "cost": 14,
       "effect": {
@@ -1049,6 +1076,32 @@
         }
       }
     },
+    "holy_light": {
+      "cost": 40,
+      "growth": 1.5,
+      "effect": {
+        "heal_bonus": 1
+      },
+      "text": "Biomass healing +1: light that heals wounds and harms Void creatures. From the Light Guardian's stone (ch 171-173).",
+      "from_prey": "Absorb the Light Guardian Mana Stone (Yrneha)",
+      "qualitative": {
+        "11": {
+          "name": "Warm Light",
+          "text": "Regeneration +1.",
+          "effect": {
+            "regen_bonus": 1
+          }
+        },
+        "21": {
+          "name": "Searing Light",
+          "text": "Slam damage +3.",
+          "effect": {
+            "damage_bonus": 3
+          },
+          "ours": true
+        }
+      }
+    },
     "sacred_light_core": {
       "cost": 90,
       "growth": 1.5,
@@ -1056,8 +1109,8 @@
         "heal_bonus": 1,
         "max_hp": 6
       },
-      "text": "Biomass healing +1, max HP +6: a core of holy light, fed by what you take from the corrupted queen (ch 312).",
-      "from_prey": "Absorb the Web Sovereign",
+      "text": "Biomass healing +1, max HP +6: a core of holy light, born when Holy Light fuses with Natural Energy Core (ch 173).",
+      "from_prey": "Holy Light and Natural Energy Core fuse into it by themselves",
       "qualitative": {
         "11": {
           "name": "Purifying Light",
@@ -2157,7 +2210,7 @@
           "level": 13,
           "respawn_turns": 60,
           "rarity": "epic",
-          "evolution": "sacred_light_core"
+          "strengthens": "sacred_light_core"
         }
       ],
       "pos": [
@@ -2220,7 +2273,10 @@
           ],
           "evolution": [
             "harmonizer"
-          ]
+          ],
+          "upgrades": {
+            "harmonizer": "natural_harmonizer"
+          }
         },
         {
           "id": "gideon",
@@ -2664,10 +2720,10 @@
     "sovereign_mana_stone": {
       "name": "Sovereign Mana Stone",
       "weight": 0.5,
-      "text": "A stone from the Web Sovereign, bright under the corruption. Absorb it for Bio-Mass and its evolution.",
+      "text": "A stone from the Web Sovereign, bright under the corruption. Absorb it to strengthen a Sacred Light Core (ch 312).",
       "use": {
         "biomass": 24,
-        "evolution": "sacred_light_core"
+        "strengthens": "sacred_light_core"
       },
       "value": 200
     },
@@ -2781,6 +2837,15 @@
       "weight": 1,
       "keep": true,
       "text": "Account pages that show what the rift repair really cost, and that the money is running out."
+    },
+    "light_guardian_mana_stone": {
+      "name": "Light Guardian Mana Stone",
+      "weight": 0.5,
+      "text": "A deep purple and gold stone from a Level 13 Light Guardian, a gift from Yrneha. Absorb it for Bio-Mass and Holy Light (ch 171-173).",
+      "use": {
+        "biomass": 30,
+        "evolution": "holy_light"
+      }
     }
   },
   "class_steps": {
@@ -3214,6 +3279,22 @@
             "skill:Move Silently": 2
           }
         }
+      }
+    },
+    "guardian_light": {
+      "name": "The Guardian's Stone",
+      "giver": "Yrneha",
+      "at": "yrneha_tower",
+      "text": "The archmage has kept the stone of a Level 13 Light Guardian for centuries. She wants to see what a slime does with it.",
+      "requires": {
+        "level": 10,
+        "quest": "yrneha_lesson"
+      },
+      "goals": [],
+      "reward": {
+        "items": [
+          "light_guardian_mana_stone"
+        ]
       }
     },
     "rabbit_hunt": {
