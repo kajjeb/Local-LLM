@@ -36,7 +36,7 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 | **Partial Division** | shop | 12 x1.4 | Attack +1, Search +2: a small clone of you flanks and scouts. | 132 / 1185 / 35111 | Mental Connection: Attack +2 and Wisdom +2: the clone shares what it sees. | Hive of One: Attack +3. |
 | **Selective Viscosity** | shop | 8 x1.25 | Climb +3: you stick where you choose (Halon rides on Lisa's back this way). | 67 / 343 / 3439 | Living Glue: Climb +4 and Escape Artist +4. | Perfect Grip: Climb +6. |
 
-## Evolutions that come from prey or items (24)
+## Evolutions that come from prey or items (26)
 
 | Evolution | Where from | Base x growth | Effect per full rank | Total Bio-Mass to rank 5 / 11 / 21 | Rank 11 trait | Rank 21 trait (ours) |
 |---|---|---|---|---|---|---|
@@ -53,13 +53,15 @@ Generated from the world file by `scripts/make_evolution_list.py`. Numbers are o
 | **Poison Production** | Absorb a swamp slug | 8 x1.4 | Slam damage +1: you spend Bio-Mass to make a little poison. | 88 / 789 / 23406 | Neuro-Paralyzing Toxin: Slam damage +3 more: the poison numbs the creature's nerves. | Venom Gland: Slam damage +4 more. |
 | **Biological Elasticity** | Absorb a dog-sized chameleon | 8 x1.25 | Max HP +3, Escape Artist +2: your body stretches and absorbs impacts. | 67 / 343 / 3439 | Rubber Core: Max HP +8. | Elastic Mass: Max HP +15. |
 | **Harmonizer** | Finish 'A Stone for the Elf' (Aeliana's gift) | 12 x1.4 | Attack +1 and +2 on the Mythical Step save: an artificial organ links your mana control to your body and lowers the collapse risk (book ch 201). A gift from Aeliana (ch 66). | 132 / 1185 / 35111 | Seamless Casting: Attack +2 and damage +2. | Instant Thought: Attack +3. |
+| **Natural Harmonizer** | Absorb Rick (a player) while holding the Harmonizer | 12 x1.4 | Attack +1 and +1 on the Mythical Step save: your Harmonizer is now a natural organ, with less delay between thought and spell. | 132 / 1185 / 35111 | Thought Casting: Attack +2. | Seamless Circuits: Slam damage +3. |
 | **Sharpened Instinct** | Absorb an ambush ocelot | 14 +20 each | Attack +1, Listen +1: cat reflexes. | 270 / 1254 / 4494 | Feline Reflexes: Attack +2 and Spot +4. | Perfect Reflexes: Attack +3. |
 | **Vacuum Detonation** | Absorb an elite explosive rabbit | 24 x1.5 | Slam damage +2, attack +1: you strike air so hard it makes a vacuum that pulls prey in. | 317 / 4104 / 239369 | Implosion: Slam damage +5 more. | Event Horizon: Slam damage +8 more. |
 | **Mark Of Rupture** | Absorb an Elite Kobold's Mana Stone | 16 x1.4 | Allies' damage +2: you mark a creature with a crimson sigil and the next hit on it deals double piercing damage; Halon marks, Lisa strikes (ch 40, 223, 247). | 174 / 1579 / 46814 | Stigma of Rupture: Allies' damage +4 more. | Sigil of Ruin: Allies' damage +6 more. |
 | **Superior Magic Core** | Absorb Gideon (a High Elf player) while holding a Magic Core | 40 x1.5 | Attack +1 and natural armor +1: wider mana channels, a tougher membrane (book ch 200). Starts when you digest a High Elf player while you hold a Magic Core. | 528 / 6841 / 398953 | Mana Highways: Attack +2 and max HP +10. | Heart of the Forest: Slam damage +4. |
 | **Memory Resonance** | Absorb a Kroak warrior | 8 x1.25 | Absorbing a creature also gives you 10% of the XP it was worth: you relive its memories (book ch 25). Comes from eating a Kroak warrior's brain. | 67 / 343 / 3439 | Memory Absorption: Absorbing gives 25% more of its XP, and +5% chance of a free rank (book ch 213: keep one chosen memory forever). | Library of Lives: Absorbing gives 25% more of its XP. |
 | **Hydrophobic Coating** | Absorb a swamp slug | 6 x1.25 | Swim +2, max HP +2: water can no longer dilute your mass (book ch 88-90). | 50 / 257 / 2578 | Water Shedding: Swim +4 and max HP +8. | Dry as Dust: Max HP +12. |
-| **Sacred Light Core** | Absorb the Web Sovereign | 90 x1.5 | Biomass healing +1, max HP +6: a core of holy light, fed by what you take from the corrupted queen (ch 312). | 1188 / 15391 / 897641 | Purifying Light: Regeneration +2. | White Flame: Slam damage +5. |
+| **Holy Light** | Absorb the Light Guardian Mana Stone (Yrneha) | 40 x1.5 | Biomass healing +1: light that heals wounds and harms Void creatures. | 528 / 6841 / 398953 | Warm Light: Regeneration +1. | Searing Light: Slam damage +3. |
+| **Sacred Light Core** | Holy Light and Natural Energy Core fuse into it by themselves | 90 x1.5 | Biomass healing +1, max HP +6: a core of holy light, born when Holy Light fuses with Natural Energy Core (ch 173). | 1188 / 15391 / 897641 | Purifying Light: Regeneration +2. | White Flame: Slam damage +5. |
 | **Pressurized Acid Detonation** | Absorb the Sentinel of Rot | 80 x1.5 | Slam damage +3: a silk cocoon of acid with a tiny clone inside that bursts on the target (ch 319). | 1055 / 13679 / 797902 | Corroding Blast: Attack +2. | Melting Storm: Slam damage +5. |
 | **Wind Blade** | Absorb a gale falcon | 60 x1.4 | Attack +1, slam damage +1: a blade of hard air from a gale falcon (ch 360). | 657 / 5925 / 175555 | Twin Blades: Slam damage +3. | Cutting Gale: Attack +3. |
 | **Rock Shell** | Absorb an ironshell litho-crab | 60 x1.4 | Natural armor +1, max HP +4: the hard shell of a crab that hides as a rock (ch 365-367). | 657 / 5925 / 175555 | Stone Skin: Max HP +12. | Living Boulder: Max HP +20. |
@@ -110,6 +112,6 @@ Ranks use the same soft cap: healing is 2 HP per Bio-Mass per *counted* rank, re
 ### Which theme each evolution counts for (the Mythical Step paths)
 
 - **tank:** hardened membrane, dense core, armored core, reinforced exoskeleton, body density, mass expansion, structural stability, obsidian scales, obsidian exoskeleton, biological elasticity, hydrophobic coating, rock shell, white wood
-- **hunter:** acid spit, pigment mimicry, corrosive digestion, viscous flow, instinctive perception, pack instinct, magic core, explosive steps, partial division, selective viscosity, harmonizer, sharpened instinct, vacuum detonation, poison production, superior magic core, mark of rupture, pressurized acid detonation, wind blade
-- **healer:** biomass healing, biomass regen, hemolymphatic tissue, hive mother, weaver mother, natural energy core, sacred light core, purifying venom
+- **hunter:** acid spit, pigment mimicry, corrosive digestion, viscous flow, instinctive perception, pack instinct, magic core, explosive steps, partial division, selective viscosity, harmonizer, sharpened instinct, vacuum detonation, poison production, superior magic core, mark of rupture, natural harmonizer, pressurized acid detonation, wind blade
+- **healer:** biomass healing, biomass regen, hemolymphatic tissue, hive mother, weaver mother, natural energy core, sacred light core, holy light, purifying venom
 - **devourer:** efficient digestion, passive digestion, magical weaving, memory resonance

@@ -75,7 +75,8 @@ def load_game(fresh):
             for k, v in state["world"]["evolutions"].items():      # save from before rank-11 traits: add them
                 for rank, q in fresh_evos.get(k, {}).get("qualitative", {}).items():
                     v.setdefault("qualitative", {}).setdefault(rank, q)
-            state["world"]["evolutions"]["passive_digestion"]["text"] = fresh_evos["passive_digestion"]["text"]   # reworded
+            for k, field in (("passive_digestion", "text"), ("sacred_light_core", "text"), ("sacred_light_core", "from_prey")):
+                state["world"]["evolutions"][k][field] = fresh_evos[k][field]                   # reworded
             add_new_world(state)                          # bigger world: new places, quests, allies, items
             p = state["player"]
             if "feats" not in p:                          # save from before feats: give the slots owed
@@ -86,6 +87,7 @@ def load_game(fresh):
                 p["biomass"] += 20 * p["feat_points"]
                 p["feat_points"] = 0
             restore_fused_parents(state)
+            auto_fuse(state, {})                          # a save that already holds both halves
             return state
         print("(old save from before the d20 rules: starting a new game)")
     return new_game()
@@ -568,10 +570,12 @@ def t_absorb(state, target):
     before = set(p["evolutions"])
     for key in ([gifts] if isinstance(gifts, str) else gifts):        # one creature may give several
         give_evolution(state, key, out)
-    for old, new in e.get("upgrades", {}).items():             # High Elf essence transmutes your core (book ch 200)
+    if e.get("strengthens"):
+        strengthen(state, e["strengthens"], out)
+    for old, new in e.get("upgrades", {}).items():             # some prey transmutes what you hold (book ch 200)
         if old in p["evolutions"] and new not in p["evolutions"]:
             give_evolution(state, new, out)
-            out["core_upgrade"] = f"The essence transmutes your {old.replace('_', ' ').title()} into a {new.replace('_', ' ').title()}"
+            out["core_upgrade"] = (out["core_upgrade"] + "; " if "core_upgrade" in out else "") + f"The essence transmutes your {old.replace('_', ' ').title()} into a {new.replace('_', ' ').title()}"
     free_rank_try(state, e, set(p["evolutions"]) - before, out)
     if p.get("absorb_xp_pct") and e.get("xp"):                 # Memory Resonance: you relive its memories
         mem = xp_for_kill(p, e) * p["absorb_xp_pct"] // 100
@@ -645,6 +649,25 @@ def give_evolution(state, key, out):
     R.apply_effect(p, evo["effect"])
     out["new_evolution"] = (out["new_evolution"] + "; " if "new_evolution" in out else "") + f"{key.replace('_', ' ').title()} (rank 1, free): {evo['text']}"
     log(state, f"gained the evolution {key} (rank 1, free)")
+    auto_fuse(state, out)
+
+
+AUTO_FUSIONS = {"sacred_light_core": ("holy_light", "natural_energy_core")}
+
+
+def auto_fuse(state, out):
+    """The book's rule (ch 173): Holy Light and Natural Energy Core conflict, so they fuse by
+    themselves, whichever came first. No price, and you keep both (as with every fusion here)."""
+    for new, parents in AUTO_FUSIONS.items():
+        held = state["player"]["evolutions"]
+        if new not in held and all(k in held for k in parents):
+            give_evolution(state, new, out)
+
+
+def strengthen(state, key, out):
+    """A source that only raises an evolution you already hold (the Web Sovereign, ch 312)."""
+    if key in state["player"]["evolutions"]:
+        stone_gift(state, key, out)
 
 
 def add_rank(state, key):
@@ -1019,6 +1042,9 @@ def t_use_item(state, item):
         log(state, f"took in the {items[i]['name']}")
         return {"used": items[i]["name"], "healed": 0, "gains": items[i]["text"], "you": status(state)}
     if "biomass" in use:                                  # a Mana Stone or Life Seed: Bio-Mass instead of HP
+        need = use.get("strengthens")
+        if need and need not in p["evolutions"]:
+            return {"error": f"keep the {items[i]['name']}: it only strengthens a {need.replace('_', ' ').title()}, which you don't have yet"}
         for qid, run in state["quests"].items():          # don't eat what an accepted quest asks for
             q = state["world"]["quests"].get(qid, {})
             if run.get("status") == "active" and any(g.get("bring") == i for g in q.get("goals", [])):
@@ -1030,7 +1056,9 @@ def t_use_item(state, item):
         refresh_load(state)
         log(state, f"used {items[i]['name']} (+{use['biomass']} Bio-Mass)")
         out = {"used": items[i]["name"], "biomass_gained": use["biomass"], "healed": 0}
-        if is_stone(i):
+        if need:
+            strengthen(state, need, out)
+        elif is_stone(i):
             stone_gift(state, use["evolution"], out)
         elif use.get("evolution"):
             give_evolution(state, use["evolution"], out)
