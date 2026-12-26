@@ -4,7 +4,10 @@ sample.py: a moving style sample for the Android game, in the spirit of the
 forest scene with height and layers, a slime and ants with poses, and a fight
 that happens right there on the map with a blue menu window.
 
-    python3 sample.py OUTDIR      # needs Pillow, numpy and ffmpeg
+    python3 sample.py OUTDIR [SPRITES]   # needs Pillow, numpy and ffmpeg
+
+SPRITES is the folder made by sprites.py from the paintings; with it the
+creatures and companions are the painted ones and a second scene is added.
 """
 import math
 import random
@@ -309,6 +312,18 @@ def slime(sx=1.0, sy=1.0, mood="calm", face=1):
 ANT = [rgb(c) for c in ("170a14", "3a1a22", "67302a", "9a4a2e", "d2803c", "ffc46a")]
 
 
+def painted_ant(img, step=0.0, rear=0.0):
+    """The painted ant, alive: a scuttle when it walks, a rear-up to bite."""
+    a = np.array(img)
+    h = a.shape[0]
+    k = int(round(math.sin(step)))
+    a[h * 2 // 3:, :] = np.roll(a[h * 2 // 3:, :], k, axis=1)        # feet shift
+    out = Image.fromarray(a, "RGBA")
+    if rear:
+        out = out.rotate(-20 * rear, Image.NEAREST, expand=True)
+    return out
+
+
 def ant(step=0.0, rear=0.0, face=-1):
     """A giant ant, side view: legs walk, the front rears up to bite."""
     im = Image.new("RGBA", (54, 40))
@@ -394,7 +409,8 @@ def lerp(a, b, k):
 
 WALK = [(96, 232), (148, 204), (214, 200), (252, 186)]
 HOME = WALK[-1]
-ANTS = [(314, 170), (326, 214)]
+ANTS = [(322, 164), (318, 222)]
+CAST = 7.0       # the second scene: companions and a bear
 MEET = 3.0       # the ants notice you
 FIRST = 4.6      # your first strike
 BITE = 6.3
@@ -425,8 +441,60 @@ def strike(t, start, frm, to):
     return lerp(to, frm, ease(j)), math.sin(j * math.pi) * 16, 1.0, 1.05
 
 
-def main(outdir):
+def scene_two(base_np, water, scenery, top, soft, art, t):
+    """Pip and Elle join, then a bear: what the painted cast looks like in play."""
+    u = t - END
+    frame = Image.fromarray(base_np.copy(), "RGBA")
+    frame.alpha_composite(water_frame(water, t))
+    actors = [(p, x, y, 0) for p, x, y in scenery]
+
+    def put(sp, x, y, up=0, sh=(22, 8)):
+        actors.append((soft[sh], x, y + 2, 0))
+        actors.append((sp, x, y + 0.1, up))
+
+    k = ease(u / 1.8)
+    breathe = math.sin(t * 5)
+    put(slime(1 + breathe * 0.04, 1 - breathe * 0.05, "fierce" if u > 4 else "calm"), 250, 194)
+    walking = u < 1.8
+    step = abs(math.sin(t * 9)) * 3 if walking else 0
+    put(art["pip"], lerp((120, 214), (218, 210), k)[0], lerp((120, 214), (218, 210), k)[1],
+        step + 4 + math.sin(t * 3) * 2)                                  # she and Pip have wings
+    put(art["elle"], lerp((110, 180), (212, 172), k)[0], lerp((110, 180), (212, 172), k)[1],
+        step + 4 + math.sin(t * 3 + 2) * 2)
+    if u > 3.6:
+        b = ease((u - 3.6) / 1.4)
+        x, y = lerp((470, 176), (336, 196), b)
+        stomp = abs(math.sin(u * 8)) * 3 if b < 1 else 0
+        bear = art["brown-bear"]
+        if b >= 1:
+            bear = bear.resize((bear.width, bear.height + int(breathe > 0.3)), Image.NEAREST)
+        put(bear, x, y, stomp, (44, 12))
+    for sp, x, y, up in sorted(actors, key=lambda a: a[2]):
+        frame.alpha_composite(sp, (max(0, int(x - sp.width / 2)), max(0, int(y - sp.height + 3 - up))))
+    cx, cy = 84, 62
+    view = frame.crop((cx, cy, cx + VW, cy + VH))
+    view.alpha_composite(top.crop((int(20 + cx * 1.12), int(12 + cy * 1.12), int(20 + cx * 1.12) + VW,
+                                   int(12 + cy * 1.12) + VH)))
+
+    def say(face, who, line):
+        window(view, (4, VH - 68, VW - 4, VH - 4))
+        view.alpha_composite(art[face], (10, VH - 64))
+        d = ImageDraw.Draw(view)
+        text(d, (76, VH - 58), who, (255, 224, 120))
+        text(d, (76, VH - 38), line[:int(max(0, (u % 1.9) * 30))])
+
+    if 1.9 <= u < 3.8:
+        say("face-pip", "Pip", "Halon! Wait for us.")
+    elif 5.1 <= u:
+        say("face-elle", "Elle", "A bear! Stay close to me.")
+    return view
+
+
+def main(outdir, sprites=None):
     outdir = Path(outdir)
+    art = None
+    if sprites:
+        art = {p.stem: Image.open(p).convert("RGBA") for p in Path(sprites).glob("*.png")}
     outdir.mkdir(parents=True, exist_ok=True)
     base = ledge(ground())
     water = pond_mask()
@@ -445,7 +513,7 @@ def main(outdir):
     for x, wdt, a in ((150, 34, 26), (212, 14, 34), (300, 46, 22)):
         ld.polygon([(x, 0), (x + wdt, 0), (x + wdt - 90, H), (x - 90, H)], fill=(255, 238, 170, a))
 
-    for n in range(int(END * FPS)):
+    for n in range(int((END + (CAST if art else 0)) * FPS)):
         t = n / FPS
         frame = Image.fromarray(base_np.copy(), "RGBA")
         frame.alpha_composite(water_frame(water, t))
@@ -496,7 +564,7 @@ def main(outdir):
                     reach = ease((k - 0.25) / 0.2) * (1 - ease((k - 0.55) / 0.4))
                     ax, ay = lerp((ax, ay), (HOME[0] + 30, HOME[1] + 3), reach)
                     step = t * 20
-            sprite = ant(step, rear, face)
+            sprite = painted_ant(art["giant-ant"], step, rear) if art else ant(step, rear, face)
             flinch = i == 0 and any(0.45 < t - s < 0.85 for s, _ in hits)
             if flinch:
                 ax += 6
@@ -609,19 +677,20 @@ def main(outdir):
                     px, py = 4 + mx - 9 + int(math.sin(t * 9) * 1.5), y0 + my + 8
                     d.polygon([(px, py - 4), (px + 6, py), (px, py + 4)], fill=(255, 224, 120), outline=(40, 20, 20))
             hp = 8 if t > BITE + 0.45 else 10
-            gauge = 1.0 if ready else clamp(((t - FIRST - 0.9) if t < SECOND else (t - SECOND - 0.9)) / 1.2, 0, 1)
             text(d, (142, y0 + 8), "Halon")
-            text(d, (196, y0 + 8), f"HP {hp:>2}/10")
-            bar(d, 260, y0 + 11, 46, hp / 10, (96, 214, 120))
-            bar(d, 316, y0 + 11, 54, gauge, (255, 220, 90) if gauge >= 1 else (120, 170, 255))
+            text(d, (212, y0 + 8), f"HP {hp:>2}/10")
+            bar(d, 272, y0 + 11, 90, hp / 10, (96, 214, 120))
             left = 5 if t < FIRST + 0.5 else 2 if t < SECOND + 0.5 else 0
             text(d, (142, y0 + 29), "Giant Ant", (240, 240, 255) if left else (132, 136, 180))
-            bar(d, 260, y0 + 32, 46, left / 5, (232, 134, 60))
-            text(d, (316, y0 + 29), "x2" if left else "x1")
+            bar(d, 272, y0 + 32, 86, left / 5, (232, 134, 60))
+            text(d, (366, y0 + 29), "x2" if left else "x1")
+
+        if art and t >= END:
+            view = scene_two(base_np, water, scenery, top, soft, art, t)
 
         big = view.convert("RGB").resize((VW * SCALE, VH * SCALE), Image.NEAREST)
         ff.stdin.write(big.tobytes())
-        for name, at in (("walk", 1.6), ("fight", 5.05), ("menu", 4.3)):
+        for name, at in (("walk", 1.6), ("fight", 6.75), ("talk", END + 3.3), ("bear", END + 6.6)):
             if n == int(at * FPS):
                 big.save(outdir / f"style-{name}.png")
     ff.stdin.close()
@@ -629,4 +698,4 @@ def main(outdir):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "out")
+    main(*(sys.argv[1:3] if len(sys.argv) > 1 else ["out"]))
