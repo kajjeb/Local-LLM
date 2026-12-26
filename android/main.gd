@@ -6,6 +6,7 @@ extends Node2D
 ## or when the server can't be reached, a one-map practice fight runs on the phone.
 ## The pixel art is drawn by this script; the paintings in art/ are added at build time.
 
+const Sheet := preload("res://sheet.gd")
 const TILE := 32                # one map tile on screen (16 px art, doubled)
 const SPEED := 120.0            # walking speed, pixels per second
 const LINK_FILE := "user://link.txt"
@@ -66,6 +67,8 @@ var painting: Texture2D
 var beast_small: Texture2D
 var rest_button: Button
 var games_button: Button
+var sheet_button: Button
+var sheet_screen: CanvasLayer
 var games_box: PanelContainer
 var games_list: VBoxContainer
 var games_status: Label
@@ -105,6 +108,8 @@ func _ready() -> void:
 	if FileAccess.file_exists(GAME_FILE):
 		game_id = FileAccess.get_file_as_string(GAME_FILE).strip_edges()
 	_build_map_ui()
+	sheet_screen = Sheet.new(self)
+	add_child(sheet_screen)
 	_show_practice("Mossy Path (practice). Something big is moving to the east.")
 	if link != "":
 		_open_games()                  # which game? asked every time the app starts
@@ -112,7 +117,7 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	# back from another app: the browser game may have moved Halon
-	if what == NOTIFICATION_APPLICATION_RESUMED and real and mode == "map" and not busy and not games_box.visible:
+	if what == NOTIFICATION_APPLICATION_RESUMED and real and mode == "map" and not busy and not games_box.visible and not sheet_screen.visible:
 		_connect_server()
 
 
@@ -291,6 +296,7 @@ func _show_practice(message: String) -> void:
 	real = false
 	place_id = ""
 	games_button.visible = false
+	sheet_button.visible = false
 	_clear_world()
 	grid = MAP
 	_draw_grid()
@@ -431,6 +437,7 @@ func _show_place(r: Dictionary, came_from: String) -> void:
 	_add_hero(at)
 	rest_button.visible = r["place"]["safe"]
 	games_button.visible = true
+	sheet_button.visible = true
 	pick_button.visible = not r["items"].is_empty()
 	var note: String = " ".join(PackedStringArray(r["lines"]))
 	if not r["items"].is_empty():
@@ -520,7 +527,7 @@ func _process(delta: float) -> void:
 	for i in foes.size():
 		if foes[i]["alive"]:
 			foes[i]["node"].position = foes[i]["home"] + Vector2(sin(walk_time * 1.7 + i) * 6.0, sin(walk_time * 3.1 + i) * 2.0)
-	if mode != "map" or link_box.visible or games_box.visible or busy:
+	if mode != "map" or link_box.visible or games_box.visible or sheet_screen.visible or busy:
 		return
 	var d := _direction()
 	if d.length() > 0.1:
@@ -645,7 +652,7 @@ func _build_map_ui() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
 	banner = _label("", 13)
-	banner.custom_minimum_size = Vector2(440, 0)
+	banner.custom_minimum_size = Vector2(350, 0)
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top.add_child(banner)
 	_place(top, Control.PRESET_TOP_LEFT)
@@ -676,6 +683,16 @@ func _build_map_ui() -> void:
 	games_button.offset_right = -90
 	games_button.offset_top = 10
 	games_button.offset_bottom = 42
+
+	sheet_button = _button("Sheet", _open_sheet)
+	sheet_button.visible = false
+	root.add_child(sheet_button)
+	sheet_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	sheet_button.offset_left = -260
+	sheet_button.offset_right = -180
+	sheet_button.offset_top = 10
+	sheet_button.offset_bottom = 42
+	sheet_button.custom_minimum_size = Vector2(80, 32)
 
 	pad = Control.new()                  # the d-pad, bottom left
 	pad.custom_minimum_size = Vector2(130, 130)
@@ -735,8 +752,21 @@ func _build_map_ui() -> void:
 	menu.add_child(_button("Close", func(): games_box.visible = false))
 
 
+func _open_sheet() -> void:
+	held.clear()
+	games_box.visible = false
+	link_box.visible = false
+	sheet_screen.open()
+
+
+func sheet_closed() -> void:
+	if real:
+		_connect_server()          # Bio-Mass and HP may have changed
+
+
 func _open_link() -> void:
 	held.clear()
+	link_status.text = "Empty = practice map. With a link, fights count on your save."
 	games_box.visible = false
 	link_edit.text = link
 	link_box.visible = true
@@ -858,7 +888,7 @@ func _pad_direction(pos: Vector2) -> Vector2:
 
 
 func _input(event: InputEvent) -> void:
-	if mode != "map" or link_box.visible or games_box.visible:
+	if mode != "map" or link_box.visible or games_box.visible or sheet_screen.visible:
 		held.clear()
 		return
 	if event is InputEventScreenTouch:
