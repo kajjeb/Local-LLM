@@ -96,6 +96,7 @@ var buttons := {}
 var foe: Dictionary = {}        # the creature being fought: its entry in foes
 var fight_spot := Vector2.ZERO  # where Halon stands to fight it
 var cover: TextureRect          # the book's cover, behind the menu of games
+var title_screen: CanvasLayer   # shown when the app starts, until the screen is touched
 var portrait: Control           # the painting, when the enemy's name is tapped
 var acting := false             # a blow is being shown
 var cornered := false           # HP low: Halon shows his dark side
@@ -115,13 +116,61 @@ func _ready() -> void:
 	sheet_screen = Sheet.new(self)
 	add_child(sheet_screen)
 	_show_practice("Mossy Path (practice). Something big is moving to the east.")
-	if link != "":
-		_open_games()                  # which game? asked every time the app starts
+	_show_title()
+
+
+## The title screen: the cover, the version, and a wait for a touch.
+func _show_title() -> void:
+	title_screen = CanvasLayer.new()
+	title_screen.layer = 5
+	add_child(title_screen)
+	var back := ColorRect.new()
+	back.color = Color("060a1e")
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.gui_input.connect(_title_input)
+	title_screen.add_child(back)
+	if ResourceLoader.exists("res://art/cover.webp"):
+		var art := TextureRect.new()
+		art.texture = load("res://art/cover.webp")
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back.add_child(art)
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art.offset_top = 6
+		art.offset_bottom = -44                     # the words get their own strip below
+	else:
+		var name := _label("Slime RPG", 40)
+		name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back.add_child(name)
+		name.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	var version := _label("Version %s" % ProjectSettings.get_setting("application/config/version", "?"), 11)
+	version.add_theme_color_override("font_color", Color("9aa0c8"))
+	back.add_child(version)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
+	var touch := _label("Touch screen to continue", 16)
+	touch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	touch.add_theme_color_override("font_color", Color("ffd479"))
+	back.add_child(touch)
+	touch.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
+	var blink := touch.create_tween().set_loops()
+	blink.tween_property(touch, "modulate:a", 0.25, 0.7)
+	blink.tween_property(touch, "modulate:a", 1.0, 0.7)
+
+
+## On the finger lifting, so the same touch can't press anything on the next screen.
+func _title_input(event: InputEvent) -> void:
+	if title_screen and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		title_screen.queue_free()
+		title_screen = null
+		if link != "":
+			_open_games()              # which game? asked every time the app starts
 
 
 func _notification(what: int) -> void:
 	# back from another app: the browser game may have moved Halon
-	if what == NOTIFICATION_APPLICATION_RESUMED and real and mode == "map" and not busy and not games_box.visible and not sheet_screen.visible and not talk_box:
+	if what == NOTIFICATION_APPLICATION_RESUMED and not title_screen and real and mode == "map" and not busy and not games_box.visible and not sheet_screen.visible and not talk_box:
 		_connect_server()
 
 
@@ -1124,7 +1173,7 @@ func _pad_direction(pos: Vector2) -> Vector2:
 
 
 func _input(event: InputEvent) -> void:
-	if mode != "map" or link_box.visible or games_box.visible or sheet_screen.visible or talk_box:
+	if title_screen or mode != "map" or link_box.visible or games_box.visible or sheet_screen.visible or talk_box:
 		held.clear()
 		return
 	if event is InputEventScreenTouch:
