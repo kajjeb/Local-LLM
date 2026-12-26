@@ -156,10 +156,8 @@
     },
     "pigment_mimicry": {
       "cost": 8,
-      "effect": {
-        "skill:Hide": 4
-      },
-      "text": "Hide +4: your body takes the colour of what you touch.",
+      "effect": {},
+      "text": "A skill that costs Mana: vanish, so the creature strikes blind and your next slam lands hard. Higher ranks make the ambush stronger.",
       "qualitative": {
         "11": {
           "name": "Living Camouflage",
@@ -585,10 +583,8 @@
     },
     "explosive_steps": {
       "cost": 14,
-      "effect": {
-        "damage_bonus": 2
-      },
-      "text": "Slam damage +2: your body bursts on impact. From explosive rabbits.",
+      "effect": {},
+      "text": "A skill that costs Mana: burst into a creature for heavy damage. Higher ranks hit harder. From explosive rabbits.",
       "qualitative": {
         "11": {
           "name": "Shockwave",
@@ -937,11 +933,8 @@
     },
     "vacuum_detonation": {
       "cost": 24,
-      "effect": {
-        "damage_bonus": 2,
-        "attack_bonus": 1
-      },
-      "text": "Slam damage +2, attack +1: you strike air so hard it makes a vacuum that pulls prey in. From an elite explosive rabbit (ch 156).",
+      "effect": {},
+      "text": "A skill that costs Mana: strike the air so hard it makes a vacuum that pulls prey in and bursts. From an elite explosive rabbit (ch 156).",
       "qualitative": {
         "11": {
           "name": "Implosion",
@@ -964,10 +957,8 @@
     },
     "mark_of_rupture": {
       "cost": 16,
-      "effect": {
-        "ally_damage": 2
-      },
-      "text": "Allies' damage +2: you mark a creature with a crimson sigil and the next hit on it deals double piercing damage; Halon marks, Lisa strikes (ch 40, 223, 247).",
+      "effect": {},
+      "text": "A skill that costs Mana: a crimson sigil that doubles the next hit on a creature; Halon marks, Lisa strikes (ch 40, 223, 247).",
       "qualitative": {
         "11": {
           "name": "Stigma of Rupture",
@@ -1074,10 +1065,8 @@
     "holy_light": {
       "cost": 40,
       "growth": 1.5,
-      "effect": {
-        "heal_bonus": 1
-      },
-      "text": "Biomass healing +1: light that heals wounds and harms Void creatures. From the Light Guardian's stone (ch 171-173).",
+      "effect": {},
+      "text": "A skill that costs Mana: light that heals wounds and burns corrupted creatures. From the Light Guardian's stone (ch 171-173).",
       "from_prey": "Absorb the Light Guardian Mana Stone (Yrneha)",
       "qualitative": {
         "11": {
@@ -1153,11 +1142,8 @@
     "wind_blade": {
       "cost": 60,
       "growth": 1.4,
-      "effect": {
-        "attack_bonus": 1,
-        "damage_bonus": 1
-      },
-      "text": "Attack +1, slam damage +1: a blade of hard air from a gale falcon (ch 360).",
+      "effect": {},
+      "text": "A skill that costs Mana: a blade of hard air from a gale falcon (ch 360). Higher ranks cut deeper.",
       "from_prey": "Absorb a gale falcon",
       "qualitative": {
         "11": {
