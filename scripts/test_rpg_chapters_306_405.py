@@ -52,9 +52,10 @@ class Chapters306to405(unittest.TestCase):
         st = at("guardian_hall")
         boss = st["world"]["locations"]["guardian_hall"]["enemies"][0]
         live = st["enemies"]["guardian_hall"]["arboreal_guardian"]
+        st["player"]["abilities"]["STR"] = 40                   # sure to hit
+        game.toughen(st, "guardian_hall")                       # the Guardian as this hero meets it
         live["hp"] = boss["hp"] // 2 + 1
         with mock.patch("random.randint", lambda a, b: 15 if b == 20 else 1):
-            st["player"]["abilities"]["STR"] = 40               # sure to hit
             first = game.t_attack(st, "arboreal_guardian")
             second = game.t_attack(st, "arboreal_guardian")
         self.assertIn("enemy_changes", first)

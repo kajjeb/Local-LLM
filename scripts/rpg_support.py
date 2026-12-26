@@ -90,6 +90,7 @@ def end_all(p):
     """Support and clones end when you leave the place, rest or dissolve."""
     p.pop("support", None)
     p.pop("clones", None)
+    p.pop("next_damage_bonus", None)                # the ambush of Pigment Mimicry is over too
 
 
 def heal_all(p):

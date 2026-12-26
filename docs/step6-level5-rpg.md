@@ -1024,6 +1024,26 @@ py scripts/test_rpg_support.py
 
 In the browser game, look under **Allies** for their HP. The support buttons are next to the fight buttons.
 
+## Step 25: the other six Mana skills, and creatures that keep up
+
+Six more evolutions are now skills you pay Mana for. They lose their always-on bonus; ranks and the rank 11 and 21 traits stay.
+
+| Skill | Mana | In a fight |
+| --- | --- | --- |
+| Pigment Mimicry | 3 | The creature strikes at you blind (AC +6), and your next slam hits far more often and harder |
+| Explosive Steps | 6 | Your slam plus 2d6 and your rank |
+| Mark of Rupture | 5 | The next hit on the creature, yours or an ally's, deals double |
+| Wind Blade | 6 | 3d8 + Intelligence, stronger with rank |
+| Holy Light (or Sacred Light Core) | 8 | Heals you and your most hurt ally; burns rot, root and Web Sovereign creatures |
+| Vacuum Detonation | 12 | A blast, and the creature cannot strike that turn unless it braces (then half damage) |
+
+**Creatures keep up with you.** A hero of ordinary strength meets every creature as before. Once your slam, AC or HP has
+grown well past what its level expects, a creature of level 5 or higher gets more HP, a surer strike and a harder bite.
+It only makes up part of your lead, bosses grow half as much, and creatures more than 5 levels below you stay easy.
+This is our rule, not the book's. The numbers are the `TOUGH_` settings in `scripts/rpg_game.py`.
+
+**Check:** `py scripts/test_rpg_mana.py` and `py scripts/test_rpg_toughen.py` end with OK.
+
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.

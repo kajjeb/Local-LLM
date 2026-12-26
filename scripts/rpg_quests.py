@@ -249,8 +249,7 @@ def use_ability(state, ally, x, live, out):
     row = {"who": ally["name"], "ability": x["name"], "what": x["text"]}
     e = x["effect"]
     if e == "damage":
-        row["damage"] = max(1, roll_dice(x["dice"], x.get("bonus", 0)))
-        live["hp"] = max(0, live["hp"] - row["damage"])
+        row["damage"] = mana.wound(live, max(1, roll_dice(x["dice"], x.get("bonus", 0))))
     elif e == "daze":
         out["enemy_dazed"] = True                      # t_attack skips the creature's strike
         row["effect"] = "the creature loses its next strike"
@@ -285,13 +284,12 @@ def ally_strikes(state, enemy, live, out):
         row = {"who": a["name"], "attack": f"d20={d} {atk:+d} = {d + atk} vs AC {enemy['ac']}"}
         if d != 1 and (d == 20 or d + atk >= enemy["ac"]):
             dmg = max(1, roll_dice(a["damage"], a.get("damage_bonus", 0) + p["level"] // 3 + p.get("ally_damage", 0) + plus["damage"]))
-            live["hp"] = max(0, live["hp"] - dmg)
-            row["hit_for"] = dmg
+            row["hit_for"] = mana.wound(live, dmg)
         swings.append(row)
         if "link" in support.held(p, aid) and live["hp"] > 0 and mana.mana(p) >= 2:      # your Ice Spike, lent
             mana.spend(p, 2)
             dmg = max(1, roll_dice("2d6", p["evolutions"].count("magic_core") // 2))
-            live["hp"] = max(0, live["hp"] - dmg)
+            dmg = mana.wound(live, dmg)
             specials.append({"who": a["name"], "ability": "Ice Spike (linked)", "what": "Your spike, their aim.", "damage": dmg})
         for x in active_abilities(state, a):
             if live["hp"] > 0 and random.random() * 100 < x["chance"] + p.get("ally_chance", 0) + plus["chance"]:
@@ -303,8 +301,7 @@ def ally_strikes(state, enemy, live, out):
         d = random.randint(1, 20)
         row = {"who": f"Clone {n + 1}", "attack": f"d20={d} {atk:+d} = {d + atk} vs AC {enemy['ac']}"}
         if d != 1 and (d == 20 or d + atk >= enemy["ac"]):
-            row["hit_for"] = max(1, roll_dice("1d4", p["level"] // 3))
-            live["hp"] = max(0, live["hp"] - row["hit_for"])
+            row["hit_for"] = mana.wound(live, max(1, roll_dice("1d4", p["level"] // 3)))
         swings.append(row)
     if swings:
         out["ally_attacks"] = swings

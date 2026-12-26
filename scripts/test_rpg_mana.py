@@ -1,4 +1,4 @@
-"""Mana and the three magic skills (no model needed): py scripts/test_rpg_mana.py"""
+"""Mana and the magic skills (no model needed): py scripts/test_rpg_mana.py"""
 
 import random, unittest
 import rpg_game as game
@@ -102,6 +102,55 @@ class Mana(unittest.TestCase):
             game.become_skill(s, "magical_weaving", new)
         self.assertEqual(game.R.skill_total(p, "Climb"), before[1])
         self.assertEqual(p["evolutions"].count("magical_weaving"), 1)
+
+    def test_the_six_later_skills_need_their_evolution(self):
+        s = fight("magic_core")
+        self.assertEqual(mana.known(s["player"]), ["ice_spike"])
+        for key in ("pigment_mimicry", "explosive_steps", "mark_of_rupture", "wind_blade", "holy_light", "vacuum_detonation"):
+            s = fight("magic_core", key)
+            self.assertIn(key, mana.known(s["player"]))
+            self.assertEqual(s["world"]["evolutions"][key]["effect"], {})
+            r = game.t_cast(s, key, "ant")
+            self.assertEqual(r["mana_paid"], mana.SKILLS[key][1], key)
+            self.assertIn(r["skill"], game.dice_report([("cast", {"skill": key}, r)]))
+
+    def test_mimicry_sets_up_the_next_slam(self):
+        s = fight("magic_core", "pigment_mimicry")
+        p = s["player"]
+        r = game.t_cast(s, "vanish", "ant")
+        ant = s["world"]["locations"]["mossy_path"]["enemies"][0]
+        self.assertIn(f"your AC {game.R.ac(p) + 6}", r["enemy_attack"])
+        self.assertEqual((p["next_attack_bonus"], p["next_damage_bonus"]), (4, 5))
+        game.t_attack(s, ant["id"])
+        self.assertNotIn("next_damage_bonus", p)
+
+    def test_mark_doubles_one_hit(self):
+        live = {"hp": 100, "marked": 2}
+        self.assertEqual((mana.wound(live, 7), mana.wound(live, 7), live["hp"]), (16, 7, 77))
+
+    def test_vacuum_stops_the_strike_unless_braced(self):
+        s = fight("magic_core", "vacuum_detonation")
+        seen = set()
+        for _ in range(40):
+            mana.refill(s["player"])
+            s["enemies"]["mossy_path"]["ant"]["hp"] = 500
+            r = game.t_cast(s, "vacuum", "ant")
+            braced = "braces" in r["effect"]
+            self.assertEqual("enemy_attack" in r, braced)
+            seen.add(braced)
+        self.assertEqual(seen, {True, False})
+
+    def test_holy_light_heals_and_burns_the_corrupted(self):
+        s = fight("magic_core", "holy_light")
+        p = s["player"]
+        p.update(hp=10, allies=["lisa"], ally_hurt={"lisa": 9})
+        r = game.t_cast(s, "holy light", "ant")
+        self.assertIn("you heal", r["effect"])
+        self.assertIn("Lisa heals", r["effect"])
+        self.assertNotIn("burns", r["effect"])
+        s["world"]["locations"]["mossy_path"]["enemies"][0]["kind"] = "root_mutant"
+        mana.refill(p)
+        self.assertIn("burns", game.t_cast(s, "holy", "ant")["effect"])
 
     def test_report_and_tools(self):
         s = fight("magic_core")

@@ -9,16 +9,31 @@ The save stores only what was SPENT (p["mana_spent"]), so an older save starts f
 bigger core adds its Mana at once.
 """
 
-# skill id -> (name, Mana cost, evolution needed (None: the Magic Core is enough), what it does)
+# skill id -> (name, Mana cost, evolutions that give it (none: the Magic Core is enough), what it does)
 SKILLS = {
-    "ice_spike": ("Ice Spike", 4, None,
+    "ice_spike": ("Ice Spike", 4, (),
                   "A spike of ice: 2d6 + Intelligence, stronger with every Magic Core rank."),
-    "selective_viscosity": ("Selective Viscosity", 2, "selective_viscosity",
+    "selective_viscosity": ("Selective Viscosity", 2, ("selective_viscosity",),
                             "Glue the creature: if it fails to pull free, it loses its next two strikes."),
-    "magical_weaving": ("Magical Weaving", 5, "magical_weaving",
+    "magical_weaving": ("Magical Weaving", 5, ("magical_weaving",),
                         "A web of mana threads: the creature attacks and dodges worse, and you drain 1 Mana "
                         "each time it moves."),
+    "pigment_mimicry": ("Pigment Mimicry", 3, ("pigment_mimicry",),
+                        "Vanish: the creature strikes at you blind, and your next slam hits far more often and harder."),
+    "explosive_steps": ("Explosive Steps", 6, ("explosive_steps",),
+                        "Burst into the creature: your slam, plus 2d6 and your rank."),
+    "mark_of_rupture": ("Mark of Rupture", 5, ("mark_of_rupture",),
+                        "A crimson sigil: the next hit on the creature, yours or an ally's, deals double."),
+    "wind_blade": ("Wind Blade", 6, ("wind_blade",),
+                   "A blade of hard air: 3d8 + Intelligence, stronger with rank."),
+    "holy_light": ("Holy Light", 8, ("holy_light", "sacred_light_core"),
+                   "Heal yourself and your most hurt ally; the same light burns corrupted creatures."),
+    "vacuum_detonation": ("Vacuum Detonation", 12, ("vacuum_detonation",),
+                          "Pull the creature in and blast it: it cannot strike that turn unless it braces."),
 }
+# evolutions that stopped giving an always-on bonus when they became skills
+SKILL_EVOLUTIONS = tuple(sorted({n for _, _, need, _ in SKILLS.values() for n in need} - {"sacred_light_core"}))
+CORRUPTED = ("root_mutant", "root_watcher", "sentinel_of_rot", "sovereign")   # what Holy Light burns (book ch 173, 303-317)
 BIO_TO_MANA = 2          # an emergency: 1 Bio-Mass becomes this much Mana (book ch 26: Bio speeds recovery)
 
 
@@ -55,7 +70,17 @@ def known(p):
     """The skills Halon can use now (none without a Magic Core)."""
     if not max_mana(p):
         return []
-    return [k for k, (_, _, need, _) in SKILLS.items() if not need or need in p["evolutions"]]
+    return [k for k, (_, _, need, _) in SKILLS.items() if not need or any(n in p["evolutions"] for n in need)]
+
+
+def wound(live, dmg):
+    """Lower a creature's HP by a hit. A Mark of Rupture on it doubles the hit and is used up.
+    Returns the damage really dealt."""
+    mark = live.pop("marked", None)
+    if mark is not None:
+        dmg = dmg * 2 + mark
+    live["hp"] = max(0, live["hp"] - dmg)
+    return dmg
 
 
 def listing(p):
@@ -67,5 +92,9 @@ def listing(p):
 def find(text):
     t = text.lower().strip().replace(" ", "_")
     short = {"ice": "ice_spike", "spike": "ice_spike", "viscosity": "selective_viscosity",
-             "glue": "selective_viscosity", "web": "magical_weaving", "weaving": "magical_weaving"}
+             "glue": "selective_viscosity", "web": "magical_weaving", "weaving": "magical_weaving",
+             "mimicry": "pigment_mimicry", "pigmentation_mimicry": "pigment_mimicry", "vanish": "pigment_mimicry",
+             "burst": "explosive_steps", "mark": "mark_of_rupture", "rupture": "mark_of_rupture",
+             "wind": "wind_blade", "blade": "wind_blade", "holy": "holy_light", "light": "holy_light",
+             "vacuum": "vacuum_detonation", "detonation": "vacuum_detonation"}
     return t if t in SKILLS else short.get(t)

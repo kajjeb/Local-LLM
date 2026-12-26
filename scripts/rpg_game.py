@@ -90,10 +90,11 @@ def load_game(fresh, path=None):
                 p["biomass"] += 20 * p["feat_points"]
                 p["feat_points"] = 0
             weaken_acid_spit(state, fresh_evos["acid_spit"])
-            for k in ("selective_viscosity", "magical_weaving"):
+            for k in mana.SKILL_EVOLUTIONS:
                 become_skill(state, k, fresh_evos[k])
             restore_fused_parents(state)
             auto_fuse(state, {})                          # a save that already holds both halves
+            toughen(state, state["player"]["location"])
             return state
         print("(old save from before the d20 rules: starting a new game)")
     return new_game()
@@ -269,18 +270,75 @@ def t_look(state):
             "you": status(state)}
 
 
+# The world answers a hero who has grown past it. A hero of ordinary strength for a creature's level
+# (slam 8.5 + level/2, AC 15 + level/2, HP 10 + 7 x level) meets the creature as the world file has it.
+# A stronger one meets a tougher one: more HP, a surer strike, a harder bite. Only partly, so what
+# you grind for still counts, and creatures far below you stay easy. Our rule, not the book's.
+TOUGH_FROM = 5          # the first creatures are never touched
+TOUGH_BELOW = 5         # creatures more than this many levels under you stay as they are
+TOUGH_HP = 0.75         # share of your extra damage that becomes creature HP (at most +200%)
+TOUGH_ATTACK = 6        # most it can add to the creature's attack
+TOUGH_BITE = 1.5        # most extra damage, as a multiple of the creature's average hit
+TOUGH_BOSS = 0.5        # bosses are already hard: they grow half as much
+
+
+def toughness(p, e):
+    """(HP, attack, damage) added to this creature for this hero."""
+    lv = e.get("level", 1)
+    if lv < TOUGH_FROM or p["level"] - lv > TOUGH_BELOW:
+        return 0, 0, 0
+    share = TOUGH_BOSS if e.get("rarity") in ("epic", "legendary") or e.get("respawn_turns", 0) >= 60 else 1
+    edge = max(0.0, (3.5 + R.damage_bonus(p)) / (8.5 + lv // 2) - 1)
+    hp = int(e["hp"] * min(2.0, TOUGH_HP * edge) * share)
+    attack = int(max(0, min(TOUGH_ATTACK, R.ac(p) - (15 + lv // 2))) * share)
+    dice = re.match(r"(\d+)d(\d+)\+?(\d*)", e["damage"])
+    average = int(dice[1]) * (int(dice[2]) + 1) / 2 + int(dice[3] or 0)
+    bite = int(average * max(0.0, min(TOUGH_BITE, p["max_hp"] / (10 + 7 * lv) - 1)) * share)
+    return hp, attack, bite
+
+
+def harder_bite(damage, extra):
+    dice, _, flat = damage.partition("+")
+    return f"{dice}+{int(flat or 0) + extra}" if extra else damage
+
+
+def toughen(state, place):
+    """Set the creatures of a place to the hero's measure. The world file's numbers are kept in
+    "base", so this is safe to repeat. A wounded creature keeps the HP it has left."""
+    if re.match(r"z\d+_", place):                             # frontier zones are built to your measure already
+        return
+    p = state["player"]
+    for e in state["world"]["locations"][place]["enemies"]:
+        base = e.setdefault("base", {k: e[k] for k in ("hp", "attack", "damage", "enraged") if k in e})
+        hp, attack, bite = toughness(p, e | base)
+        e.update(hp=base["hp"] + hp, attack=base["attack"] + attack, damage=harder_bite(base["damage"], bite))
+        if "enraged" in base:
+            angry = dict(base["enraged"])
+            if "attack" in angry:
+                angry["attack"] += attack
+            if "damage" in angry:
+                angry["damage"] = harder_bite(angry["damage"], bite)
+            e["enraged"] = angry
+        live = state["enemies"][place][e["id"]]
+        old = live.get("max", base["hp"])
+        if live["hp"] > 0 and old != e["hp"]:                 # untouched: the new full HP; wounded: what is left
+            live["hp"] = e["hp"] if live["hp"] == old else min(live["hp"], e["hp"])
+        live["max"] = e["hp"]
+
+
 def refresh_respawns(state, place):
     """Enemies keep coming (grinding is part of the game, as in the novel): a defeated creature is
     replaced after its "respawn_turns" game turns (default 5; elites 20, bosses 60).
     Loot you left on the ground stays. Called when you arrive, look or fight."""
     now = state["turn"]
+    toughen(state, place)
     for e in state["world"]["locations"][place]["enemies"]:
         live = state["enemies"][place][e["id"]]
         if live["hp"] > 0 and not live["absorbed"]:
             continue
         down = live.setdefault("down_turn", now)               # old saves: the clock starts when first seen
         if now - down >= e.get("respawn_turns", 5) or (live["absorbed"] and e.get("respawns")):
-            live.update(hp=e["hp"], absorbed=False)
+            live.update(hp=e["hp"], max=e["hp"], absorbed=False)
             unbind(live)
             live.pop("down_turn", None)
 
@@ -386,6 +444,7 @@ def strike_halon(state, e, out):
     p = state["player"]
     d = random.randint(1, 20)                                 # the enemy strikes back
     ac = (R.ac(p) + min(adapt.MAX_VS_AC, p.get("vs_ac", {}).get(e["id"], 0)) + out.get("ally_guard", 0)   # adaptation, ally ability,
+          + out.get("unseen_ac", 0)                                                            # Pigment Mimicry
           + (p.get("ally_ward", 0) if support.standing(p) else 0))                      # group buff
     out["enemy_attack"] = f"d20={d} {e['attack']:+d} = {d + e['attack']} vs your AC {ac}"
     if d != 1 and (d == 20 or d + e["attack"] >= ac):
@@ -510,13 +569,12 @@ def t_attack(state, target):
     ac = webbed(e, live)["ac"]
     out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {ac}"
     if d != 1 and (d == 20 or d + atk >= ac):
-        _, dmg = roll("1d6")
-        dmg = max(1, dmg + R.damage_bonus(p))
+        dmg = slam_damage(p)
         note = ""
         if d == 20:                                           # a threat: roll again to confirm (3.5)
             crit, out["crit_check"] = confirm_crit(atk, ac)
             dmg, note = (dmg * 2, " (critical hit, double damage)") if crit else (dmg, " (natural 20, not confirmed, normal damage)")
-        live["hp"] = max(0, live["hp"] - dmg)
+        dmg = mana.wound(live, dmg)
         out["you_hit_for"] = f"{dmg}{note}" if note else dmg
     else:
         out["you_missed"] = True
@@ -562,9 +620,16 @@ def finish_round(state, e, live, calm, out):
     return out | {"you": status(state)}
 
 
+def slam_damage(p):
+    """One slam's damage. An ambush (Pigment Mimicry) is spent by it."""
+    _, dmg = roll("1d6")
+    return max(1, dmg + R.damage_bonus(p) + p.pop("next_damage_bonus", 0))
+
+
 def unbind(live):
     live.pop("stuck", None)
     live.pop("web", None)
+    live.pop("marked", None)
 
 
 def webbed(e, live):
@@ -609,10 +674,14 @@ def t_cast(state, skill, target):
         return {"error": f"{e['name']} is already caught in your web"}
     if mana.mana(p) < cost:
         return {"error": f"{name} costs {cost} Mana, you have {mana.mana(p)}"}
+    if key == "mark_of_rupture" and "marked" in live:
+        return {"error": f"{e['name']} already carries your mark"}
     mana.spend(p, cost)
     calm = fighting_as(e, live) is e
     out = {"skill": name, "mana_paid": cost, "target": e["name"]}
     rank = eff_rank(p, key)
+    core = eff_rank(p, "magic_core") + 2 * eff_rank(p, "superior_magic_core")
+    wit = R.mod(p["abilities"]["INT"])
     if key == "ice_spike":
         d, atk = random.randint(1, 20), R.bab(p) + R.mod(p["abilities"]["INT"]) + p.get("attack_bonus", 0) \
                  + p.pop("next_attack_bonus", 0)
@@ -620,10 +689,7 @@ def t_cast(state, skill, target):
         out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {ac}"
         if d != 1 and (d == 20 or d + atk >= ac):
             _, dmg = roll("2d6")
-            dmg = max(1, dmg + R.mod(p["abilities"]["INT"]) + eff_rank(p, "magic_core")
-                      + 2 * eff_rank(p, "superior_magic_core"))
-            live["hp"] = max(0, live["hp"] - dmg)
-            out["you_hit_for"] = dmg
+            out["you_hit_for"] = mana.wound(live, max(1, dmg + wit + core))
         else:
             out["you_missed"] = True
     elif key == "selective_viscosity":
@@ -635,9 +701,54 @@ def t_cast(state, skill, target):
             out["effect"] = f"{e['name']} is glued fast: it loses two strikes"
         else:
             out["effect"] = f"{e['name']} pulls free of the glue"
-    else:                                                      # magical_weaving
+    elif key == "magical_weaving":
         live["web"] = {"attack": 2 + rank // 3, "ac": 2}
         out["effect"] = f"{e['name']} is webbed: -{live['web']['attack']} to its attacks, -2 AC"
+    elif key == "pigment_mimicry":
+        p["next_attack_bonus"] = p.get("next_attack_bonus", 0) + 4 + rank // 3
+        p["next_damage_bonus"] = 4 + rank
+        out["unseen_ac"] = 6
+        out["effect"] = f"you vanish: AC +6 against its next strike, your next slam +{4 + rank // 3} to hit, +{4 + rank} damage"
+    elif key in ("explosive_steps", "wind_blade"):
+        atk = (R.attack_bonus(p) if key == "explosive_steps" else R.bab(p) + wit + p.get("attack_bonus", 0)) \
+              + p.pop("next_attack_bonus", 0)
+        d, ac = random.randint(1, 20), webbed(e, live)["ac"]
+        out["your_attack"] = f"d20={d} {atk:+d} = {d + atk} vs AC {ac}"
+        if d != 1 and (d == 20 or d + atk >= ac):
+            dmg = slam_damage(p) + roll("2d6")[1] + rank if key == "explosive_steps" else \
+                  roll("3d8")[1] + wit + core + rank
+            out["you_hit_for"] = mana.wound(live, max(1, dmg))
+        else:
+            out["you_missed"] = True
+    elif key == "mark_of_rupture":
+        live["marked"] = rank
+        out["effect"] = f"{e['name']} is marked: the next hit on it deals double +{rank}"
+    elif key == "holy_light":
+        rank = eff_rank(p, "holy_light") + eff_rank(p, "sacred_light_core")
+        heal = roll("2d8")[1] + 2 * rank + p.get("heal_bonus", 0)
+        healed = min(heal, p["max_hp"] - p["hp"])
+        p["hp"] += healed
+        said = [f"you heal {healed} HP"]
+        hurt = max(support.standing(p), key=lambda a: support.max_hp(p, a) - support.hp(p, a), default=None)
+        if hurt and support.hp(p, hurt) < support.max_hp(p, hurt):
+            got = min(heal, support.max_hp(p, hurt) - support.hp(p, hurt))
+            p["ally_hurt"][hurt] -= got
+            said.append(f"{state['world']['allies'][hurt]['name']} heals {got} HP")
+        if e.get("kind", e["id"]) in mana.CORRUPTED:
+            said.append(f"the light burns {e['name']} for {mana.wound(live, roll('4d6')[1] + 2 * rank + wit)} damage")
+        out["effect"] = "; ".join(said)
+    else:                                                      # vacuum_detonation
+        dc = 10 + wit + rank
+        d, bonus = random.randint(1, 20), 2 + e.get("level", 1) // 2
+        out["enemy_save"] = f"d20={d} {bonus:+d} = {d + bonus} vs DC {dc}"
+        braced = d == 20 or d + bonus >= dc
+        dmg = max(1, roll("4d6")[1] + wit + core + 2 * rank)
+        out["you_hit_for"] = mana.wound(live, dmg // 2 if braced else dmg)
+        if braced:
+            out["effect"] = f"{e['name']} braces itself: half damage"
+        else:
+            out["enemy_dazed"] = True
+            out["effect"] = f"{e['name']} is torn off its feet: no strike from it this turn"
     log(state, f"used {name} on {e['name']}")
     return finish_round(state, e, live, calm, out)
 
@@ -1428,8 +1539,8 @@ TOOLS = [
          target="string"),
     tool("absorb", "Absorb a defeated creature for Bio-Mass and maybe a trait, or a carried Mana Stone "
          "(Bio-Mass and an evolution).", target="string"),
-    tool("cast", "Use a skill that costs Mana on a creature here, instead of an attack. skill: ice_spike, "
-         "selective_viscosity or magical_weaving (only those in mana_skills). The creature answers.",
+    tool("cast", "Use a skill that costs Mana on a creature here, instead of an attack. skill: an id from "
+         "mana_skills, for example ice_spike. Only those listed there work. The creature answers.",
          skill="string", target="string"),
     tool("recover_mana", "Turn Bio-Mass into Mana (1 gives 2). amount = Bio-Mass to spend. Takes the player's action.",
          amount="integer"),
@@ -1609,6 +1720,8 @@ def dice_report(calls):
                 lines.append(f"  You:   {r['your_attack']} -> " + (f"HIT for {hit} damage" if hit is not None else "MISS"))
             if "enemy_save" in r:
                 lines.append(f"  Its save: {r['enemy_save']}")
+            if "your_attack" not in r and "you_hit_for" in r:
+                lines.append(f"  {r['you_hit_for']} damage")
             if "effect" in r:
                 lines.append(f"  {r['effect']}")
             lines.extend(round_lines(r))
@@ -1754,8 +1867,9 @@ def ask_model(url, model, messages, tools=True, only=None):
 ACTION_TOOLS = [(tool, re.compile(r"\s*(?:(?:ok|okay|now|then|and)[,\s]+)*(?:(?:i|let'?s)\s+(?:(?:will|want to|try to)\s+)?)?"
                                   r"(?:" + verbs + r")\b", re.I)) for tool, verbs in (
     ("rest", r"rest|sleep|go to sleep|take a (?:rest|nap)"),
-    ("cast", r"cast|web|glue|(?:use|shoot|fire|throw|launch)\s+(?:an?\s+|my\s+|the\s+)?"
-             r"(?:ice spike|web|magical weaving|selective viscosity)"),
+    ("cast", r"cast|web|glue|vanish|(?:use|shoot|fire|throw|launch)\s+(?:an?\s+|my\s+|the\s+)?"
+             r"(?:ice spike|web|magical weaving|selective viscosity|pigment mimicry|explosive steps|"
+             r"mark of rupture|wind blade|holy light|vacuum detonation)"),
     ("support", r"(?:wrap|armou?r|link)\s+(?:lisa|pip|elle|dan)\b|(?:make|create|split off)\s+(?:a\s+)?clone|"
                 r"use\s+(?:my\s+)?(?:living armou?r|slow.drip|feeding threads|synergy link)"),
     ("attack", r"attack|hit|strike|slam|fight"),
