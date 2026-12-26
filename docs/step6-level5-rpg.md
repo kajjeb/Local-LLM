@@ -983,3 +983,11 @@ Test (no model): `py scripts\\test_rpg_balance.py` (on Ubuntu `python3 scripts/t
 ## About the novel and the rules
 
 *Slime Evolution* is by NunuXD on Webnovel. This repo uses only names and our own short summaries for a private game; it doesn't copy the novel's text. Keep it that way: don't paste chapters into the world files. The d20 mechanics follow the D&D 3.5 SRD (Open Game License 1.0a); no rulebook text is copied.
+
+## Several games (two players)
+
+The play window asks **Which game?** when it opens, and the **Games** button asks again. Your old
+game is **Main game**. Type a name and press **Create** for a new one: it gets its own save file in
+`scripts/rpg_saves/games/`. **Restart** (it was "New game") starts over only the game you are in.
+Each browser and phone remembers its own choice. Two people can play, but the server does one
+thing at a time, so one may wait a few seconds while the other's story is written.

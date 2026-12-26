@@ -1,24 +1,28 @@
-# Slime RPG on Android: small test
+# Slime RPG on Android
 
-One map (the Mossy Path), Halon walking with an on-screen d-pad, and one Giant Ant fight
-in the style of the old 16-bit RPGs. Made with [Godot](https://godotengine.org) 4.8.
+Walk the world with an on-screen d-pad, walk into a creature to fight it, in the style of
+the old 16-bit RPGs. Made with [Godot](https://godotengine.org) 4.8.
 
-## Where the dice come from
+## Your game or practice
 
 | | |
 |---|---|
-| no game link | the phone rolls a small copy of the level 1 fight (`_local` in `main.gd`) |
-| game link pasted under **Link** | the server rolls, with the real rules (`scripts/rpg_battle.py`) |
+| no game link | a one-map practice fight that runs on the phone (`_local` in `main.gd`) |
+| game link pasted under **Link** | your real game on the server (`scripts/rpg_phone.py`): choose a saved game or make one |
 
-The server fight is a fresh level 1 Halon every time. It never reads or changes your save,
-and it uses no model. The server needs to run a game version that has `/api/battle`, and
-the phone must be able to reach it (home Wi-Fi or Tailscale).
+With a link, everything counts on the chosen save: fights, XP, Bio-Mass, loot, deaths.
+The app has walking, attack, absorb, pick up and rest. Skills, evolutions, quests, the shop
+and talking to people are still in the browser game, which shares the same saves.
+No model is called for the phone, so a press is answered at once, unless the server is busy
+writing a story for someone in the browser game.
+
+The server needs a game version with `/api/phone` and `/api/games`, and the phone must be able
+to reach it (home Wi-Fi or Tailscale).
 
 ## Art
 
-The map, Halon and the little ant are pixel art drawn by `main.gd`. The painting in the
-fight is **not** in this repository (public repo, rights not confirmed): `build_apk.sh`
-copies it in from the `ART` folder. Don't publish an APK built with it.
+The map, Halon and the little ant are pixel art drawn by `main.gd`. The paintings are **not** in this repository (public repo, rights not confirmed): `build_apk.sh`
+copies them in from the `ART` folder. Don't publish an APK built with it.
 
 ## Build
 

@@ -67,10 +67,18 @@
   @media (max-width: 800px) {
     #mobileTabs { display:flex; }
     #mini { display:none; }
-    header h1 { font-size:15px; }
+    header { flex-wrap:wrap; gap:8px; }
+    header h1 { font-size:15px; flex-basis:100%; }
     #chatPane { border-right:none; }
     body.showSheet #chatPane, body:not(.showSheet) #sheetPane { display:none; }
   }
+  #menu { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:10; display:flex; align-items:center; justify-content:center; padding:14px; }
+  #menu[hidden] { display:none; }
+  #menu .box { background:var(--bg); border:1px solid var(--gold); border-radius:8px; padding:16px; width:min(26em,100%); max-height:100%; overflow:auto; }
+  #menu h2 { margin:0 0 10px; font-size:17px; color:var(--gold); }
+  #gameList button { display:block; width:100%; margin-bottom:8px; text-align:left; }
+  #newGameForm { padding:8px 0 0; }
+  #newName { flex:1; min-width:0; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; }
 </style>
 </head>
 <body>
@@ -78,9 +86,18 @@
   <h1 id="title">Slime RPG</h1>
   <span id="mini" class="status"></span>
   <select id="style" title="How the game master talks"></select>
-  <span id="newBox"><button id="newBtn" title="Start a new game (asks first)">New game</button></span>
+  <button id="gamesBtn" title="Choose another saved game, or make one">Games</button>
+  <span id="newBox"><button id="newBtn" title="Start this game over (asks first)">Restart</button></span>
   <div id="mobileTabs"><button id="mChat" class="on">Chat</button><button id="mSheet">Sheet</button></div>
 </header>
+<div id="menu" hidden>
+  <div class="box">
+    <h2>Which game?</h2>
+    <div id="gameList"></div>
+    <form id="newGameForm"><input id="newName" maxlength="24" autocomplete="off" placeholder="Name for a new game"><button>Create</button></form>
+    <p id="menuMsg" class="status"></p>
+  </div>
+</div>
 <main>
   <section id="chatPane">
     <div id="chat"></div>
@@ -215,7 +232,7 @@ function centerMap() {                                   // keep your pointer in
 }
 
 function render() {
-  document.getElementById("title").textContent = S.title;
+  document.getElementById("title").textContent = S.title + (S.game ? " · " + S.game.name : "");
   document.getElementById("mini").textContent = S.status_line;
   document.getElementById("style").innerHTML = Object.entries(S.styles).map(([k, v]) => `<option value="${k}" ${k === S.style ? "selected" : ""}>Voice: ${esc(v)}</option>`).join("");
   document.getElementById("tabs").innerHTML = TABS.map(t => `<button class="${t === tab ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
@@ -278,8 +295,8 @@ document.getElementById("quick").onclick = e => {
 // ---- New game: two clicks, so one slip doesn't delete the save
 function newBox(asking) {
   document.getElementById("newBox").innerHTML = asking
-    ? '<span class="ask">Delete this game and start over?</span><button class="danger" id="newYes">Yes, new game</button> <button id="newNo">Cancel</button>'
-    : '<button id="newBtn" title="Start a new game (asks first)">New game</button>';
+    ? `<span class="ask">Delete ${esc(S.game.name)} and start over?</span><button class="danger" id="newYes">Yes, restart</button> <button id="newNo">Cancel</button>`
+    : '<button id="newBtn" title="Start this game over (asks first)">Restart</button>';
 }
 document.getElementById("style").onchange = async e => {
   if (busy) { render(); return; }
@@ -390,7 +407,31 @@ document.getElementById("form").onsubmit = e => {
   playTurn(text);
 };
 
-fetch("/api/state").then(r => r.json()).then(s => { S = s; render(); });
+// ---- the game menu: asked each time the page opens
+async function loadGame() {
+  S = await (await fetch("/api/state")).json();
+  trainMsg = evolveMsg = noteMsg = raiseMsg = featMsg = stepMsg = fuseMsg = adaptMsg = "";
+  tab = "Character"; newBox(false); render();
+}
+function showMenu(m) {
+  document.getElementById("gameList").innerHTML = m.games.map(g =>
+    `<button class="${g.id === m.current ? "on" : ""}" data-g="${esc(g.id)}">${esc(g.name)} · level ${g.level}, ${esc(g.place)}</button>`).join("");
+  document.getElementById("menuMsg").textContent = "";
+  document.getElementById("menu").hidden = false;
+}
+async function pick(body) {
+  const r = await fetch("/api/games", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const m = await r.json();
+  if (m.error) { document.getElementById("menuMsg").textContent = m.error; return; }
+  await loadGame();
+  document.getElementById("newName").value = "";
+  document.getElementById("menu").hidden = true;
+}
+async function openMenu() { if (!busy) showMenu(await (await fetch("/api/games")).json()); }
+document.getElementById("gamesBtn").onclick = openMenu;
+document.getElementById("gameList").onclick = e => { const g = e.target.dataset.g; if (g) pick({choose: g}); };
+document.getElementById("newGameForm").onsubmit = e => { e.preventDefault(); pick({new: document.getElementById("newName").value}); };
+loadGame().then(openMenu);
 </script>
 </body>
 </html>

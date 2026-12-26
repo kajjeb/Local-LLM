@@ -22,7 +22,7 @@ def request(port, method, path, headers=None):
 
 class Server:
     def __init__(self, key):
-        web.Handler.state, web.Handler.key = game.new_game(), key
+        web.Handler.games, web.Handler.key = {"main": game.new_game()}, key
         web.Handler.args = type("A", (), {"manual": True, "no_check": True})()
         self.httpd = http.server.HTTPServer(("127.0.0.1", 0), web.Handler)
         self.port = self.httpd.server_address[1]
