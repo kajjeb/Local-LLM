@@ -19,6 +19,8 @@ Save: state["quests"] = {id: {"status": "active" | "done", "progress": {...}}},
       state["player"]["allies"] = [ids].
 """
 
+import rpg_mana as mana
+import rpg_support as support
 import random
 
 
@@ -273,21 +275,37 @@ def ally_strikes(state, enemy, live, out):
     Fills out["ally_attacks"] and out["ally_abilities"] (lists) and lowers the creature's HP."""
     p = state["player"]
     swings, specials = [], []
-    for aid in p.get("allies", []):
+    for aid in support.standing(p):                      # a knocked-out ally sits out
         if live["hp"] <= 0:
             break
         a = state["world"]["allies"][aid]
-        atk = a["attack"] + p["level"] // 2 + p.get("ally_attack", 0)       # allies grow with you; Weaver Mother adds
+        plus = support.bonus(p, aid)
+        atk = a["attack"] + p["level"] // 2 + p.get("ally_attack", 0) + plus["attack"]   # allies grow with you; Weaver Mother adds
         d = random.randint(1, 20)
         row = {"who": a["name"], "attack": f"d20={d} {atk:+d} = {d + atk} vs AC {enemy['ac']}"}
         if d != 1 and (d == 20 or d + atk >= enemy["ac"]):
-            dmg = max(1, roll_dice(a["damage"], a.get("damage_bonus", 0) + p["level"] // 3 + p.get("ally_damage", 0)))
+            dmg = max(1, roll_dice(a["damage"], a.get("damage_bonus", 0) + p["level"] // 3 + p.get("ally_damage", 0) + plus["damage"]))
             live["hp"] = max(0, live["hp"] - dmg)
             row["hit_for"] = dmg
         swings.append(row)
+        if "link" in support.held(p, aid) and live["hp"] > 0 and mana.mana(p) >= 2:      # your Ice Spike, lent
+            mana.spend(p, 2)
+            dmg = max(1, roll_dice("2d6", p["evolutions"].count("magic_core") // 2))
+            live["hp"] = max(0, live["hp"] - dmg)
+            specials.append({"who": a["name"], "ability": "Ice Spike (linked)", "what": "Your spike, their aim.", "damage": dmg})
         for x in active_abilities(state, a):
-            if live["hp"] > 0 and random.random() * 100 < x["chance"] + p.get("ally_chance", 0):
+            if live["hp"] > 0 and random.random() * 100 < x["chance"] + p.get("ally_chance", 0) + plus["chance"]:
                 specials.append(use_ability(state, a, x, live, out))
+    for n in range(p.get("clones", 0)):
+        if live["hp"] <= 0:
+            break
+        atk = 3 + p["level"] // 2 + (1 if "pack_instinct" in p["evolutions"] else 0)
+        d = random.randint(1, 20)
+        row = {"who": f"Clone {n + 1}", "attack": f"d20={d} {atk:+d} = {d + atk} vs AC {enemy['ac']}"}
+        if d != 1 and (d == 20 or d + atk >= enemy["ac"]):
+            row["hit_for"] = max(1, roll_dice("1d4", p["level"] // 3))
+            live["hp"] = max(0, live["hp"] - row["hit_for"])
+        swings.append(row)
     if swings:
         out["ally_attacks"] = swings
         if "ally_hit_for" not in out:

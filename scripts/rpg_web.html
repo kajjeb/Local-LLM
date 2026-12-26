@@ -141,6 +141,7 @@ const VIEWS = {
       ${p.absorb_bonus ? `<tr><th>Absorb bonus</th><td>+${p.absorb_bonus} Bio-Mass</td></tr>` : ""}
     </table>
     ${S.mana.max ? `<h2>Mana skills</h2><p class="note">Use one instead of a slam. Rest fills Mana, absorbing gives back a quarter, each step 1.</p><table>${S.mana.skills.map(k => `<tr><th>${esc(k.name)}</th><td>${k.cost} Mana<br><span class="note">${esc(k.text)}</span></td></tr>`).join("")}</table>` : ""}
+    ${S.support.length ? `<h2>Support powers</h2><p class="note">Use one instead of a slam. It lasts until you leave the place or rest.${S.clones ? " Clones out: " + S.clones + "." : ""}</p><table>${S.support.map(k => `<tr><th>${esc(k.name)}</th><td>${[k.bio && k.bio + " Bio-Mass", k.mana && k.mana + " Mana"].filter(Boolean).join(", ")}<br><span class="note">${esc(k.text)}</span></td></tr>`).join("")}</table>` : ""}
     <h2>Saving throws</h2><table>${Object.entries(m.saves).map(([k, v]) => `<tr><th>${nice(k)}</th><td>${sg(v)}${p.cls.good_saves.includes(k) ? ' <span class="note">(good save)</span>' : ""}</td></tr>`).join("")}</table>
     <h2>Here: ${esc(S.look.place)}${S.look.safe ? " (safe)" : ""}</h2><p>${esc(S.look.description)}</p>
     ${S.look.creatures.length ? "<p>" + S.look.creatures.map(c => `<span class="tag">${esc(c.name)}: ${esc(c.state)}</span>`).join("") + "</p>" : ""}
@@ -172,6 +173,8 @@ const VIEWS = {
     const boosts = [b.ally_attack && `attack +${b.ally_attack}`, b.ally_damage && `damage +${b.ally_damage}`,
                     b.ally_chance && `abilities +${b.ally_chance}%`, b.ally_ward && `your AC +${b.ally_ward} with an ally beside you`].filter(Boolean);
     return `<h2>Allies</h2>` + (S.allies.length ? S.allies.map(a => `<h2>${esc(a.name)}</h2><p class="note">${esc(a.text)}</p><table>
+      <tr><th>Hit points</th><td>${a.hp} / ${a.max_hp}${a.hp ? "" : " (knocked out until you rest)"}${bar(a.hp, a.max_hp, "var(--red)")}</td></tr>
+      ${a.support.length ? `<tr><th>Your support</th><td>${a.support.map(esc).join(", ")}</td></tr>` : ""}
       <tr><th>Attack</th><td>${sg(a.attack)}</td></tr>
       <tr><th>Damage</th><td>${esc(a.damage)}${a.damage_bonus ? sg(a.damage_bonus) : ""}</td></tr>
       <tr><th>Abilities</th><td>${a.abilities.map(x => "✦ " + esc(x)).join("<br>") || "none yet"}</td></tr>
@@ -261,6 +264,12 @@ function quickButtons() {
     if (c.state === "alive") add("Fight", "Attack " + c.name, "I attack the " + c.name + ".", "attack " + c.id);
     if (c.state === "alive") S.mana.skills.filter(k => k.ready).forEach(k => add("Fight", k.name + " " + c.name + " (" + k.cost + ")", "I cast " + k.name + " at the " + c.name + ".", "cast " + k.id + " " + c.id));
     if (c.state !== "alive") add("Fight", "Absorb " + c.name, "I absorb the defeated " + c.name + ".", "absorb " + c.id);
+  });
+  S.support.forEach(k => {
+    const can = S.player.biomass >= k.bio && S.mana.now >= k.mana;
+    if (!can) return;
+    if (k.id === "clone") add("Support", "Clone", "I make a clone.", "support clone");
+    else S.allies.filter(a => a.hp > 0 && !a.support.includes(k.name)).forEach(a => add("Support", k.name + " on " + a.name, "I use " + k.name + " on " + a.name + ".", "support " + k.id + " " + a.id));
   });
   if (S.mana.max && S.mana.now < S.mana.max && S.player.biomass > 0) add("", "Bio-Mass to Mana", "I turn 2 Bio-Mass into Mana.", "recover_mana 2");
   if (L.shop) { add("Shop", "Shop list", "I look at what the shop sells.", "shop list");
