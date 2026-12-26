@@ -9,7 +9,7 @@ extends Node2D
 
 const Sheet := preload("res://sheet.gd")
 const TILE := 24                # one map tile, in art pixels
-const ZOOM := 2.0               # screen points per art pixel
+const ZOOM := 1.35              # about this many screen points per art pixel
 const SPEED := 90.0             # walking speed, art pixels per second
 const LINK_FILE := "user://link.txt"
 const GAME_FILE := "user://game.txt"    # which saved game this phone plays
@@ -66,8 +66,8 @@ var gfx := {}                   # the scenery and slime pictures by name
 var grounds := {}               # painted ground per map, so coming back is quick
 var beast_small: Texture2D
 var rest_button: Button
-var games_button: Button
-var sheet_button: Button
+var menu_button: Button
+var link_button: Button
 var sheet_screen: CanvasLayer
 var games_box: PanelContainer
 var games_list: VBoxContainer
@@ -79,6 +79,7 @@ var world: Node2D
 var hero: Sprite2D
 var ant_marker: Sprite2D
 var camera: Camera2D
+var zoom := ZOOM                # ZOOM, fitted to this screen by _fit_zoom
 var pond: Sprite2D
 var pad: Control
 var battle: CanvasLayer
@@ -271,6 +272,14 @@ func _ground_texture(key: String) -> Texture2D:
 
 
 ## Lay out the scenery for `grid`: the ground, a rock bank on top, trees round the edge.
+## Whole screen pixels per art pixel keep the pixel art even, and the view must
+## never be wider than the map.
+func _fit_zoom() -> void:
+	var scale := get_viewport().get_final_transform().get_scale().x
+	var wide := get_viewport().get_visible_rect().size.x
+	zoom = maxf(maxf(roundf(scale * ZOOM), 1.0) / scale, wide / (W * TILE))
+
+
 func _draw_grid(key: String) -> void:
 	var cols: int = grid[0].length()
 	var rows_n := grid.size()
@@ -327,7 +336,8 @@ func _add_hero(at: Vector2) -> void:
 	hero_pos = at
 	hero = _thing(_pic("slime-idle0"), hero_pos)
 	camera = Camera2D.new()
-	camera.zoom = Vector2(ZOOM, ZOOM)
+	_fit_zoom()
+	camera.zoom = Vector2(zoom, zoom)
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = grid[0].length() * TILE
@@ -343,11 +353,12 @@ func _show_practice(message: String) -> void:
 	cornered = false
 	happy_until = 0.0
 	place_id = ""
-	games_button.visible = false
-	sheet_button.visible = false
+	menu_button.visible = false
+	link_button.visible = true
 	_clear_world()
 	world.modulate = Color.WHITE
 	grid = MAP
+	_fit_zoom()
 	_draw_grid("practice")
 	ant_marker = _thing(_sprite_for("Giant Ant"), ANT * TILE)
 	ant_marker.visible = ant_alive
@@ -473,7 +484,7 @@ func _show_place(r: Dictionary, came_from: String) -> void:
 		var label := _world_label(e["name"])
 		var at: Vector2 = (Vector2(e["cells"][0]) + Vector2(e["cells"][1]) + Vector2.ONE) * 0.5 * TILE
 		at += Vector2(e["inward"]) * TILE * 1.2
-		var width := label.get_minimum_size().x / ZOOM
+		var width := label.get_minimum_size().x / zoom
 		label.position = Vector2(clampf(at.x - width / 2.0, 4, W * TILE - width - 4), clampf(at.y - 6, 4, H * TILE - 14))
 
 	for i in r["creatures"].size():
@@ -487,8 +498,8 @@ func _show_place(r: Dictionary, came_from: String) -> void:
 	_add_hero(at)
 	_add_friends(r.get("allies", []))
 	rest_button.visible = r["place"]["safe"]
-	games_button.visible = true
-	sheet_button.visible = true
+	menu_button.visible = true
+	link_button.visible = false
 	pick_button.visible = not r["items"].is_empty()
 	var note: String = " ".join(PackedStringArray(r["lines"]))
 	if not r["items"].is_empty():
@@ -510,7 +521,7 @@ func _world_label(text: String) -> Label:
 	var l := _label(text, 12)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 6)
-	l.scale = Vector2.ONE / ZOOM
+	l.scale = Vector2.ONE / zoom
 	l.z_index = 5
 	world.add_child(l)
 	return l
@@ -531,9 +542,9 @@ func _add_foe(c: Dictionary, at: Vector2) -> Dictionary:
 	var label := _label(c["name"], 11)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 5)
-	label.scale = Vector2.ONE / ZOOM
+	label.scale = Vector2.ONE / zoom
 	node.add_child(label)
-	label.position = Vector2(-label.get_minimum_size().x / 2.0 / ZOOM, 3)
+	label.position = Vector2(-label.get_minimum_size().x / 2.0 / zoom, 3)
 	if not c["alive"]:
 		s.modulate = Color(0.45, 0.45, 0.5)
 		s.flip_v = true
@@ -758,12 +769,12 @@ func _build_map_ui() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
 	banner = _label("", 13)
-	banner.custom_minimum_size = Vector2(350, 0)
+	banner.custom_minimum_size = Vector2(440, 0)
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top.add_child(banner)
 	_place(top, Control.PRESET_TOP_LEFT)
 
-	var link_button := _button("Link", _open_link)
+	link_button = _button("Link", _open_link)          # practice only; after that it is in the menu
 	link_button.custom_minimum_size = Vector2(70, 32)
 	root.add_child(link_button)
 	_place(link_button, Control.PRESET_TOP_RIGHT)
@@ -780,25 +791,12 @@ func _build_map_ui() -> void:
 	actions.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	actions.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
-	games_button = _button("Games", _open_games)
-	games_button.custom_minimum_size = Vector2(80, 32)
-	games_button.visible = false
-	root.add_child(games_button)
-	games_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	games_button.offset_left = -170
-	games_button.offset_right = -90
-	games_button.offset_top = 10
-	games_button.offset_bottom = 42
-
-	sheet_button = _button("Sheet", _open_sheet)
-	sheet_button.visible = false
-	root.add_child(sheet_button)
-	sheet_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	sheet_button.offset_left = -260
-	sheet_button.offset_right = -180
-	sheet_button.offset_top = 10
-	sheet_button.offset_bottom = 42
-	sheet_button.custom_minimum_size = Vector2(80, 32)
+	menu_button = _button("Menu", _open_sheet)
+	menu_button.custom_minimum_size = Vector2(80, 32)
+	menu_button.visible = false
+	root.add_child(menu_button)
+	_place(menu_button, Control.PRESET_TOP_RIGHT)
+	menu_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 
 	pad = Control.new()                  # the d-pad, bottom left
 	pad.custom_minimum_size = Vector2(130, 130)
@@ -1062,7 +1060,7 @@ func _start_battle(id: String) -> void:
 	fight_spot = at + Vector2(side * room, 4)
 	hero.flip_h = side > 0
 	foe["sprite"].flip_h = side > 0           # most of them are painted looking left
-	camera.limit_bottom = grid.size() * TILE + 70        # room under the fighters for the windows
+	camera.limit_bottom = grid.size() * TILE + int(140 / zoom)        # room under the fighters for the windows
 	acting = true
 	var t := create_tween().set_parallel()
 	t.tween_property(hero, "position", fight_spot, 0.3)
@@ -1375,7 +1373,7 @@ func _number(at: Vector2, text: String, color: Color) -> void:
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	l.add_theme_constant_override("outline_size", 6)
-	l.scale = Vector2.ONE / ZOOM * 1.5
+	l.scale = Vector2.ONE / zoom * 1.5
 	l.z_index = 8
 	world.add_child(l)
 	l.position = at - Vector2(l.get_minimum_size().x * 0.4, 8)

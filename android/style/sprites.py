@@ -32,7 +32,7 @@ FULL_BODY = ("lisa", "lisa-living-armor", "pip", "elle", "pip-living-armor", "el
 FACE = {
     "aeliana": (.45, .29, .52), "alice": (.55, .25, .52), "astraea": (.50, .24, .46), "brynn": (.55, .27, .52),
     "dylan": (.47, .30, .58), "elle": (.50, .25, .40), "hernesto-hogue": (.47, .28, .62),
-    "halon": (.525, .44, .22),
+    "halon": (.525, .44, .22), "lisa": (.30, .29, .36),
     "isabella": (.49, .25, .46), "pip": (.52, .23, .42), "skye": (.50, .30, .56), "yrneha": (.52, .22, .42),
 }
 # drawn map figures: hair, hair shade, clothes, clothes shade, eyes, hair length, extras

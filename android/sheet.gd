@@ -1,18 +1,20 @@
 extends CanvasLayer
-## The character sheet: the same numbers and choices as the browser's sheet.
-## It reads GET /api/state and spends through the browser page's own routes, so the
-## server does all the rules. Anything that spends or can't be undone asks twice.
+## The menu, in the manner of Chrono Trigger: the party on the left with faces and
+## HP, the commands on the right. Each command opens its own window. It reads GET
+## /api/state and spends through the browser page's own routes, so the server does
+## all the rules. Anything that spends or can't be undone asks twice.
 
-const TABS := ["Stats", "Evolutions", "Skills", "Items"]
+const PAGES := ["Status", "Tech", "Evolve", "Items"]
 
 var app                         # main.gd: windows, buttons and the server
 var sheet := {}                 # the last /api/state
-var tab := "Stats"
+var page := ""                  # "" = the party; else one of PAGES
 var pending := ""               # the button waiting for its second tap
 var busy := false
 
 var note: Label
-var tab_buttons := {}
+var purse: Label
+var commands := {}
 var scroll: ScrollContainer
 var list: VBoxContainer
 
@@ -24,30 +26,24 @@ func _init(main) -> void:
 
 func _ready() -> void:
 	var back := ColorRect.new()
-	back.color = Color("080b22")
+	back.color = Color("060a1e")
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(back)
-	var column := VBoxContainer.new()
-	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	add_child(column)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	add_child(row)
 
-	var top := HBoxContainer.new()
-	column.add_child(top)
-	for t in TABS:
-		var b: Button = app._button(t, _show_tab.bind(t))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab_buttons[t] = b
-		top.add_child(b)
-	top.add_child(app._button("Close", close))
-
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(left)
 	note = app._label("", 13)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", Color("ffd479"))
-	column.add_child(note)
-
+	left.add_child(note)
 	var frame: PanelContainer = app._panel()
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(frame)
+	left.add_child(frame)
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 8
@@ -56,12 +52,33 @@ func _ready() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
+
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 6)
+	row.add_child(right)
+	var box: PanelContainer = app._panel()
+	right.add_child(box)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
+	box.add_child(column)
+	for name in PAGES + ["Games", "Link", "Close"]:
+		var b: Button = app._button(name, _command.bind(name))
+		b.flat = true
+		b.custom_minimum_size = Vector2(118, 30)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		commands[name] = b
+		column.add_child(b)
+	var money: PanelContainer = app._panel()
+	money.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(money)
+	purse = app._label("", 12)
+	money.add_child(purse)
 	visible = false
 
 
 func open() -> void:
 	visible = true
-	tab = "Stats"
+	page = ""
 	pending = ""
 	sheet = {}
 	_draw()
@@ -72,6 +89,24 @@ func open() -> void:
 func close() -> void:
 	visible = false
 	app.sheet_closed()
+
+
+func _command(name: String) -> void:
+	match name:
+		"Close":
+			close()
+		"Games":
+			visible = false
+			app._open_games()
+		"Link":
+			visible = false
+			app._open_link()
+		_:
+			page = "" if page == name else name        # tap again: back to the party
+			pending = ""
+			note.text = ""
+			_draw()
+			scroll.scroll_vertical = 0
 
 
 func _load(route: String, body: Dictionary) -> void:
@@ -93,7 +128,7 @@ func _load(route: String, body: Dictionary) -> void:
 
 ## What the server said about the choice just made.
 func _said(r: Dictionary) -> String:
-	for key in ["evolve", "train", "raise", "adapt", "fuse", "step"]:
+	for key in ["evolve", "raise", "adapt", "fuse", "step"]:
 		if not r.has(key):
 			continue
 		var x: Dictionary = r[key]
@@ -105,8 +140,6 @@ func _said(r: Dictionary) -> String:
 				if x.get("qualitative_trait"):
 					text += " New trait: %s" % x["qualitative_trait"]
 				return text
-			"train":
-				return "Skill raised."
 			"raise":
 				return "Ability raised."
 			"fuse":
@@ -118,14 +151,6 @@ func _said(r: Dictionary) -> String:
 					return "The step failed this time (%s). Rest in a safe place, then try again." % x.get("fortitude_save", "")
 				return "%s: %s" % [x.get("step", x.get("form", "")), x.get("gains", "")]
 	return ""
-
-
-func _show_tab(t: String) -> void:
-	tab = t
-	pending = ""
-	note.text = ""
-	_draw()
-	scroll.scroll_vertical = 0
 
 
 func _nice(id: String) -> String:
@@ -178,22 +203,118 @@ func _draw() -> void:
 	for old in list.get_children():
 		list.remove_child(old)
 		old.queue_free()
-	for t in tab_buttons:
-		tab_buttons[t].modulate = Color("ffd479") if t == tab else Color.WHITE
+	for name in commands:                     # the pointer of the old menus
+		var mark := " !" if _waiting(name) else ""
+		commands[name].text = ("▶ " if name == page else "    ") + name + mark
+		commands[name].add_theme_color_override("font_color", Color("ffd479") if name == page else Color.WHITE)
+	purse.text = ""
 	if sheet.is_empty():
 		return
-	match tab:
-		"Stats":
-			_stats()
-		"Evolutions":
+	var p: Dictionary = sheet["player"]
+	purse.text = "Bio-Mass  %d\nCopper  %d" % [int(p["biomass"]), int(sheet["coins"])]
+	match page:
+		"":
+			_party()
+		"Status":
+			_status()
+		"Tech":
+			_tech()
+		"Evolve":
 			_evolutions()
-		"Skills":
-			_skills()
 		"Items":
 			_items()
 
 
-func _stats() -> void:
+## Is there a choice waiting behind this command?
+func _waiting(name: String) -> bool:
+	if sheet.is_empty():
+		return false
+	if name == "Status":
+		return int(sheet["player"].get("ability_points", 0)) > 0 or sheet["class_steps"].any(func(s): return s["available"] and not s["taken"])
+	if name == "Evolve":
+		return not sheet["offers"].is_empty() or sheet["fusions"].any(func(f): return f["ready"])
+	return false
+
+
+func _face(name: String) -> TextureRect:
+	var art := TextureRect.new()
+	art.custom_minimum_size = Vector2(56, 56)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var path := "res://art/sprites/%s.png" % name
+	if ResourceLoader.exists(path):
+		art.texture = load(path)
+	elif name == "face-halon":
+		art.texture = app._pic("slime-idle0")
+	if name == "face-halon" and int(sheet["player"]["hp"]) * 3 > int(sheet["player"]["max_hp"]):
+		art.texture = app._pic("slime-idle0")           # cute until he is cornered
+	return art
+
+
+func _member(face: String, name: String, lines: Array, bars: Array) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	list.add_child(row)
+	row.add_child(_face(face))
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 0)
+	row.add_child(words)
+	var title: Label = app._label(name, 15)
+	title.add_theme_color_override("font_color", Color("ffd479"))
+	words.add_child(title)
+	for t in lines:
+		words.add_child(app._label(t, 12))
+	var meters := GridContainer.new()
+	meters.columns = 2
+	row.add_child(meters)
+	for m in bars:                              # [text, now, max, colour]
+		meters.add_child(app._label(m[0], 13))
+		var bar: ProgressBar = app._bar(m[3])
+		bar.custom_minimum_size = Vector2(90, 8)
+		bar.max_value = max(m[2], 1)
+		bar.value = m[1]
+		meters.add_child(bar)
+
+
+func _party() -> void:
+	var p: Dictionary = sheet["player"]
+	var m: Dictionary = sheet["summary"]
+	var mana: Dictionary = sheet.get("mana", {})
+	var bars := [["HP %d/%d" % [int(p["hp"]), int(p["max_hp"])], p["hp"], p["max_hp"], Color("4fc96a")]]
+	if int(mana.get("max", 0)) > 0:
+		bars.append(["MP %d/%d" % [int(mana["now"]), int(mana["max"])], mana["now"], mana["max"], Color("4f9bff")])
+	_member("face-halon", str(p["name"]), ["Lv %d  %s" % [int(p["level"]), p["cls"]["name"]],
+		"XP %d / %d" % [int(p["xp"]), int(m["next_level_at"])]], bars)
+	for a in sheet["allies"]:
+		var n: String = a["name"]
+		var hp: Array = []
+		if a.has("hp") and a.has("max_hp"):
+			hp = [["HP %d/%d" % [int(a["hp"]), int(a["max_hp"])], a["hp"], a["max_hp"], Color("4fc96a")]]
+		_member("face-" + n.to_lower(), n, ["Attack %+d   damage %s" % [int(a["attack"]), a["damage"]]], hp)
+
+
+func _tech() -> void:
+	var mana: Dictionary = sheet.get("mana", {})
+	_head("Halon")
+	if int(mana.get("max", 0)) == 0:
+		_text("No Mana yet: a Magic Core comes from your first Mana Stone.")
+	else:
+		_text("MP %d/%d" % [int(mana["now"]), int(mana["max"])])
+		for k in mana.get("skills", []):
+			_text("%s   %s MP%s" % [k.get("name", ""), str(int(k.get("cost", 0))),
+				("\n  " + str(k["text"])) if k.has("text") else ""])
+	for a in sheet["allies"]:
+		_head(str(a["name"]))
+		if a["abilities"].is_empty():
+			_text("No abilities yet.")
+		for t in a["abilities"]:
+			_text(str(t))
+		for t in a["later"]:
+			_text(str(t), 12, Color("9aa0c8"))
+
+
+func _status() -> void:
 	var p: Dictionary = sheet["player"]
 	var m: Dictionary = sheet["summary"]
 	_head("%s, level %d %s" % [p["name"], int(p["level"]), p["cls"]["name"]])
@@ -242,12 +363,10 @@ func _stats() -> void:
 				for f in s["forms"]:
 					_choice("%s: %s" % [f["name"], f["text"]], "Take", "step " + f["id"], "/api/step",
 						{"form": f["id"]}, can)
-
-	if not sheet["allies"].is_empty():
-		_head("Allies")
-		for a in sheet["allies"]:
-			_text("%s: attack %+d, damage %s. %s" % [a["name"], int(a["attack"]), a["damage"],
-				", ".join(PackedStringArray(a["abilities"]))])
+	if not p["traits"].is_empty():
+		_head("Traits")
+		for t in p["traits"]:
+			_text("%s: %s" % [t["name"], t["text"]])
 
 
 func _evolutions() -> void:
@@ -280,10 +399,6 @@ func _evolutions() -> void:
 	others.sort_custom(func(a, b): return a["cost"] < b["cost"])
 	for e in others:
 		_evolution(e, bio)
-	if not sheet["player"]["traits"].is_empty():
-		_head("Traits")
-		for t in sheet["player"]["traits"]:
-			_text("%s: %s" % [t["name"], t["text"]])
 
 
 func _evolution(e: Dictionary, bio: int) -> void:
@@ -295,20 +410,9 @@ func _evolution(e: Dictionary, bio: int) -> void:
 		bio >= int(e["cost"]))
 
 
-func _skills() -> void:
-	var bio := int(sheet["player"]["biomass"])
-	_text("You have %d Bio-Mass. * marks a class skill." % bio, 15)
-	for k in sheet["skills"]:
-		var untrained: bool = k["trained_only"] and int(k["ranks"]) < 1
-		var total := "-" if untrained else "%+d" % int(k["total"])
-		_choice("%s%s  %s   (%s, ranks %d)" % ["* " if k["class_skill"] else "", k["name"], total, k["ability"],
-			int(k["ranks"])], "Buy %d" % int(k["cost"]), "train " + k["name"], "/api/train", {"skill": k["name"]},
-			bio >= int(k["cost"]))
-
-
 func _items() -> void:
 	var inv: Dictionary = sheet["inventory"]
-	_text("Coins: %d copper.   Load: %s, %s of %s lb." % [int(sheet["coins"]), inv["load"]["category"],
+	_text("Load: %s, %s of %s lb." % [inv["load"]["category"],
 		str(inv["load"]["weight"]), str(inv["load"]["heavy_max"])], 15)
 	if inv["items"].is_empty():
 		_text("You carry nothing.")
