@@ -94,7 +94,7 @@ class TestFusion(unittest.TestCase):
         before = copy.deepcopy(st["player"])
         p = self.load_after_old_fusion(st, ["efficient_digestion", "acid_spit"])
         self.assertEqual(p["evolutions"].count("efficient_digestion"), 11)
-        self.assertEqual(p["evolutions"].count("acid_spit"), 12)
+        self.assertEqual(p["evolutions"].count("acid_spit"), 1)   # weakened: only rank 1 comes back
         self.assertEqual(p["evolutions"].count("corrosive_digestion"), 1)
         for k in ("absorb_bonus", "biomass", "max_hp", "traits"):
             self.assertEqual(p.get(k), before.get(k), k)
@@ -108,7 +108,7 @@ class TestFusion(unittest.TestCase):
         st["log"] = []
         p = self.load_after_old_fusion(st, ["efficient_digestion"])
         self.assertEqual(p["evolutions"].count("efficient_digestion"), 11)
-        self.assertEqual(p["evolutions"].count("acid_spit"), 11)
+        self.assertEqual(p["evolutions"].count("acid_spit"), 1)
 
     def test_old_save_gets_the_recipes(self):
         st = game.new_game()
