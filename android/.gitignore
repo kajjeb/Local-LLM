@@ -1,0 +1,5 @@
+# The paintings are copied in at build time only: this repo is public and their rights are not confirmed.
+art/
+build/
+.godot/
+*.import

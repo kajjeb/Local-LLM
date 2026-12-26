@@ -23,10 +23,12 @@ The page (rpg_web.html) asks this server for two things:
   POST /api/train   {"skill": "Hide"}: buys one skill rank with Bio-Mass (the player's choice)
   POST /api/remember {"text": "..."}: adds your own note to the lorebook
   GET and POST /api/pet : the same game for a small screen (rpg_pet.py)
+  POST /api/battle : a practice fight for the phone game, apart from your save (rpg_battle.py)
 """
 
 import argparse, hmac, http.cookies, http.server, ipaddress, json, pathlib, random, secrets, socket
 import urllib.parse
+import rpg_battle as battle
 import rpg_game as game
 import rpg_map
 import rpg_pet as pet
@@ -136,6 +138,7 @@ def sheet(state):
 
 class Handler(http.server.BaseHTTPRequestHandler):
     state, args = None, None          # set in main()
+    battle = None                     # the phone game's practice fight (memory only)
     key = None                        # None = local only (127.0.0.1), no key needed
     timeout = 30                      # drop a connection that sends nothing for 30 s
 
@@ -192,6 +195,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_text(pet.view(st, "Things changed. Pick again."))
             self.play(st, sentence)
             return self.send_text(pet.view(st))
+        if self.path == "/api/battle":                    # practice fight: your save is left alone
+            Handler.battle, shown = battle.act(Handler.battle, str(body.get("do", "")))
+            return self.send(200, shown)
         if self.path == "/api/new":
             Handler.state = game.new_game()
             Handler.state["style"] = st.get("style", game.DEFAULT_STYLE)   # the voice is your setting, not the save's story
